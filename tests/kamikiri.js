@@ -10,6 +10,7 @@
 //   7 おかしな頼みが来ても、サーバーは落ちない
 //   8 画面とサーバーで、知らせと頼みの名前がそろっている
 //   9 レース：遊び方を変えられるのは先頭の人だけ・飛んだ先が届く・タイム順・時間切れ・ぬける
+//   10 WebSocket を止めている回線でも、部屋を作れて入れる
 //
 // 時間は検査の側だけ縮める（遊びの数字は変えない・落とし穴24）。
 // 待ち方は「◯ms待つ」ではなく「そうなるまで待つ」（until）。
@@ -298,6 +299,16 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     const srv = await startTestServer(), ps = await race(srv, ['あか', 'あお', 'きい']);
     await ps[1].ask('leave'); await sleep(60); assertEqual(ps[0].got.end.length, 0, '2人残っていれば続く');
     ps[2].close(); const e = await until(() => ps[0].last('end'), '決着', 3000); assertEqual(e.list[0].name, 'あか'); await done(srv, [ps[0]]);
+  });
+
+  await r.test('10 WebSocket を止めている回線（ふつうの通信だけ）でも、部屋を作れて入れる', async () => {
+    const srv = await startTestServer(), s = ioClient(srv.url + '/kamikiri', { transports: ['polling'], upgrade: false, forceNew: true, reconnection: false });
+    const ask = (ev, d) => new Promise((ok) => s.emit(ev, d || {}, ok));
+    const a = await ask('create', { name: 'あか' }); assert(a.ok && /^\d{4}$/.test(a.code), JSON.stringify(a));
+    const b = await phone(srv); assert((await b.ask('join', { code: a.code, name: 'あお' })).ok, 'ほかの人も入れる'); s.close(); b.close(); await srv.close();
+    // 画面の方で通信の種類を決めてしまうと、その種類が止められている回線では、いつまでもつながらない（v2.36 がそうだった）
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'kamikiri', 'index.html'), 'utf8'), call = html.slice(html.indexOf("window.io('/kamikiri'")).split(';')[0];
+    assert(call.length > 20 && !/transports|upgrade/.test(call), '画面のつなぎ方：' + call);
   });
 
   r.finish();

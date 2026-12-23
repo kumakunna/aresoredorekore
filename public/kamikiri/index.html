@@ -2718,7 +2718,7 @@ function vsLoad(){                                          // つなぐため�
   if(window.io)return Promise.resolve();return new Promise((ok,ng)=>{const s=document.createElement('script');s.src='/socket.io/socket.io.js';s.onload=ok;s.onerror=()=>ng(new Error('load'));document.head.append(s)});
 }
 async function vsConnect(){
-  if(VS.s)return;await vsLoad();const s=VS.s=window.io('/kamikiri',{transports:['websocket','polling'],reconnectionDelay:500,reconnectionDelayMax:2500});
+  if(VS.s)return;await vsLoad();const s=VS.s=window.io('/kamikiri',{reconnectionDelay:500,reconnectionDelayMax:2500});      // はじめはふつうの通信でつなぎ、使えれば WebSocket に乗りかえる(WebSocket を止めている回線でも遊べる)
   s.on('connect',async()=>{                                  // つなぎ直したら、同じ席へもどる。席がもう無ければ、入り直す
     if(!VS.code||!VS.me)return;const code=VS.code;let a=await ask('join',{code,id:VS.me,key:VS.key});if(a.ok||VS.code!==code)return;
     if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:META.bug});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);

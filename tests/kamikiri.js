@@ -8,6 +8,8 @@
 //   5 人がいなくなる道（ぬける・切れる・数えている間・対戦中）のどれでも、残った人が止まらない（落とし穴17）
 //   6 切れた人は同じ席へもどれる。席の鍵は、ほかの人に見えない
 //   7 おかしな頼みが来ても、サーバーは落ちない
+//   8 画面とサーバーで、知らせと頼みの名前がそろっている
+//   9 レース：遊び方を変えられるのは先頭の人だけ・飛んだ先が届く・タイム順・時間切れ・ぬける
 //
 // 時間は検査の側だけ縮める（遊びの数字は変えない・落とし穴24）。
 // 待ち方は「◯ms待つ」ではなく「そうなるまで待つ」（until）。
@@ -28,7 +30,7 @@ async function until(fn, what, ms) {
   const t0 = Date.now();
   for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > (ms || 4000)) throw new Error('待っても来ない：' + what); await sleep(10); }
 }
-const T = { countMs: 120, awayMs: 500, lobbyAwayMs: 300, emptyMs: 400, suddenMs: 60000, suddenStepMs: 60000, closeMs: 60000, liveMs: 30 };
+const T = { countMs: 120, awayMs: 500, lobbyAwayMs: 300, emptyMs: 400, suddenMs: 60000, suddenStepMs: 60000, closeMs: 60000, liveMs: 30, raceTailMs: 60000, raceMaxMs: 60000 };
 
 // 名前は startTestServer のまま（tools/run-tests.js は、この名前で「実サーバーは単独で回す」と決めている）
 function startTestServer(times) {
@@ -42,7 +44,7 @@ function startTestServer(times) {
 /** 1台の端末。届いた知らせを全部おぼえる */
 function phone(srv) {
   const s = ioClient(srv.url + '/kamikiri', { transports: ['websocket'], forceNew: true, reconnection: false });
-  const got = {}; ['state', 'count', 'go', 'in', 'live', 'down', 'sudden', 'end'].forEach((e) => { got[e] = []; s.on(e, (d) => got[e].push(d)); });
+  const got = {}; ['state', 'count', 'go', 'in', 'live', 'down', 'sudden', 'run', 'fin', 'end'].forEach((e) => { got[e] = []; s.on(e, (d) => got[e].push(d)); });
   const p = { s, got, last: (e) => got[e][got[e].length - 1], close: () => s.close(),
     ask: (ev, d) => new Promise((r, ng) => { const t = setTimeout(() => ng(new Error(ev + ' の返事が来ない')), 3000); s.emit(ev, d, (a) => { clearTimeout(t); r(a); }); }) };
   return new Promise((r, ng) => { s.on('connect', () => r(p)); s.on('connect_error', ng); });
@@ -193,7 +195,7 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
 
   await r.test('7 おかしな頼みが来ても、落ちない。だれもいない部屋は消える', async () => {
     const srv = await startTestServer(); const ps = await party(srv, ['あか', 'あお']); const [a, b] = ps;
-    for (const ev of ['create', 'join', 'bug', 'ready', 'cut', 'stat', 'out', 'leave']) for (const d of [null, 7, 'x', [], { code: {}, name: {}, id: [], n: {}, hp: 'x' }]) { a.s.emit(ev, d); a.s.emit(ev, d, 'かえすところが字'); }
+    for (const ev of ['create', 'join', 'bug', 'ready', 'cut', 'stat', 'rule', 'run', 'goal', 'out', 'leave']) for (const d of [null, 7, 'x', [], { code: {}, name: {}, id: [], n: {}, hp: 'x' }]) { a.s.emit(ev, d); a.s.emit(ev, d, 'かえすところが字'); }
     const c = await phone(srv); await sleep(410); const x = await c.ask('create', { name: 'みどり', bug: '<img>' });
     assert(x.ok, 'ほかの人は、ふつうに使える'); assertEqual(x.state.players[0].bug, 'goma', '知らない虫は、いつもの虫になる');
     // 部屋の中で例外が出ても、返事は返り、サーバーは生きている（server.js は、受け取られない例外で全体を止める決まりなので）
@@ -215,6 +217,87 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     assert(asks.length >= 6, '画面が頼むこと：' + asks.join());
     assertEqual(asks.filter((e) => !hears.includes(e)).join(), '', 'サーバーが知らない頼み');
     assert(server.includes("io.of('/kamikiri')") && html.includes("io('/kamikiri'"), '同じ所につなぐ');
+  });
+
+  /** レースの部屋を作って、はじめる */
+  const race = async (srv, names, course) => {
+    const ps = await party(srv, names);
+    assert((await ps[0].ask('rule', { kind: 'race', course: course || 1 })).ok, '遊び方を変えられない');
+    await begin(ps); return ps;
+  };
+
+  await r.test('9 遊び方を変えられるのは、部屋の先頭の人だけ。変えると、全員の準備OKが取り消される', async () => {
+    const srv = await startTestServer(), ps = await party(srv, ['あか', 'あお', 'きい']);
+    assertEqual((await ps[1].ask('rule', { kind: 'race', course: 2 })).why, 'host', '先頭でない人');
+    await ps[1].ask('ready', { on: true }); await until(() => ps[0].last('state').players[1].ready, '準備OKが見える');
+    assert((await ps[0].ask('rule', { kind: 'race', course: 2 })).ok);
+    const st = await until(() => { const x = ps[2].last('state'); return x.kind === 'race' && x; }, '遊び方が届く');
+    assertEqual(st.course, 2, 'コース'); assert(st.players.every((q) => !q.ready), '準備OKが残っている');
+    await ps[0].ask('rule', { kind: 'race', course: 99 }); await until(() => ps[2].last('state').course === 3, 'ないコースは、ある番号に直す');
+    await ps[0].ask('rule', { kind: 'race', course: 0 }); await until(() => ps[2].last('state').course === 0, '0は「おまかせ」');
+    await ps[0].ask('rule', { kind: 'へん' }); await until(() => ps[2].last('state').kind === 'duel', '知らない遊び方は、生き残りに直す');
+    await ps[0].ask('rule', { kind: 'race', course: 1 }); await begin(ps);
+    assertEqual(ps[1].last('go').kind, 'race', 'はじまりの合図に、遊び方'); assertEqual(ps[1].last('go').course, 1, 'コース');
+    assertEqual(JSON.stringify([ps[1].last('count').seed, ps[1].last('count').kind, ps[1].last('count').course]), JSON.stringify([ps[2].last('go').seed, 'race', 1]), '数えはじめた時に、もう同じコースが分かる（先に見えるように）');
+    assertEqual((await ps[0].ask('rule', { kind: 'duel' })).why, 'phase', '遊んでいる間は変えられない');
+    await done(srv, ps);
+  });
+
+  await r.test('9 先頭の人がぬけたら、次の人が遊び方を変えられる', async () => {
+    const srv = await startTestServer(), ps = await party(srv, ['あか', 'あお']); await ps[0].ask('leave');
+    await until(() => ps[1].last('state').players.length === 1, 'ぬけた'); assert((await ps[1].ask('rule', { kind: 'race' })).ok, '変えられない'); await done(srv, ps);
+  });
+
+  await r.test('9 飛んだ先が、自分以外の全員へ届く。順位はタイムの速い順（着いた順ではない）', async () => {
+    const srv = await startTestServer(), ps = await race(srv, ['あか', 'あお', 'きい']);
+    assert((await ps[0].ask('run', { d: 235, u: 0.4, ms: 80 })).ok);
+    const g = await until(() => ps[1].last('run'), '飛んだ先'); assertEqual(JSON.stringify(g), JSON.stringify({ id: ps[0].id, d: 235, u: 0.4, ms: 80 }), '中身'); await until(() => ps[2].last('run'), 'もう1人にも');
+    assertEqual(ps[0].got.run.length, 0, '自分には届かない');
+    await sleep(300);
+    // 着いた順は あお→きい→あか、タイムの速い順は きい→あお→あか、席の順は あか→あお→きい。3つともちがう
+    const a = await ps[1].ask('goal', { ms: 250 }), b = await ps[2].ask('goal', { ms: 200 });
+    assert(a.ok && b.ok); assertEqual(a.rank, 1, '先に着いた時の順位'); assertEqual(b.rank, 1, '速い方が1位');
+    await until(() => ps[0].got.fin.length === 2, 'ゴールの知らせ'); assertEqual(ps[0].got.end.length, 0, '残っている人がいる間は、終わらない');
+    await ps[0].ask('goal', { ms: 290 }); const e = await until(() => ps[2].last('end'), '決着');
+    assertEqual(e.why, 'goal'); assertEqual(e.list.map((q) => q.name).join(), 'きい,あお,あか', '順位'); assertEqual(e.list.map((q) => q.rank).join(), '1,2,3');
+    const st = await until(() => { const x = ps[0].last('state'); return x.phase === 'lobby' && x; }, '待合にもどる'); assertEqual(st.players[2].win, 1, '勝った数'); assertEqual(st.kind, 'race', '遊び方は、そのまま');
+    await begin(ps); const s2 = await until(() => { const x = ps[0].last('state'); return x.phase === 'play' && x; }, 'もう一回'); assert(s2.players.every((q) => q.ms === 0 && q.d === 0), '前のタイムと距離が残っている');
+    assert((await ps[1].ask('goal', { ms: 5 })).ok, '2回目もゴールできる'); await sleep(60); assertEqual(ps[0].got.end.length, 1, '2回目は、まだ終わらない');
+    await done(srv, ps);
+  });
+
+  await r.test('9 1人目がゴールしてから決めた時間で終わる。まだの人は、進んだ順', async () => {
+    const srv = await startTestServer({ raceTailMs: 250 }), ps = await race(srv, ['あか', 'あお', 'きい']);
+    await ps[1].ask('run', { d: 500, u: 0.5, ms: 80 }); await ps[2].ask('run', { d: 900, u: 0.5, ms: 80 }); await ps[2].ask('run', { d: 700, u: 0.5, ms: 80 });
+    await ps[0].ask('goal', { ms: 100 }); const e = await until(() => ps[1].last('end'), '決着');
+    assert(ps[1].last('fin').left > 150 && ps[1].last('fin').left <= 250, '残り時間が届く：' + ps[1].last('fin').left);
+    assertEqual(e.why, 'time'); assertEqual(e.list.map((q) => q.name).join(), 'あか,きい,あお', '順位'); assertEqual(e.list[1].d, 900, '下がっても、いちばん進んだ所で数える'); await done(srv, ps);
+  });
+
+  await r.test('9 だれもゴールしなくても、いつかは終わる', async () => {
+    const srv = await startTestServer({ raceMaxMs: 300 }), ps = await race(srv, ['あか', 'あお']); await ps[1].ask('run', { d: 50, u: 0.5, ms: 80 });
+    const e = await until(() => ps[0].last('end'), '決着'); assertEqual(e.why, 'time'); assertEqual(e.list[0].name, 'あお'); await done(srv, ps);
+  });
+
+  await r.test('9 タイムは、サーバーの時計から大きくはずれた分を直す。ゴールは1回だけ', async () => {
+    const srv = await startTestServer(), ps = await race(srv, ['あか', 'あお', 'きい']); await sleep(120);
+    const a = await ps[0].ask('goal', { ms: 9e9 }); assert(a.ms < 3000, 'まだ来ていない時刻は通らない：' + a.ms);
+    assertEqual((await ps[0].ask('goal', { ms: 1 })).why, 'phase', '2回目'); assertEqual((await ps[0].ask('run', { d: 9, u: 0, ms: 1 })).why, 'phase', 'ゴールの後');
+    for (const bad of [{}, { ms: 'x' }, { ms: -5 }, { ms: null }]) { const b = await ps[1].ask('goal', bad); assert(b.ok ? b.ms >= 1 : b.why === 'phase', JSON.stringify(b)); }
+    await done(srv, ps);
+  });
+
+  await r.test('9 生き残りの間は run・goal が、レースの間は cut が通らない。おかしな値は直す', async () => {
+    const srv = await startTestServer(), ps = await party(srv, ['あか', 'あお']); await begin(ps);
+    assertEqual((await ps[0].ask('run', { d: 1, u: 0, ms: 1 })).why, 'phase'); assertEqual((await ps[0].ask('goal', { ms: 1 })).why, 'phase'); await done(srv, ps);
+    const sv2 = await startTestServer(), qs = await race(sv2, ['あか', 'あお']); assertEqual((await qs[0].ask('cut', { n: 5 })).why, 'phase', 'レース中の cut');
+    await qs[0].ask('run', { d: 1e9, u: 'x', ms: -3 }); const g = await until(() => qs[1].last('run'), '届く'); assert(g.d === 60000 && g.u === 0 && g.ms === 0, JSON.stringify(g)); await done(sv2, qs);
+  });
+
+  await r.test('9 レース中にぬける・切れる：残った人が止まらない', async () => {
+    const srv = await startTestServer(), ps = await race(srv, ['あか', 'あお', 'きい']);
+    await ps[1].ask('leave'); await sleep(60); assertEqual(ps[0].got.end.length, 0, '2人残っていれば続く');
+    ps[2].close(); const e = await until(() => ps[0].last('end'), '決着', 3000); assertEqual(e.list[0].name, 'あか'); await done(srv, [ps[0]]);
   });
 
   r.finish();

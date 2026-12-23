@@ -354,6 +354,10 @@ const io = attachRealtime(httpServer, sessionMiddleware, { probe });
 require('./fes-routes').mountFesRoutes(app, io);
 // 指示69：TV の切りかえ（リモコン /tvs と、TV の PC の拡張機能のつなぎ）。係の判定は文化祭の部屋のものを借りる
 require('./tvs-routes').mountTvs(app, io, { db });
+// カミキリ（/kamikiri/）の対戦の部屋。遊びは端末の中で動き、ここは部屋・合図・送った紙だけ（kamikiri-room.js）
+require('./kamikiri-room').mountKamikiri(app, io);
+// カミキリの記録を預かる。ログインは要らない（端末の見分けは専用の cookie だけ）。あつまれの記録とは別（kamikiri-save.js）
+require('./kamikiri-save').mountKamikiriSave(app, { db });
 
 // 指示68-1：落ちた時の記録に、その時の版を残す（落ちる振る舞いは今のまま：記録してから終わる）
 const APP_VERSION = require('./public/js/version.js');

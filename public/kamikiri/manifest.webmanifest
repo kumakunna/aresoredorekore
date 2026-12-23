@@ -1,0 +1,19 @@
+{
+  "id": "/kamikiri/",
+  "name": "カミキリ",
+  "short_name": "カミキリ",
+  "description": "カミキリムシを飛ばして、折り紙の敵をまとめて切るゲーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17695a",
+  "theme_color": "#17695a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

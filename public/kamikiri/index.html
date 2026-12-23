@@ -2651,7 +2651,7 @@ function raceGoal(){
   const t=RC.t,id=RC.id;RC.st='goal';G.raceT=t;G.phase='winning';G.slowT=.7;cancelAim();G.flash=calm?.2:.5;G.flashC='255,255,255';A.chime([0,2,4,5,7,9,10]);A.snip(9);
   const[x,y]=rx(RC.len,.5),L=(wideR()?H:W)/2;for(const s of[-1,1]){const q=wideR()?[0,-9,-L/2,9,-L/2,9,L/2,-9,L/2]:[0,-L/2,-9,L/2,-9,L/2,9,-L/2,9];addPiece([q],{x:wideR()?x:x+s*L/2,y:wideR()?y+s*L/2:y,z:8,vx:cos(fwd())*150+(wideR()?0:s*60),vy:sin(fwd())*150+(wideR()?s*60:0),vz:R(160,230),vr:s*R(2,4),pal:pal('#d2371c'),by:null})}
   for(let i=0;i<7;i++)later(.05+i*.16,()=>confetti(R(.15,.85)*W,R(.15,.8)*H,24,[...G.mat.hue,'#fff'],300,2.4));
-  if(RC.vs){RC.ga=G.clock;vsGoal(t);return}
+  if(RC.vs){RC.ga=G.clock;const q=META.rec.race=META.rec.race||{s:0,w:0},rec=id&&(!q['t'+id]||t<q['t'+id]);if(rec){q['t'+id]=t;q.n=(q.n||0)+1;saveMeta();store.set('gh'+id,{k:today(),t,b:P.bug.id,r:RC.rec})}vsGoal(t,rec);return}
   const q=META.rec.race=META.rec.race||{s:0,w:0},old=id?q['t'+id]||0:META.rd?.k===today()?META.rd.t:0,rec=!old||t<old;q.n=(q.n||0)+1;if(rec){if(id)q['t'+id]=t;else META.rd={k:today(),t};store.set('gh'+id,{k:today(),t,b:P.bug.id,r:RC.rec})}
   META.plays++;META.total+=G.st.kills;for(const[k,n]of Object.entries(G.st.by))META.seen[k]=(META.seen[k]||0)+n;saveMeta();
   later(1,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,440),104,clock2(t),{fs:52,sub:rec?old?`${(old-t).toFixed(2)}秒 ちぢめた`:'はじめての記録':`最速まで あと${(t-old).toFixed(2)}秒`,e:{ghost:true}})}});later(3.6,()=>raceResult(t,old,rec));
@@ -2691,7 +2691,7 @@ function drawRace(c,l){
   }else{
     for(const o of RC.lv)if(o.k==='wall'){const[x0,y0,x1,y1]=wallBox(o),w=x1-x0,h=y1-y0,v=h>w,n=(v?h:w)/9;c.fillStyle='rgba(0,0,0,.32)';c.fillRect(x0+4,y0+6,w,h);c.fillStyle='#ffd25e';c.fillRect(x0,y0,w,h);c.fillStyle='#fff0b8';v?c.fillRect(x0,y0,w*.3,h):c.fillRect(x0,y0,w,h*.3);c.fillStyle='#6d4a00';for(let i=1;i<n;i++){const z=i%5?.35:.62;v?c.fillRect(x1-w*z,y0+i*9,w*z,1.3):c.fillRect(x0+i*9,y1-h*z,1.3,h*z)}}
     if(P.stun>0&&P.st==='idle')for(let i=0;i<3;i++){const b=G.clock*6+i*TAU/3;putAt(c,pic('star',7,7,g=>{g.fillStyle='#ffe14a';g.beginPath();for(let k=0;k<10;k++){const r=k%2?2.8:6.4,z=k*PI/5-PI/2;g.lineTo(cos(z)*r,sin(z)*r)}g.fill()}),P.x+cos(b)*20,P.y-20+sin(b)*6)}
-    if(RC.vs&&VS.tail){const s=ceil((VS.tail-performance.now())/1000);if(shown==='#vsWatch')put('vsW',max(0,s),v=>$('#vsWs').textContent=`あと${v}秒で、まだの人も終わりになる。`);if(s>=0&&RC.st==='go')outline(c,`あと${s}秒`,W/2,wide?26:66,s<11?26:20,s<11?'#ff6a4a':'#ffd23c')}      // だれかがゴールした後の、残り時間
+    if(RC.vs&&VS.tail){const s=ceil((VS.tail-performance.now())/1000);if(shown==='#vsWatch')put('vsW',max(0,s),v=>$('#vsWs').textContent=`あと${v}秒で、まだの人も終わりになる。`);if(s>=0&&RC.st==='go')outline(c,`あと${s}秒`,W/2,H-24,s<11?28:21,s<11?'#ff6a4a':'#ffd23c')}      // だれかがゴールした後の、残り時間
     if(RC.boost>0){c.globalAlpha=.6+.3*sin(G.clock*14);putAt(c,hoop('#ffe14a',7),P.x,P.y,.4);c.globalAlpha=1}
   }
 }
@@ -2724,7 +2724,8 @@ async function vsConnect(){
     if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:META.bug});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);
     if(VS.on){vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true}VS.me=a.id;VS.key=a.key;VS.room=a.state;show('#vsRoom');vsLobby(true);toast('切れている間に席が空いたので、入り直した',4)});
   s.on('disconnect',()=>{if(VS.code)toast('つながりが切れた。つなぎ直している…',6)});
-  s.on('state',r=>{VS.room=r;if(r.phase==='lobby'){
+  s.on('state',r=>{const o=VS.room;VS.room=r;if(o&&o.code===r.code&&(o.kind!==r.kind||o.course!==r.course)&&shown==='#vsRoom'&&r.players[0]?.id!==VS.me){toast(`遊び方が「${r.kind==='race'?'レース '+(COURSE[r.course]&&r.course?COURSE[r.course].n:'おまかせ'):'生き残り'}」に変わった。よければ、準備OKをもう一度`,4);A.snip(1)}
+    if(r.phase==='lobby'){
       if(shown==='#vsGo'||RC?.vs&&RC.st==='ready'){vsBack();toast('だれかが抜けたので、もう一度そろえよう',3)}
       else if(VS.on){clearTimeout(VS.tm);VS.tm=setTimeout(()=>{if(VS.on&&VS.room?.phase==='lobby'){vsBack();toast('切れている間に、対戦が終わった',4)}},1600)}}      // 決着の知らせを聞きのがした時
     vsLobby();vsFoes()});
@@ -2795,10 +2796,10 @@ const NEWS=shape([[1,-.8,-.8,.8,-.8,.8,.8,-.8,.8]]);
 function vsRace(course,seed,ms){Object.assign(VS,{q:[],pow:0,wait:0,sent:0,st:0,lv:0,left:0,tail:0,on:true,list:null});HOOK.cut=HOOK.dead=HOOK.pick=HOOK.tick=null;delete hudWas.vsW;G.go=true;startRace(course,{vs:true,w:ms/1000,seed:course?undefined:seed});$('#foes').hidden=false;vsFoes()}
 function vsBack(){vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;show('#vsRoom');vsLobby(true);A.play('title');A.muffle(false)}
 const vsRun=(d,u,ms)=>VS.s?.emit('run',{d,u,ms}), vsPlace=()=>{const l=VS.room?.players.filter(p=>p.playing)||[],me=RC?.st==='goal'?1e9:RC?.pd||0;return 1+l.filter(p=>p.id!==VS.me&&(p.ms||(p.d||0)>me+20)).length};
-async function vsGoal(t){
+async function vsGoal(t,rec){
   let a={};for(let i=0;i<25&&VS.on;i++){a=await ask('goal',{ms:round(t*1000)});if(a.ok||a.why==='phase')break;await new Promise(r=>setTimeout(r,900))}      // 切れていたら、つながるまでくり返す
   if(!VS.on)return;const me=vsMe();if(me){me.ms=round(t*1000);me.rank=a.rank}
-  G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,430),104,a.rank===1?'1着!':`${a.rank||'?'}着`,{fs:54,sub:clock2(t),e:{ghost:true}})};later(2.6,()=>{if(VS.on){show('#vsWatch');vsFoes()}});
+  G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,430),104,a.rank===1?'1着!':`${a.rank||'?'}着`,{fs:54,sub:clock2(t)+(rec?' 自己ベスト':''),e:{ghost:true}})};later(2.6,()=>{if(VS.on){show('#vsWatch');vsFoes()}});
 }
 const RIVAL=['#5cc4f2','#ffb81c','#ff8fb1','#b7dc3c','#b89cf0','#ff7a5c','#7fe0d0'], vsCol=id=>RIVAL[max(0,(VS.room?.players||[]).filter(p=>p.playing&&p.id!==VS.me).findIndex(p=>p.id===id))%7];      // 相手の色分け
 function vsOut(){VS.s?.emit('out',{});later(1.7,()=>{if(VS.on){show('#vsWatch');vsFoes()}})}
@@ -2810,7 +2811,7 @@ function vsFoes(){
 }
 function vsFoesR(r,me){                                     // レースの時: あと何mか、ゴールしていればタイム
   const l=r.players.filter(p=>p.playing).sort((a,b)=>(a.ms||9e9)-(b.ms||9e9)||(b.d||0)-(a.d||0)),len=COURSE[r.course]?.len||1,t=p=>p.ms?clock2(p.ms/1000):p.alive===false?'ぬけた':`あと${(max(0,len-(p.d||0))/2400).toFixed(1)}m`;
-  if(!$('#foes').hidden)$('#foes').innerHTML=l.filter(p=>p.id!==VS.me).map(p=>`<span class="${p.alive===false?'out':''}"><u style="--c:${vsCol(p.id)}"></u>${esc(p.name)}<b>${t(p)}</b></span>`).join('');
+  if(!$('#foes').hidden)$('#foes').innerHTML=l.filter(p=>p.id!==VS.me).map(p=>`<span class="${p.alive===false?'out':''}"><u style="--c:${vsCol(p.id)}"></u>${esc(p.name)}${l.length<5||p.ms||p.alive===false?`<b>${t(p)}</b>`:''}</span>`).join('');      // 人数が多い時は名前だけ(先が見えるように。場所は上の線の印で分かる)
   if(shown==='#vsWatch'){$('#vsWl').innerHTML=l.map((p,i)=>`<li><b>${p.ms?i+1+'位 ':''}${esc(p.name)}</b><span>${t(p)}</span></li>`).join('');$('#vsWh').textContent=me?.rank?`${me.rank}着でゴール`:''}
 }
 function vsEnd(list,why){
@@ -2919,7 +2920,7 @@ function start(d){
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({mem}));
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
-window.__kami={get RC(){return RC},COURSE,startRace,makeCourse,buildCourses,medalOf,rx:(d,u)=>rx(d,u),A,get HZ(){return HZ},get FL(){return FL},BOSS,RUSH,RANK,STAGE,SONGS,KIND,inHz,VS,vsEnter,openVs,vsStart,vsEnd,HOOK,get I(){return I},get RG(){return RG},get ST(){return ST},get TK(){return TK},get SH(){return SH},waveDef,deal,cloud,takeIn,vault,bugPicture,paintMat,figure,MATS,BUGS,LETTERS,trace,paint,pal,cleanMeta,cleanSave,moveLink,buildModes,begin,openSet,opt,setOpt,endPractice,assist,G,P,META,CFG,WAVES,MODES,TOOLS,RARES,COMMON,tick,render,view,store,get E(){return E},get BL(){return BL},get PC(){return PC},get Q(){return Q},get W(){return W},get H(){return H},get hand(){return hand},set manual(v){manual=v},set noPaint(v){noPaint=v},buildPath,segHit,canCut,stat,fireDash,retryBoss,choose,openPick,whyHtml,damage,kill,updHud,startWave,newRun,toTitle,finish,pause,spawn,hurt,lv,aimTo,again,openBox,openHelp,layout,begin,makeCard,artName};
+window.__kami={get RC(){return RC},COURSE,startRace,makeCourse,buildCourses,medalOf,rx:(d,u)=>rx(d,u),A,get HZ(){return HZ},get FL(){return FL},BOSS,RUSH,RANK,STAGE,SONGS,KIND,inHz,VS,vsEnter,openVs,vsStart,vsEnd,vsRace,vsFoes,HOOK,get I(){return I},get RG(){return RG},get ST(){return ST},get TK(){return TK},get SH(){return SH},waveDef,deal,cloud,takeIn,vault,bugPicture,paintMat,figure,MATS,BUGS,LETTERS,trace,paint,pal,cleanMeta,cleanSave,moveLink,buildModes,begin,openSet,opt,setOpt,endPractice,assist,G,P,META,CFG,WAVES,MODES,TOOLS,RARES,COMMON,tick,render,view,store,get E(){return E},get BL(){return BL},get PC(){return PC},get Q(){return Q},get W(){return W},get H(){return H},get hand(){return hand},set manual(v){manual=v},set noPaint(v){noPaint=v},buildPath,segHit,canCut,stat,fireDash,retryBoss,choose,openPick,whyHtml,damage,kill,updHud,startWave,newRun,toTitle,finish,pause,spawn,hurt,lv,aimTo,again,openBox,openHelp,layout,begin,makeCard,artName};
 }
 </script>
 </body>

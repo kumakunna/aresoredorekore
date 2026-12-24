@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>カミキリ</title>
+<meta name="claude:search" content="カッターマットの上で、カミキリムシを飛ばして折り紙の敵をまとめて切るブラウザゲーム。長押しやスワイプでねらい、離すと一直線に切る。文房具の強化を選びながら12枚目のボスをめざすローグライト系アクションで、やさしい・ハード・エンドレス・ボスラッシュ・レース・日替わりのモードがある。切った紙がマットに散らかっていく。スマホとPCの両方で遊べる。別名: 紙切りゲーム、一閃アクション、暇つぶしゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* 色と文字。マットの緑・切り紙のクリーム・朱の3色が土台 */
+:root{color-scheme:light;--mat:#17695a;--paper:#fbf6ea;--paper2:#ece3cf;--ink:#17161a;--red:#d2371c;--yel:#ffb81c;
+--disp:"Dela Gothic One","Hiragino Kaku Gothic StdN","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+--body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans JP",sans-serif;
+--hand:"Yusei Magic","Klee One","Hiragino Sans","Noto Sans JP",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--mat);color:var(--paper);font:500 16px/1.6 var(--body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;line-break:strict;word-break:auto-phrase}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 遊んでいる間の表示 */
+#hud{position:fixed;inset:0 0 auto 0;height:54px;display:flex;align-items:center;gap:clamp(10px,2.4vw,22px);padding:0 6px 0 14px;font:400 17px/1 var(--disp);pointer-events:none}
+#lft{display:flex;align-items:center;gap:6px clamp(10px,2.4vw,22px)}
+#life{display:flex;gap:3px}
+#life svg{width:22px;height:22px;display:block}
+#life.hit{animation:hit .45s}
+@keyframes hit{0%,60%{transform:translateX(5px)}20%,80%{transform:translateX(-5px)}40%{transform:scale(1.25)}}
+#lf2{display:flex;align-items:center;gap:clamp(8px,1.6vw,16px)}
+#gear{display:flex;gap:4px}
+#gear span{position:relative;width:26px;height:26px;display:grid;place-items:center;background:rgba(0,0,0,.4)}
+#gear svg{width:22px;height:22px;opacity:.38}
+#gear b{position:absolute;inset:0;display:grid;place-items:center;font:900 15px/1 var(--body);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+#gear .on{background:rgba(255,184,28,.34);box-shadow:0 0 0 2px var(--yel)}
+#gear .on svg{opacity:1}
+#wave{white-space:nowrap}
+#hud.rc #life,#hud.rc #score small{display:none}
+#wave b{font:900 19px/1 var(--body)}
+#wave span{font:700 13px/1 var(--body);margin-left:8px;opacity:.86}
+#score{margin-left:auto;font-size:clamp(20px,5vw,27px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#score small{font:700 13px/1 var(--body);margin-left:3px}
+#hud button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center}
+#hud button svg{width:20px;height:20px}
+/* わざの札(丸いシール)。まわりがゲージ */
+#hud #wz{--p:0;position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;pointer-events:none;opacity:.62;background:conic-gradient(var(--yel) calc(var(--p)*1turn),rgba(0,0,0,.42) 0);transition:opacity .2s}
+#hud #wz.lf{right:auto;left:max(12px,env(safe-area-inset-left))}
+#wz::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--paper)}
+#hud #wz svg{position:relative;width:38px;height:38px;display:block}
+#wz:not(.on) svg{filter:grayscale(1);opacity:.45}
+#hud #wz.on{pointer-events:auto;opacity:1;animation:wz 1s infinite}
+#wz.on::before{background:#fff6d2}
+#wzT{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%) rotate(-3deg);background:var(--red);color:#fff;font:400 11.5px/1 var(--disp);padding:4px 7px 5px;white-space:nowrap;opacity:0}
+#wz.on #wzT{opacity:1}
+@keyframes wz{0%,100%{transform:none}45%{transform:scale(1.07)}}
+@media (max-height:460px){#hud #wz{width:62px;height:62px}#hud #wz svg{width:32px;height:32px}}
+#chain{position:absolute;right:58px;top:43px;font:900 14px/1 var(--body);white-space:nowrap;text-align:right}
+#chain i{display:block;height:3px;margin-top:4px;background:var(--yel);transform-origin:right;width:100%}
+#bossbar{position:fixed;left:12px;right:12px;top:45px;height:8px;background:rgba(0,0,0,.45);pointer-events:none}
+#bossbar i{display:block;height:100%;background:var(--paper);transform-origin:left}
+#marks u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#hud.bs #chain{top:60px}
+#toast{position:fixed;left:0;right:0;bottom:26px;margin-inline:auto;width:fit-content;max-width:min(470px,92vw);transform:translateY(12px);background:var(--paper);color:var(--ink);padding:9px 16px;font-weight:700;font-size:15px;line-height:1.45;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.28);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+#skip{position:fixed;right:12px;top:62px;pointer-events:auto}
+
+@media (max-width:520px){#hud{gap:8px}#gear span{width:20px;height:20px}#gear svg{width:18px;height:18px}#gear b{font-size:13px}#lft{flex-direction:column;align-items:flex-start;gap:4px;margin-top:-4px}#life svg{width:18px;height:18px}#wave b{font-size:16px}#lf2{height:20px;gap:8px}#wave span{margin-left:6px}
+#score{align-self:flex-start;margin-top:8px;font-size:20px}#chain{top:32px}#hud.bs #chain{top:57px}#bossbar{top:49px;height:6px}}
+
+/* タイトル */
+#menu{position:fixed;inset:auto 0 0;display:flex;justify-content:center;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
+#tix{display:flex;width:min(100%,540px);filter:drop-shadow(0 5px 0 rgba(0,0,0,.3));transform:rotate(-.5deg)}
+.tk{--n:5px;--g:#0000 var(--n),var(--paper) calc(var(--n) + .6px);flex:1 1 0;min-height:66px;position:relative;pointer-events:auto;color:var(--ink);display:grid;justify-items:center;align-content:center;gap:3px;padding-top:4px;font:400 12.5px/1.15 var(--disp);white-space:nowrap;
+background:radial-gradient(circle at 0 0,var(--g)) 0 0/51% 51% no-repeat,radial-gradient(circle at 100% 0,var(--g)) 100% 0/51% 51% no-repeat,radial-gradient(circle at 0 100%,var(--g)) 0 100%/51% 51% no-repeat,radial-gradient(circle at 100% 100%,var(--g)) 100% 100%/51% 51% no-repeat;transition:transform .12s}
+.tk+.tk{margin-left:-.6px}
+.tk+.tk::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;border-left:2px dashed rgba(23,22,26,.4)}
+.tk::after{content:"";position:absolute;left:8px;right:8px;top:0;height:5px;background:var(--c)}
+.tk svg{width:31px;height:31px;display:block}
+.tk:hover,.tk:focus-visible{transform:translateY(-4px)}
+.tk.cut{transform:translateY(-18px) rotate(-7deg);transition:transform .13s cubic-bezier(.2,.9,.3,1.3)}
+.tk em{position:absolute;right:calc(50% - 27px);top:3px;min-width:20px;height:20px;padding:0 5px;background:var(--red);color:#fff;font:900 12px/20px var(--body);text-align:center;transform:rotate(6deg)}
+@media (max-height:460px){#menu{padding-bottom:8px}.tk{min-height:44px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px;font-size:13px}.tk svg{width:25px;height:25px}.tk em{right:4px;top:-7px}}
+/* 「あつまれ」から来た人だけに出す、帰りの札 */
+#bHome,#bShare{position:fixed;top:max(7px,env(safe-area-inset-top));pointer-events:auto;min-height:40px;padding:0 14px 0 11px;font-size:13.5px}
+#bHome{left:max(10px,env(safe-area-inset-left));transform:rotate(-1.2deg)}
+#bShare{right:max(10px,env(safe-area-inset-right));transform:rotate(1.2deg)}
+#bShare.cut{transform:translateY(8px) rotate(6deg)}
+/* 小さな紙の札(引き直す・れんしゅうを飛ばす) */
+.chip{min-height:44px;padding:0 17px;background:var(--paper);color:var(--ink);font:400 15px/1.2 var(--disp);display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.3);outline:2px dashed rgba(23,22,26,.38);outline-offset:-6px}
+.chip:hover{filter:brightness(1.04)}
+.chip:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+a.chip{text-decoration:none}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+claude-share{--claude-color:#17161a;--claude-background:transparent;--claude-radius:0px;--claude-height:44px}
+claude-share:not(:defined){display:none}
+
+/* 紙の画面(強化・一時停止・結果・標本箱) */
+.scr{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;display:grid;place-items:center;padding:18px 16px;background:rgba(8,20,20,.66);-webkit-overflow-scrolling:touch}
+.scr h2{font:400 clamp(24px,5.4vw,34px)/1.2 var(--disp)}
+.sheet{width:min(680px,100%);background:var(--paper);color:var(--ink);padding:clamp(18px,4vw,30px);box-shadow:0 10px 0 rgba(0,0,0,.3)}
+.btn{min-height:50px;padding:6px 22px;font:400 17px/1.25 var(--disp);background:var(--paper2);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.24)}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.24)}
+.btn.main{background:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+
+/* 文房具えらび */
+#pick{align-content:center;gap:16px}
+#pick>p{font-weight:700;margin-top:-10px;text-align:center}
+#pickSub b{color:#ffd23c}
+#cards{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));width:min(860px,100%)}
+.card{position:relative;background:var(--paper);color:var(--ink);text-align:left;display:grid;grid-template-rows:auto 1fr;box-shadow:0 8px 0 rgba(0,0,0,.3);transition:transform .12s}
+.card:hover,.card:focus-visible{transform:translateY(-5px)}
+.card .ic{display:grid;place-items:center;height:128px;background:var(--c);border-bottom:3px dashed var(--ink)}
+.card .ic svg{width:84px;height:84px}
+.card .tx{padding:14px 16px 18px;display:grid;gap:5px;align-content:start}
+.card h3{font:400 21px/1.25 var(--disp)}
+.card p{font-size:15px;line-height:1.5}
+.pips{display:flex;gap:4px;height:10px}
+.pips i{width:20px;height:7px;background:var(--paper2)}
+.pips i.on{background:var(--ink)}
+.pips i.new{background:var(--red)}
+.card kbd{position:absolute;right:8px;top:8px;font:700 13px/1 var(--body);background:var(--paper);color:var(--ink);padding:4px 7px}
+@media (hover:none){.card kbd{display:none}}
+/* めったに出ない「レア」の札 */
+.card.rare{background:#fff6d2;box-shadow:0 8px 0 #a86a00}
+.card.rare .ic{background:repeating-linear-gradient(118deg,#ffc62b 0 16px,#ffe27a 16px 30px,#fff6cf 30px 35px);border-color:#a86a00}
+.card.rare::before{content:"レア";position:absolute;left:0;top:0;padding:4px 10px 5px;font:400 14px/1.2 var(--disp);background:var(--ink);color:#ffd23c}
+.own .rare{box-shadow:inset 0 0 0 2px #ffc62b}
+.own{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:860px}
+.own button{display:inline-flex;align-items:center;gap:5px;min-height:38px;background:rgba(0,0,0,.34);color:var(--paper);padding:3px 10px 3px 6px;font-size:14px;font-weight:700}
+.own button[aria-pressed=true]{background:var(--yel);color:var(--ink)}
+.own p{font-size:14px;font-weight:700;flex-basis:100%;text-align:center}
+.sheet .own p{text-align:left}
+#whyA{position:fixed;left:16px;right:16px;top:12px;width:auto;max-width:620px;margin:0 auto;z-index:4;box-shadow:0 8px 0 rgba(0,0,0,.35);background:#fff3c9}
+#pause{place-items:start center;padding-top:max(20px,9vh)}
+#pause .row{margin-top:16px}
+.why{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start;background:var(--paper);color:var(--ink);padding:12px 16px;width:min(620px,100%);font-size:15px;line-height:1.55}
+.why svg{width:52px;height:52px;grid-row:1/9}
+.why h3{font:400 18px/1.3 var(--disp)}
+.why h3 small{font:700 13px/1 var(--body);margin-left:9px}
+.why p{grid-column:2}
+.why b{font-weight:900}
+.why .nx{color:#6d665a}
+.own svg{width:22px;height:22px}
+.half{position:fixed;pointer-events:none;transition:transform .5s cubic-bezier(.4,0,.9,.6),opacity .5s;z-index:3}
+@media (max-width:640px){
+#cards{grid-template-columns:1fr;gap:12px}
+.card{grid-template-columns:96px 1fr;grid-template-rows:auto}
+.card .ic{height:auto;min-height:104px;border-bottom:0;border-right:3px dashed var(--ink)}
+.card .ic svg{width:64px;height:64px}
+.card .tx{padding:12px 14px 14px}
+}
+
+@media (max-height:460px) and (min-width:641px){.scr{padding:10px 14px}#pick{gap:9px}#pick h2{font-size:21px}.card .ic{height:66px}.card .ic svg{width:50px;height:50px}.card .tx{padding:8px 12px 10px;gap:3px}.card h3{font-size:17px}.card p{font-size:13px}#art{max-height:86vh}#rScore{font-size:32px}}
+
+/* 一時停止・あそびかた */
+.sheet .own{justify-content:flex-start;margin:22px 0 0}
+.sheet .own button{background:var(--paper2);color:var(--ink)}
+.sheet .own button[aria-pressed=true]{background:var(--yel)}
+.sheet .why{background:#fff3c9;margin:12px 0 0}
+.sheet ul{list-style:none;display:grid;gap:10px;margin:14px 0 20px}
+.sheet li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:15px;line-height:1.5}
+.sheet li canvas,.sheet li svg{width:46px;height:46px;display:block}
+.sheet li b{font-weight:900}
+.tog{min-height:44px;padding:0 14px;background:var(--paper2);font-weight:700}
+.tog[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+/* 設定 */
+#set h3{font:400 18px/1.3 var(--disp);margin:20px 0 4px}
+#setList h3:first-child{margin-top:12px}
+.opt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;padding:9px 0;border-bottom:2px solid var(--paper2);font-weight:700;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:40px;padding:0 13px;background:var(--paper2);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.rng{display:flex;align-items:center;gap:10px;flex:1 1 190px;max-width:300px}
+.rng input{flex:1;height:40px;accent-color:var(--red);cursor:pointer}
+.rng b{width:2.4em;text-align:right;font-variant-numeric:tabular-nums}
+#setCode{width:100%;margin-top:10px;font:500 13px/1.4 monospace;padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+#setKeep{font-size:14px;line-height:1.6;margin-bottom:12px}
+#appBox{display:grid;gap:10px;justify-items:start;background:#fff3c9;padding:12px 14px;margin-top:14px;font-size:15px;line-height:1.55}
+#setMsg{font-weight:700;font-size:14px;min-height:1.6em;margin:8px 0}
+#info{position:fixed;left:14px;bottom:8px;font:700 13px/1 var(--body);opacity:.8;pointer-events:none;font-variant-numeric:tabular-nums;white-space:pre}
+
+/* 対戦 */
+.vsS{width:min(560px,100%);display:grid;gap:14px}
+.vsLead{font-size:15px;line-height:1.6}
+.sheet .mv{margin:0;gap:6px}
+.sheet .mv li{display:block;font-weight:700;padding-left:14px;border-left:5px solid var(--red)}
+.vsS h3{font:400 17px/1.3 var(--disp);margin-bottom:8px}
+.vsS label{display:grid;gap:5px;font-weight:700;font-size:14px}
+.vsS input{font:700 19px/1.3 var(--body);padding:10px 12px;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;width:100%;-webkit-user-select:text;user-select:text}
+.vsTwo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vsTwo .btn{width:100%}
+.vsIn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.vsIn .btn{width:auto}
+#vsNote{background:var(--yel);padding:8px 12px;font-weight:700}
+.vsTop{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.vsTop>div:first-child{display:grid;gap:4px;justify-items:start}
+.vsTop span,.vsSub{font-weight:700;font-size:14px}
+#vsNo{font:400 clamp(44px,13vw,64px)/1 var(--disp);letter-spacing:.06em;cursor:pointer}
+.vsTop .tog{min-width:9.5em}
+#vsQr{width:128px;height:128px;flex:none}
+#vsQr svg{width:100%;height:100%;display:block}
+#vsList,#vsWl{list-style:none;display:grid;gap:6px;margin:0;padding:0}
+#vsList li,#vsWl li{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--paper2);padding:4px 12px 4px 6px;font-size:16px}
+#vsWl li{grid-template-columns:minmax(0,1fr) auto;padding:9px 12px}
+#vsList canvas{width:44px;height:44px;display:block}
+#vsList b,#vsWl b{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vsList small{font-weight:500;font-size:12px}
+#vsList span{font-size:13px;font-weight:700}
+#vsList i{font:700 14px/1 var(--body);padding:6px 9px;background:#cfc4a9}
+#vsList i.ok{background:#17695a;color:#fff}
+#vsList .off,#vsWl .off{opacity:.5}
+#vsBugs{display:flex;flex-wrap:wrap;gap:8px}
+#vsBugs button{width:58px;height:58px;background:#fff;border:3px solid #c9bd9f}
+#vsBugs button[aria-pressed=true]{border-color:var(--red);background:#fff3c9}
+#vsBugs canvas{width:52px;height:52px;display:block}
+#vsRule{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:6px}
+.ruleR{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;width:100%}
+.ruleR>span{font:400 14px/1 var(--disp);width:2.2em}
+.ruleD{width:100%;font-size:14px;line-height:1.55}
+#vsRule button:disabled{cursor:default}
+#vsRule button:disabled:not([aria-pressed=true]){opacity:.45}
+#vsRule small{font-weight:700;font-size:13px}
+#vsHint{font-weight:700;font-size:15px;min-height:1.5em}
+#vsRank{background:#fff3c9;padding:12px 14px;display:grid;gap:5px}
+#vsRank b{font:400 22px/1.3 var(--disp)}
+#vsRank b small{display:block;font:700 13px/1.5 var(--body)}
+#vsRank span{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+#vsRank .me{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.vsClear{background:rgba(8,20,20,.3)}
+#vsNum{font:400 min(46vw,220px)/1 var(--disp);color:#fff;text-shadow:0 8px 0 rgba(0,0,0,.35);animation:vsNum .9s}
+@keyframes vsNum{0%{transform:scale(1.7);opacity:0}18%{transform:none;opacity:1}100%{transform:scale(.94)}}
+#foes{position:fixed;left:12px;right:12px;top:57px;display:flex;flex-wrap:wrap;gap:4px 6px;pointer-events:none}
+#foes span{background:rgba(0,0,0,.42);font:700 13px/1 var(--body);padding:5px 8px;display:inline-flex;gap:7px}
+#foes b{color:#ffb3a2}
+#foes u{width:9px;height:9px;margin:2px -1px 0 0;background:var(--c)}
+#foes .low{background:#8f2413}
+#foes .out{opacity:.45}
+#pickBar{width:min(420px,80%);height:8px;background:rgba(255,255,255,.2)}
+#pickBar i{display:block;height:100%;background:var(--yel);transform-origin:left}
+@media (max-width:640px){.vsTwo{grid-template-columns:1fr}#vsQr{width:112px;height:112px}}
+
+/* 結果 = 作品カード */
+#result .sheet{width:min(920px,100%);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,30px);align-items:center}
+#art{width:100%;aspect-ratio:4/5;max-height:74vh;object-fit:contain;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#rTxt{display:grid;gap:12px;align-content:center}
+#rScore{font:400 clamp(34px,7vw,52px)/1.05 var(--disp);font-variant-numeric:tabular-nums}
+#rScore small{font-size:.45em;margin-left:4px}
+#rBest{font-weight:700}
+#rBest.new{color:var(--red)}
+#rNew:not(:empty){background:var(--yel);padding:9px 13px;font-weight:700}
+#rLv{font-weight:700;font-size:14px;display:grid;gap:5px}#rLv i{display:block;height:8px;background:#e6dac0;position:relative}#rLv i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--yel)}#rLv.up{background:#fff3c9;padding:9px 13px}
+#rTxt .btn{flex:1 1 auto}
+#rTxt .btn.last{order:1}
+#rTip{font-size:13px;color:#6d665a}
+@media (max-width:640px){#result .sheet{grid-template-columns:1fr;gap:14px;padding:14px 16px 20px}#art{max-height:46vh}#rTxt{gap:10px}}
+
+/* 標本箱。木の箱に、3つの引き出し(虫・切った紙・文房具) */
+#box{padding:max(20px,env(safe-area-inset-top)) 8px 10px}
+.case{position:relative;width:min(1020px,100%);height:calc(100dvh - 30px);max-height:880px;display:grid;grid-template:"ix" auto "bed" minmax(0,1fr) "ft" auto/minmax(0,1fr);border:13px solid;border-color:#b98350 #7d5230 #6b4326 #9c6b40;background:#f8f1e0;color:var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.35)}
+.case::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 2px rgba(50,25,8,.4),inset 0 9px 16px -6px rgba(60,35,12,.5),inset 9px 0 14px -8px rgba(60,35,12,.4)}
+.plate{position:absolute;z-index:4;left:50%;top:-25px;transform:translateX(-50%);padding:4px 26px 5px;font:400 17px/1.3 var(--disp);color:#3a2408;background:radial-gradient(circle at 10px 50%,#7a5310 2.6px,transparent 3px),radial-gradient(circle at calc(100% - 10px) 50%,#7a5310 2.6px,transparent 3px),linear-gradient(#ffe7a6,#e2ad48);box-shadow:0 2px 0 #7a5310,0 5px 6px rgba(0,0,0,.35);white-space:nowrap}
+.ixs{grid-area:ix;display:flex;gap:5px;padding:16px 10px 0;background:#e6d5b3;border-bottom:3px solid var(--k,#d2371c)}
+.ixs button{flex:1 1 0;min-height:44px;padding:5px 4px 6px;font:400 15px/1.15 var(--disp);background:#f6ecd6;box-shadow:inset 0 5px 0 var(--c);opacity:.78;white-space:nowrap}
+.ixs button small{display:block;font:700 12px/1.2 var(--body);margin-top:2px}
+.ixs button[aria-selected=true]{background:var(--c);color:var(--i,#17161a);opacity:1}
+.bed{grid-area:bed;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;align-content:start;padding:16px 10px 26px;gap:16px 8px;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+.bed.bugs{background:linear-gradient(rgba(120,85,40,.1) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,rgba(120,85,40,.1) 1px,transparent 1px) 0 0/24px 100%,#fbf5e6}
+.bed.papers{background:repeating-linear-gradient(96deg,rgba(255,255,255,.12) 0 2px,transparent 2px 7px),#d8bf94}
+.bed.tls{background:radial-gradient(circle,rgba(0,0,0,.32) 2.2px,transparent 2.8px) 0 0/24px 24px,#3b6a63;gap:14px 10px}
+.sp{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;padding:2px 0 0;z-index:0;transition:transform .12s}
+.sp:hover{transform:translateY(-3px)}
+.sp canvas{width:100%;aspect-ratio:1/1;display:block}
+.sp>span{position:relative;max-width:100%;background:#fffdf6;color:var(--ink);font:400 12.5px/1.25 var(--hand);padding:3px 6px 4px;box-shadow:0 1px 2px rgba(60,40,10,.4);transform:rotate(var(--r,0deg));text-align:center;overflow-wrap:anywhere}
+.sp>span small{display:block;font:700 11px/1.2 var(--body);color:#6d5a3a}
+.sp.no>span{background:#efe6d0;color:#8a7a5c}
+.sp[aria-current=true]::before{content:"";position:absolute;z-index:-1;inset:-6px -3px -4px;background:rgba(255,184,28,.34);outline:2px dashed #d2371c;outline-offset:-2px}
+.sp>i,.sp>em{position:absolute;z-index:1;left:-2px;top:2px;background:var(--red);color:#fff;font:400 11px/1 var(--disp);padding:4px 6px 5px;transform:rotate(-9deg);font-style:normal}
+.sp>em{left:auto;right:0;background:var(--yel);color:var(--ink);transform:rotate(8deg)}
+.bed.papers .sp canvas{filter:drop-shadow(0 3px 2px rgba(60,35,5,.35))}
+.bed.papers .sp.no canvas{filter:none}
+.bed.papers .sp:not(.no)>u{position:absolute;z-index:1;top:3px;left:50%;width:46px;height:15px;margin-left:-23px;background:rgba(255,250,225,.72);transform:rotate(var(--t));box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.bed.tls .sp svg{width:58px;height:58px;padding:7px;background:var(--c);box-shadow:0 4px 0 rgba(0,0,0,.3);transform:rotate(var(--r))}
+.bed.tls .sp.rare svg{outline:3px solid #ffd23c}
+.bed.tls .sp.no svg{background:rgba(0,0,0,.22);box-shadow:none;outline:2px dashed rgba(255,255,255,.35)}
+.bed.tls .sp.no svg *{fill:none!important;stroke:rgba(255,255,255,.35)!important;stroke-width:2!important}
+.bed.tls .sp{gap:7px}
+.case>.btn{grid-area:ft;margin:10px 12px 14px;justify-self:stretch}
+/* ランキング。コルクの板に、名前の紙をとめる */
+#rank{padding:max(20px,env(safe-area-inset-top)) 8px 10px}
+#rank .case{width:min(760px,100%);grid-template:"ix" auto "tp" auto "bd" minmax(0,1fr) "ft" auto/minmax(0,1fr)}
+#rank .plate{left:50%;right:auto;transform:translateX(-50%)}
+.case .plate{font-size:clamp(17px,4.8vw,21px)}
+#rank .ixs{padding-top:16px}
+#rkTop{grid-area:tp;background:#e6d5b3;padding:9px 10px;display:grid;gap:8px}
+#rkT{display:flex;flex-wrap:wrap;gap:6px}
+#rkT button{flex:1 1 auto;white-space:nowrap;min-height:42px;padding:3px 9px;background:#fffdf6;font-weight:900;font-size:14px;line-height:1.2;box-shadow:0 2px 0 rgba(60,30,5,.28)}
+#rkT button[aria-pressed=true]{background:var(--ink);color:#fff}
+#rkD{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#rkD b{font:400 16px/1.2 var(--disp)}
+#rkD .tog{background:#f6ecd6}
+#rkBed{grid-area:bd;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 11px 20px;border-top:3px solid #a87443;background:radial-gradient(circle,rgba(96,54,16,.4) 1px,transparent 1.7px) 0 0/17px 19px,radial-gradient(circle,rgba(255,232,186,.5) 1.1px,transparent 1.9px) 6px 8px/23px 21px,radial-gradient(circle,rgba(96,54,16,.24) 1.7px,transparent 2.4px) 11px 4px/31px 29px,#cb9a60}
+#rank ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rr{position:relative;display:flex;align-items:center;gap:9px;background:#fffdf6;color:var(--ink);padding:6px 12px 6px 7px;min-height:58px;box-shadow:0 3px 0 rgba(70,35,5,.36);transform:rotate(var(--r,0deg))}
+.rr::before{content:"";position:absolute;left:50%;top:-5px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#ffb3a2 0 18%,#d2371c 40%,#8f2413);box-shadow:1px 3px 2px rgba(40,20,0,.4)}
+.rr .p{flex:0 0 34px;text-align:center;font:400 20px/1 var(--disp)}
+.rr canvas{flex:0 0 46px;width:46px;height:46px;display:block}
+.rr .n{flex:1;font-weight:900;font-size:16px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.rr .n i{font:700 13px/1 var(--body);margin-left:6px}
+.rr .n em{background:var(--red);color:#fff;font:400 11px/1 var(--disp);padding:2px 6px 3px;margin-right:6px}
+.rr .r{flex:none;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px 10px}
+.rr .n small{display:block;font:700 12px/1.45 var(--body);color:#6d5a3a}
+.rr .v{font:400 17px/1.15 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rr.g1{background:linear-gradient(112deg,#ffd146,#fff0ae 34%,#ffc62b 58%,#ffe58a)}
+.rr.g2{background:linear-gradient(112deg,#c9d3dc,#f7fafc 34%,#b9c6d1 58%,#e3eaf0)}
+.rr.g3{background:linear-gradient(112deg,#dc9a63,#f8d5b2 34%,#cf8748 58%,#edbd92)}
+.rr.g1 .p{font-size:29px}.rr.g2 .p,.rr.g3 .p{font-size:25px}
+.rr.g1 small,.rr.g2 small,.rr.g3 small{color:#4b3a1c}
+.rr.me{outline:3px solid var(--red);outline-offset:-1px}
+.rr .tog{min-height:42px;padding:0 13px;font-size:14px;background:var(--ink);color:#fff;flex:none}
+.rr .del{min-height:42px;padding:0 6px;font-size:12px;font-weight:700;text-decoration:underline;flex:none}
+#rkBed .none{position:relative;width:fit-content;max-width:100%;margin:24px auto;background:#fff8d2;color:var(--ink);padding:18px 24px;font-weight:700;text-align:center;line-height:1.7;box-shadow:0 4px 0 rgba(70,35,5,.34);transform:rotate(-1.2deg)}
+#rkFt{grid-area:ft;background:#e6d5b3;border-top:3px solid #a87443;padding:10px 11px 13px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;align-items:center}
+#rkFt .btn{padding:6px 20px}
+#rkMe{display:grid;gap:7px;font-weight:700;font-size:14.5px;line-height:1.4}
+#rkMe.w{grid-column:1/-1}
+#rkMe .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#rkMe .who b{font-weight:900;font-size:16px}
+#rkMe .who small{font-size:14px}
+#rkMe .tog{min-height:42px;font-size:13.5px;padding:0 11px;background:#f6ecd6;justify-self:start}
+.rkL{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;background:#fff3c9;border-left:6px solid var(--yel);padding:7px 9px 7px 12px;font-weight:700;font-size:15px;line-height:1.45;color:var(--ink)}
+.rkL b{font:400 21px/1 var(--disp)}
+.rkL .tog{background:#fff}
+.tog.hot,#rkMe .tog.hot{background:var(--red);color:#fff}
+.rkL.top{background:linear-gradient(112deg,#ffd146,#fff0ae 34%,#ffc62b 58%,#ffe58a)}
+.rkF{display:grid;gap:5px;width:100%;font-weight:700;font-size:14px}
+.rkF label{display:grid;gap:5px}
+.rkF span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.rkF input{font:700 18px/1.3 var(--body);padding:9px 11px;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;width:100%;-webkit-user-select:text;user-select:text}
+.rkF .btn{padding:6px 18px}
+.rkF small{font-weight:500;font-size:13px;line-height:1.5}
+.rkF .er{color:#b3260f;font-size:14px}
+.rkF .er:empty{display:none}
+#vsRank .rkL{margin-top:6px;background:#fff}
+#vsRank .rkL span{display:inline}
+@media (max-height:460px){#rkTop{padding:6px 10px;gap:6px}#rkT button{min-height:36px;flex-basis:15%;font-size:13px}#rkFt{padding:7px 12px}#rkFt .btn{min-height:42px}#rank .rr{min-height:48px}}
+@media (max-width:520px){.rr .r{flex-direction:column;align-items:flex-end}.rr .tog{min-height:38px}}
+@media (max-width:400px){.rr{gap:6px;padding-right:9px}.rr .p{flex-basis:27px;font-size:18px}.rr canvas{flex-basis:38px;width:38px;height:38px}.rr .v{font-size:15.5px}.rr .n{font-size:15.5px}.rr .dt{display:none}}
+/* 統計 = 通知表。緑のインクで刷った紙に、赤いはんこ */
+#stat .sheet{background:#fffef8;--g:#2f6b4f;border:3px double var(--g);outline:9px solid #fffef8;box-shadow:0 0 0 9px #fffef8,0 19px 0 rgba(0,0,0,.3);margin:9px 0 24px;width:min(620px,calc(100% - 18px));padding:18px clamp(12px,3.6vw,26px) 22px}
+#stat header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid var(--g);padding-bottom:10px}
+#stat header h2{color:var(--g);letter-spacing:.14em;font-size:clamp(28px,8.400vw,40px)}
+#stat header p{font-weight:700;font-size:14px}
+#stSeal{width:104px;height:104px;flex:none;margin:-8px -4px -10px 0}
+#stat h3{font:400 16px/1.3 var(--disp);color:#fff;background:var(--g);padding:4px 12px 5px;margin:20px 0 9px;width:fit-content}
+#stat sup{font:900 12px/1 var(--body);color:var(--red);vertical-align:5px}
+.st3{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px 14px;padding-top:13px}
+.st3 dt,.st2 dt{font-weight:700;font-size:13px;color:#4d5a50}
+.st3 dt{white-space:nowrap;font-size:clamp(11.500px,3.200vw,13px)}
+.st3 dd{font:400 clamp(16px,5vw,29px)/1.2 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st3 small{font-size:.5em;margin-left:2px}
+#stat table{width:100%;border-collapse:collapse;font-size:15px}
+#stat th,#stat td{border:1.500px solid #a9c8b7;padding:6px 9px;text-align:left;font-weight:700;line-height:1.3}
+#stat thead th{background:#e4f0e8;font-size:12.5px;padding:4px 9px}
+#stat td b{font:400 17px/1.25 var(--disp);font-variant-numeric:tabular-nums;margin-right:8px}
+#stat td small{font-size:12.5px;color:#4d5a50;white-space:nowrap}
+#stat td:last-child,#stat th:last-child{text-align:center;width:52px;padding-inline:2px}
+#stat td:last-child{color:var(--red);font:900 23px/1 var(--body)}
+#stat td.g2{color:#6b7a70;font-size:20px}
+#stat .cap{font-weight:700;font-size:13px;color:#4d5a50;margin-top:7px}
+.stC{display:grid;grid-template-columns:repeat(14,1fr);height:150px;border-bottom:2px solid var(--g);margin-bottom:20px}
+.stC button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0 1px}
+.stC i{display:block;width:min(70%,22px);flex:0 0 calc((100% - 20px)*var(--k,1));height:0;background:var(--red);border-radius:2px 2px 0 0}
+.stC span{font:400 12px/1.5 var(--disp);white-space:nowrap}
+.stC u{position:absolute;top:100%;left:50%;transform:translateX(-50%);padding-top:5px;font:700 11px/1 var(--body);text-decoration:none;color:#4d5a50;white-space:nowrap}
+.stC button:hover i,.stC .on i{background:#8f2413}
+.st2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.st2 div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1.500px dashed #a9c8b7;padding:6px 2px}
+.st2 dd{font:400 17px/1.2 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+#stat .stF{margin:0;gap:7px}
+#stat .stF b{font:400 17px/1.3 var(--disp);color:#b3260f}
+.stN{background:repeating-linear-gradient(transparent 0 33px,#a9c8b7 33px 34.500px);font:400 17.500px/34.500px var(--hand);padding:0 4px}
+#stat .btn{margin-top:22px}
+@media (max-width:520px){#stat table{font-size:14px;table-layout:fixed}#stat th:first-child{width:37%;font-size:13px;padding-inline:5px 3px}#stat td:last-child,#stat th:last-child{width:46px}#stat th,#stat td{padding:5px 7px}#stat td b{font-size:16px;display:block;margin:0}#stat td small{white-space:normal}}
+/* えらんだ物の札 */
+.tag{position:absolute;z-index:2;left:0;right:0;bottom:0;max-height:min(86%,640px);overflow:auto;overscroll-behavior:contain;background:#fffaf0;border-top:7px solid var(--k,#d2371c);box-shadow:0 -8px 18px rgba(40,20,0,.38);padding:14px 14px 16px;display:grid;gap:11px;animation:tag .18s ease-out}
+@keyframes tag{from{transform:translateY(26px);opacity:.3}}
+.tag .hd{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 13px;align-items:center}
+.tag .hd canvas,.tag .hd>svg{width:104px;height:104px;display:block;background:#f3ead4;grid-row:1/9}
+.tag .hd>svg{padding:14px;background:var(--c)}
+.tag h3{font:400 19px/1.25 var(--disp)}
+.tag h3 small{display:inline-block;font:700 13px/1 var(--body);margin-left:8px}
+.tag .sci{font:500 13px/1.35 var(--body);color:#6d5a3a}
+.tag .big{font-weight:700;font-size:15.5px;line-height:1.5}
+.tag .mm{font-size:13.5px;line-height:1.55;color:#5c4d33}
+.prm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px;font-size:13.5px;font-weight:700}
+.prm span{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.prm i{display:block;width:58%;height:9px;background:#e6dac0;position:relative}
+.prm i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--red)}
+.lv{font-weight:700;font-size:13.5px;display:grid;gap:4px}
+.lv>i{display:block;height:9px;background:#e6dac0;position:relative}
+.lv>i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--yel)}
+.lv b{font:400 16px/1 var(--disp);margin-right:8px}
+.cho{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-weight:700;font-size:13.5px}
+.cho>span{flex:0 0 2.6em}
+.cho button{min-height:44px;padding:4px 11px;background:#eee2c8;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.cho button svg{width:26px;height:26px}
+.cho[data-g=w]{display:grid;grid-template-columns:2.6em repeat(3,minmax(0,1fr))}
+.cho[data-g=w] button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;padding:6px 3px;font-size:12.5px;line-height:1.2}
+.cho[data-g=w] button svg{width:28px;height:28px}
+.cho button[aria-pressed=true]{background:var(--ink);color:#fff}
+.cho button[aria-pressed=true] svg{background:#fff6d2;outline:3px solid #fff6d2}
+.cho button:disabled{opacity:.5;cursor:default}
+.cho[data-g=c]{display:grid;grid-template-columns:2.6em repeat(6,minmax(0,1fr))}
+.cho .col{padding:0;justify-content:center;font-size:12px;background:linear-gradient(135deg,var(--c) 50%,color-mix(in srgb,var(--c) 70%,#fff) 0)}
+.cho .col[aria-pressed=true]{background:linear-gradient(135deg,var(--c) 50%,color-mix(in srgb,var(--c) 70%,#fff) 0);outline:3px solid var(--ink);outline-offset:2px}
+.cho .col:disabled{background:#eee2c8}
+.tag .row{gap:10px;position:sticky;bottom:-16px;margin:0 -14px -16px;padding:9px 14px 16px;background:linear-gradient(rgba(255,250,240,0),#fffaf0 9px)}.tag .btn{flex:1 1 40%;min-height:46px;font-size:16px;padding:6px 12px}
+@media (min-width:821px),(max-height:460px) and (min-width:641px){.case{grid-template:"ix tg" auto "bed tg" minmax(0,1fr) "ft tg" auto/minmax(0,1fr) minmax(290px,340px)}.plate{left:auto;right:84px;transform:none}.ixs{padding-top:10px}.tag{padding-top:24px!important;position:static;grid-area:tg;max-height:none;border-top:0;border-left:7px solid var(--k,#d2371c);box-shadow:none;align-content:start;padding-top:18px;animation:none}.tag .bk{display:none}.bed{grid-template-columns:repeat(auto-fill,minmax(116px,1fr))}}
+@media (max-height:460px){.case{height:calc(100dvh - 24px)}#box{padding-top:14px}.plate{top:-22px;font-size:14px;padding:3px 24px 4px}.tag .hd{grid-template-columns:74px minmax(0,1fr)}.tag .hd canvas,.tag .hd>svg{width:74px;height:74px}.ixs button{min-height:40px;padding:4px}.case>.btn{min-height:40px;margin:6px 10px 8px}}
+</style>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="カッターマットの上で、カミキリムシが折り紙の敵を切るゲーム画面"></canvas>
+
+<div id="hud" hidden>
+  <div id="lft"><div id="life" role="img" aria-label="体力"></div><div id="lf2"><p id="wave"><b></b><span></span></p><div id="gear" aria-hidden="true"></div></div></div>
+  <p id="score">0<small>点</small></p>
+  <button id="bPause" type="button" aria-label="一時停止"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2h5v16H3zM12 2h5v16h-5z" fill="currentColor"/></svg></button>
+  <p id="chain" hidden><span></span><i></i></p>
+  <button id="wz" type="button" hidden><span id="wzI" aria-hidden="true"></span><b id="wzT" aria-hidden="true"></b></button>
+</div>
+<div id="bossbar" hidden><i></i><span id="marks"></span></div>
+<div id="foes" hidden aria-label="相手のようす"></div>
+<p id="toast" role="status"></p>
+<p id="info"></p>
+<button class="chip" id="skip" type="button" hidden>れんしゅうを飛ばす</button>
+
+<nav id="menu" hidden aria-label="メニュー">
+<a class="chip" id="bHome" href="/" hidden><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M12.500 3 5.500 10l7 7" fill="none" stroke="currentColor" stroke-width="3.600"/></svg>あつまれへ</a>
+<button class="chip" id="bShare" type="button" hidden><svg viewBox="0 0 64 64" width="19" height="19" aria-hidden="true"><path d="M5 31 60 7 41 57 28 40z" fill="#ff8fb1"/><path d="M5 31 60 7 28 40z" fill="#ffc7d8"/><path d="M28 40 60 7 31 54z" fill="#d95880"/></svg>共有</button>
+<div id="tix">
+  <button class="tk" id="bBox" type="button" style="--c:#b98350"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 9h54v46H5z" fill="#80532f"/><path d="M5 9h54l-7 7H12z" fill="#b98350"/><path d="M5 9l7 7v32l-7 7z" fill="#9c6b40"/><path d="M12 16h40v32H12z" fill="#fff7df"/><path d="M24 30l-6-3M24 35h-7M25 40l-5 4M40 30l6-3M40 35h7M39 40l5 4M30 22c-3-4-8-5-12-2M34 22c3-4 8-5 12-2" fill="none" stroke="#17161a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="7" ry="10.5" fill="#17161a"/><circle cx="32" cy="23.5" r="4.2" fill="#17161a"/><path d="M29 32h.1M34.5 30h.1M30 39h.1M35 37h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="36.5" cy="29" r="3" fill="#d2371c"/></svg><span>標本箱</span></button>
+  <button class="tk" id="bStat" type="button" style="--c:#4f9b72"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 7h46v50H9z" fill="#3f8a63"/><path d="M9 7h46l-5 5H14z" fill="#6fbf94"/><path d="M14 12h36v40H14z" fill="#fff"/><path d="M19 47V34h7v13zM29 47V25h7v22zM39 47V18h7v29z" fill="#d2371c"/><path d="M19 34h7l-7 5zM29 25h7l-7 5zM39 18h7l-7 5z" fill="#ff7a5c"/></svg><span>統計</span></button>
+  <button class="tk" id="bRank" type="button" style="--c:#ffb81c" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 50V19l14 13L32 9l11 23 14-13v31z" fill="#ffb81c"/><path d="M32 9 21 32l11 18z" fill="#ffdc7a"/><path d="M7 19l14 13-6 18H7z" fill="#e39a00"/><path d="M57 19 43 32l6 18h8z" fill="#ffcf57"/><path d="M7 48h50v8H7z" fill="#d2371c"/><path d="M7 48h50l-6 3H13z" fill="#ff7a5c"/></svg><span>ランキング</span></button>
+  <button class="tk" id="bHelp" type="button" style="--c:#5cc4f2"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 16l17-6v42L6 58z" fill="#3fa6d8"/><path d="M23 10l18 6v42l-18-6z" fill="#a9e2fa"/><path d="M41 16l17-6v42l-17 6z" fill="#5cc4f2"/><path d="M27.5 27.5c.6-6 9.5-5 9 .3-.3 3.6-4.6 3.5-4.7 8.200M31.8 42.5v.1" fill="none" stroke="#17161a" stroke-width="3.6" stroke-linecap="round"/></svg><span>遊び方</span></button>
+  <button class="tk" id="bSet" type="button" style="--c:#b89cf0"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50.9 27.4 57.7 28.1 57.7 35.9 50.9 36.6 48.7 42.1 52.9 47.4 47.4 52.9 42.1 48.7 36.6 50.9 35.9 57.7 28.1 57.7 27.4 50.9 21.9 48.7 16.6 52.9 11.1 47.4 15.3 42.1 13.1 36.6 6.3 35.9 6.3 28.1 13.1 27.4 15.3 21.9 11.1 16.6 16.6 11.1 21.9 15.3 27.4 13.1 28.1 6.3 35.9 6.3 36.6 13.1 42.1 15.3 47.4 11.1 52.9 16.6 48.7 21.9z" fill="#b89cf0"/><path d="M32 6.3h3.9l.7 6.8 5.5 2.2 5.3-4.2 5.5 5.5-4.2 5.3 2.2 5.5 6.8.7v7.8l-6.8.7-2.2 5.5 4.2 5.3-5.5 5.5-5.3-4.2-5.5 2.2-.7 6.8H32z" fill="#dccdff"/><circle cx="32" cy="32" r="8.5" fill="#fbf6ea"/><circle cx="32" cy="32" r="8.5" fill="none" stroke="#7f62c4" stroke-width="2"/></svg><span>設定</span></button>
+  <claude-share></claude-share>
+</div></nav>
+
+<section class="scr" id="pick" hidden aria-label="文房具をえらぶ">
+  <h2>文房具をひとつ選ぶ</h2>
+  <p id="pickSub"></p>
+  <div id="cards"></div>
+  <div id="pickBar" hidden><i></i></div>
+  <button class="chip" id="bRe" type="button"></button>
+  <div class="own" id="ownA"></div>
+  <div class="why" id="whyA" role="status" hidden></div>
+</section>
+
+<section class="scr" id="vs" hidden aria-label="友だちと遊ぶ">
+  <div class="sheet vsS">
+    <h2>友だちと遊ぶ</h2>
+    <p class="vsLead">同じ部屋に入った人どうしで遊ぶ。生き残り・レース・ボスラッシュの対戦と、みんなで力を合わせる協力がある。</p>
+    <label>名前(8字まで)<input id="vsName" type="text" maxlength="12" autocomplete="nickname" enterkeyhint="done"></label>
+    <div class="vsTwo">
+      <div><h3>部屋を作る</h3><button class="btn main" id="vsMake" type="button">新しい部屋を作る</button></div>
+      <div><h3>部屋に入る</h3><div class="vsIn"><input id="vsCode" type="text" inputmode="numeric" maxlength="4" placeholder="4けたの番号" aria-label="部屋番号" autocomplete="off"><button class="btn" id="vsGoIn" type="button">入る</button></div></div>
+    </div>
+    <p id="vsNote" role="status" hidden></p>
+    <button class="btn" id="vsX" type="button">タイトルへ</button>
+  </div>
+</section>
+
+<section class="scr" id="vsSite" hidden aria-label="WEB版へ">
+  <div class="sheet vsS"><h2>WEB版へ引っこし</h2><p class="vsLead">カミキリは、WEBアプリになった。下のボタンから開くと、<b>いまの記録を持ったまま</b>移れる。</p>
+    <ul class="mv"><li>記録をサーバーにも預けるので、消えにくい</li><li>ホーム画面に入れて、アプリのように開ける</li><li>友だちと2〜8人で、対戦と協力ができる</li><li>全部のモードに、ランキングがある</li></ul>
+    <a class="btn main" id="vsOpen" target="_blank" rel="noopener">記録を持って引っこす</a><p class="vsSub">記録が移らない時は、設定の「引っこしコードをコピー」で写して、WEB版の設定で読みこめる。</p><button class="btn" id="vsSiteX" type="button">もどる</button></div>
+</section>
+
+<section class="scr" id="vsRoom" hidden aria-label="部屋">
+  <div class="sheet vsS">
+    <div id="vsRank" hidden></div>
+    <div class="vsTop"><div><span>部屋番号</span><b id="vsNo"></b><button class="tog" id="vsCopy" type="button">番号をコピー</button><button class="tog" id="vsLink" type="button">リンクをコピー</button></div><div id="vsQr" role="img" aria-label="この部屋に入るQRコード"></div></div>
+    <ul id="vsList"></ul>
+    <div><p class="vsSub">遊び方</p><div id="vsRule"></div></div>
+    <p class="vsSub">自分の虫</p><div id="vsBugs"></div>
+    <p id="vsHint" role="status"></p>
+    <div class="row"><button class="btn main" id="vsReady" type="button">準備OK</button><button class="btn" id="vsLeave" type="button">ぬける</button></div>
+  </div>
+</section>
+
+<section class="scr vsClear" id="vsGo" hidden aria-label="はじまるまで"><p id="vsNum"></p></section>
+
+<section class="scr vsClear" id="vsWatch" hidden aria-label="観戦">
+  <div class="sheet vsS"><h2 id="vsWh"></h2><p id="vsWs" class="vsLead">決着がつくまで、少し待ってね。</p><ul id="vsWl"></ul><button class="btn" id="vsQuitB" type="button">部屋をぬける</button></div>
+</section>
+
+<section class="scr" id="pause" hidden aria-label="一時停止">
+  <div class="sheet">
+    <h2>ひとやすみ<small id="pMode" style="font:700 15px/1 var(--body);margin-left:12px"></small></h2>
+    <div class="row">
+      <button class="btn main" id="bGo" type="button">つづける</button>
+      <button class="btn" id="bSet2" type="button">設定</button>
+      <button class="btn" id="bRetry" type="button">最初から</button>
+      <button class="btn" id="bQuit" type="button">タイトルへ</button>
+    </div>
+    <div class="own" id="ownB"></div>
+    <div class="why" id="whyB" role="status" hidden></div>
+  </div>
+</section>
+
+<section class="scr" id="set" hidden aria-label="設定">
+  <div class="sheet">
+    <h2>設定</h2>
+    <div id="appBox" hidden><p id="appTxt">ホーム画面に入れると、アプリのように全画面で開ける。記録も消えにくくなる。</p><button class="btn main" id="bInst" type="button">ホーム画面に入れる</button></div>
+    <div id="setList"></div>
+    <h3>記録</h3>
+    <p id="setKeep"></p>
+    <div class="row"><button class="tog" id="setOut" type="button">引っこしコードをコピー</button><button class="tog" id="setLoad" type="button">コードを読みこむ</button><button class="tog" id="setWipe" type="button">記録を消す</button></div>
+    <div id="setIn" hidden><textarea id="setCode" rows="3" spellcheck="false" aria-label="引っこしコード"></textarea></div>
+    <p id="setMsg" role="status"></p>
+    <div class="row"><button class="btn main" id="bSetX" type="button">とじる</button><button class="btn" id="setDef" type="button">最初の設定にもどす</button></div>
+  </div>
+</section>
+
+<section class="scr" id="help" hidden aria-label="あそびかた">
+  <div class="sheet">
+    <h2>あそびかた</h2>
+    <ul id="helpList"></ul>
+    <button class="btn main" id="bHelpX" type="button">とじる</button>
+  </div>
+</section>
+
+<section class="scr" id="box" hidden aria-label="標本箱">
+  <div class="case">
+    <h2 class="plate">標本箱</h2>
+    <div class="ixs" role="tablist" aria-label="引き出し"><button type="button" role="tab" data-d="bugs" style="--c:#d2371c;--i:#fff">虫<small></small></button><button type="button" role="tab" data-d="papers" style="--c:#ffb81c">切った紙<small></small></button><button type="button" role="tab" data-d="tls" style="--c:#5cc4f2">文房具<small></small></button></div>
+    <div class="bed" id="bxBed"></div>
+    <div class="tag" id="bxTag" hidden></div>
+    <button class="btn" id="bBoxX" type="button">とじる</button>
+  </div>
+</section>
+
+<section class="scr" id="stat" hidden aria-label="統計">
+  <div class="sheet"><div id="stBody"></div><button class="btn main" id="bStatX" type="button">とじる</button></div>
+</section>
+
+<section class="scr" id="rank" hidden aria-label="ランキング">
+  <div class="case">
+    <h2 class="plate">ランキング</h2>
+    <div class="ixs" id="rkG" role="tablist" aria-label="種類"></div>
+    <div id="rkTop"><div id="rkT" role="group" aria-label="モード"></div><div id="rkD" hidden></div></div>
+    <div id="rkBed" tabindex="0" aria-label="順位"></div>
+    <div id="rkFt"><div id="rkMe"></div><button class="btn" id="bRankX" type="button">とじる</button></div>
+  </div>
+</section>
+
+<section class="scr" id="result" hidden aria-label="結果">
+  <div class="sheet">
+    <img id="art" alt="">
+    <div id="rTxt">
+      <p id="rScore"></p>
+      <p id="rWave"></p>
+      <p id="rBest"></p>
+      <div id="rRank" class="rkL" role="status" hidden></div>
+      <p id="rNew"></p>
+      <p id="rLv"></p>
+      <div class="row">
+        <button class="btn main" id="bCont" type="button" hidden></button>
+        <button class="btn main" id="bAgain" type="button">もういちど</button>
+        <button class="btn" id="bMore" type="button">おかわり</button>
+        <button class="btn" id="bCopy" type="button">結果をコピー</button>
+        <button class="btn" id="bSave" type="button" hidden>画像を保存</button>
+        <button class="btn" id="bTitle" type="button">タイトルへ</button>
+      </div>
+      <p id="rTip">画像は長押し(PCは右クリック)でも保存できる</p>
+    </div>
+  </div>
+</section>
+
+<script>
+'use strict';
+{

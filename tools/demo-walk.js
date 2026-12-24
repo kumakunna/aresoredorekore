@@ -208,10 +208,10 @@ async function 扉を越える(dev) {
     for (const 回 of ['爆発', '解除']) {
       // 全員が準備OKを押すと、自動で始まる（進行役の「はじめる」は要らない）。
       // まだ始まっていなければ、進行役が押す
-      if (await 参加者.screen() !== 'scr-rt-bomb' && await 進行役.ev(見える('#rtStartBtn') + " && !document.getElementById('rtStartBtn').disabled")) {
+      if (await 参加者.screen() !== 'scr-v2-fes-lobby' && await 進行役.ev(見える('#rtStartBtn') + " && !document.getElementById('rtStartBtn').disabled")) {
         await 進行役.click('#rtStartBtn');
       }
-      await 画面は(参加者, 'scr-rt-bomb', 15000);
+      await 画面は(参加者, 'scr-v2-fes-lobby', 15000);
       await sleep(600);
       await 撮る(大画面, 回 + '：3-2-1');
       await 参加者.until("document.querySelectorAll('#rtBombBoard .bomb-wire-btn').length>0", 15000, '盤');
@@ -271,9 +271,9 @@ async function 扉を越える(dev) {
 
       if (回 === '爆発') {
         // もう一度：進行役が「つぎは？」→ 同じゲームをもう一度
-        await 進行役.until(見える('#rtBombAgainBtn'), 8000, 'つぎは？');
+        await 進行役.until(見える('#scr-v2-fes-lobby [data-v2game-act="again"]'), 8000, 'つぎは？');
         await 撮る(進行役, '爆発：進行役の結果');
-        await 進行役.click('#rtBombAgainBtn');
+        await 進行役.click('#scr-v2-fes-lobby [data-v2game-act="again"]');
         await sleep(800);
         await 撮る(進行役, 'つぎは？');
         const again = await 進行役.ev("(function(){var b=Array.from(document.querySelectorAll('.ui-layer button, .screen.active button')).find(function(x){return /もう一度|同じゲーム/.test(x.textContent)&&x.offsetParent;}); if(!b) return null; b.click(); return b.textContent.trim();})()");
@@ -294,8 +294,8 @@ async function 扉を越える(dev) {
     }
 
     // ---- 部屋を出る（参加者） ----
-    await 参加者.until(見える('#rtBombLeaveBtn'), 8000, '部屋を出る');
-    await 参加者.click('#rtBombLeaveBtn');
+    await 参加者.until(見える('#scr-v2-fes-lobby [data-v2game-act="leave"]'), 8000, '部屋を出る');
+    await 参加者.click('#scr-v2-fes-lobby [data-v2game-act="leave"]');
     await sleep(800);
     const 確認 = await 参加者.ev("(function(){var b=Array.from(document.querySelectorAll('.ui-layer button')).find(function(x){return /出る/.test(x.textContent)&&x.offsetParent;}); if(!b) return null; b.click(); return b.textContent.trim();})()");
     await sleep(1200);

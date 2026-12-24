@@ -269,17 +269,15 @@ async function run() {
     /**
      * **ここが「あとで押す」と「読んだ」を分ける所。**
      * 引き戻されないことだけを見ると、既読の印を立てても同じに見えてしまう
-     * （変異が素通りした）。ルールの出し方で区別する——
-     * 読んだことがある人には `<details>` にたたんで出す（第37弾）ので、
-     * **あとで押した人にはたたまれずに出る**のが正しい。
+     * （変異が素通りした）。既読の印そのもの（端末の記憶）で区別する
      */
     click(doc, 'rtRoomRulesBtn');
     await waitScreen(win, doc, 'scr-rt-rules', 4000);
-    const 本文 = el(doc, 'rtRulesBody').innerHTML;
-    assert(本文.indexOf('<details') === -1,
-      'あとで押した人には、ルールがたたまれずに出る（まだ読んでいないので）');
-    assertEqual(el(doc, 'rtRulesTitle').textContent, 'ルール',
-      '見出しも「ルール」のまま（「準備はいい？」は読んだ人への言い方）');
+    // 指示79 束3：文化祭と同じ部品になり、読んだ人にもたたまずに出す。分かれるのは「まだ押していない」こと
+    assert(doc.querySelector('#rtRulesOkBtn'), 'あとで押した人には「準備OK」が残っている（押したことになっていない）');
+    const 既読 = () => Object.keys((JSON.parse(win.localStorage.getItem('acac-rules-seen') || 'null') || {}).seen || {}).length;
+    assertEqual(既読(), 0, 'あとで押した人は、読んだ扱いにならない');
+    assertEqual(doc.querySelectorAll('#scr-rt-rules .v2-in .v2-rule').length, 3, 'ルールがそのまま読める');
     click(doc, 'rtRulesCancelBtn');
     await waitFor(win, () => activeScreen(doc) === 'scr-v2-room', 4000, '待合へ');
 
@@ -309,10 +307,8 @@ async function run() {
     // 対照：**読んだ人**には、ルールがたたまれて出る（上の「あとで押す」と逆）
     click(doc, 'rtRoomRulesBtn');
     await waitScreen(win, doc, 'scr-rt-rules', 4000);
-    assert(el(doc, 'rtRulesBody').innerHTML.indexOf('<details') !== -1,
-      '読んだ人には、ルールがたたまれて出る');
-    assertEqual(el(doc, 'rtRulesTitle').textContent, '準備はいい？',
-      '読んだ人への見出しになる');
+    assertEqual(doc.querySelectorAll('#scr-rt-rules .v2-in .v2-rule').length, 3, '読んだ人にも、そのまま出る');
+    assertEqual(Object.keys((JSON.parse(win.localStorage.getItem('acac-rules-seen') || 'null') || {}).seen || {}).length, 1, '押した人は、読んだ扱い（上の「あとで押す」と逆）');
     click(doc, 'rtRulesCancelBtn');
     await waitFor(win, () => activeScreen(doc) === 'scr-v2-room', 4000, '待合へ');
 

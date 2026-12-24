@@ -166,6 +166,21 @@ const 一覧の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [dat
     t.win.close();
   });
 
+  await r.test('入った人の札：全部入っている時は「ほか◯人」にまとめない（最後の字の下が数 px はみ出すのは数えない）。入らない時は、入る所まで出してまとめる', async () => {
+    const { win, doc } = await launch({});
+    // jsdom は大きさを測れないので、箱の高さ・中身の高さ・札の場所（60px ごと・高さ52）を渡す
+    const 並べる = (n, 箱, 中身) => {
+      const d = doc.createElement('div'); d.innerHTML = '<div class="v2-mems" data-v2-clip="#v2Roster" data-v2-clip-t="ほか">' + Array.from({ length: n }, (_, i) => '<div class="v2-mem">' + (i + 1) + '</div>').join('') + '</div>'; doc.body.appendChild(d);
+      Object.defineProperty(d, 'clientHeight', { value: 箱 }); Object.defineProperty(d, 'scrollHeight', { value: 中身 }); d.getBoundingClientRect = () => ({ top: 0, bottom: 箱, left: 0, right: 300, width: 300, height: 箱 });
+      [].forEach.call(d.firstChild.children, (c, i) => { c.getBoundingClientRect = () => ({ top: i * 60, bottom: i * 60 + 52, left: 0, right: 150, width: 150, height: 52 }); });
+      win.V2.relayout(d); const out = [].filter.call(d.querySelectorAll('.v2-mem'), (c) => !c.classList.contains('is-clipped')).map((c) => c.textContent).join('・'); d.remove(); return out;
+    };
+    assertEqual(並べる(1, 91, 96), '1', '1人の部屋（スマホの Chrome で測った値）：自分の札がそのまま出る');
+    assertEqual(並べる(5, 200, 300), '1・2・ほか 3人', '入らない時は、まとめる');
+    assertEqual(並べる(3, 200, 240), '1・2・ほか 1人', '札が入っていても、下の一言が大きくはみ出す時は、まとめて場所をあける');
+    win.close();
+  });
+
   await r.test('E4：参加者は待つだけ。自分の札が上に大きく、着替えは文化祭と同じシート。ゲームをえらぶボタンは無い', async () => {
     const t = await launch({ fakeSocket: true, atEntry: true });
     await 部屋に入る(t, 部屋(6), 'm6');

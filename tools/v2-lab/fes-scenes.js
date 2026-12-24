@@ -136,6 +136,14 @@ function クイズ解除の途中(room, o) {
   return ids;
 }
 
+/** 指示79 束3：ふだんの部屋で、ゲームが決まって準備OK を待っている形（o.mode：部屋で遊べるモードのどれでも） */
+function ふだん準備(o) {
+  const r = 部屋(o.n || 8, o.long); r.fes = null; r.hostMemberId = o.host ? 'm1' : 'm2';
+  const game = o.game || 'bomb';
+  r.state = { phase: 'lobby', game: game, data: { modeId: o.mode || 'bomb-coop' } };
+  ['m2', 'm5', 'm6', 'm7'].forEach((id) => { const m = r.members.get(id); if (m) m.readyGame = game; });
+  return r;
+}
 function snap(room) { return JSON.parse(JSON.stringify(RT.publicSnapshot(room))); }
 function lab(room, screen, meId, extra) {
   return Object.assign({ screen, room: snap(room), you: FesRoom.privateFor(room, meId || 'm1') || {}, meId: meId || 'm1' }, extra || {});
@@ -176,6 +184,12 @@ const BUILD = {
   // 指示68-2 第2節：TV の盤。16人で50本・正しく切った瞬間（火花と「〇〇 が切った」）・のこり1本
   // ふだんの部屋の TV（文化祭ではない）。箱の写真 public/img/box/bomb.jpg は、これを 1920×1080 で撮って 1120×630 に縮めた物（指示79 束2）
   'fes2-tv-play-plain': (o) => { const r = 部屋(o.n || 8, o.long); r.members.forEach((m) => { m.name = { くまくん: 'あき', 'ふう②': 'ほし' }[m.name] || m.name; }); クイズ解除の途中(r); r.fes = null; return lab(r, 'scr-v2-fes-tv', 'tv'); },
+  // 指示79 束3：ふだんの部屋のルールと準備OK・クイズ解除の結果（スマホ・TV）
+  'fes2-ready-plain': (o) => lab(ふだん準備(o), 'scr-v2-fes-lobby'),
+  'fes2-tv-ready-plain': (o) => lab(ふだん準備(o), 'scr-v2-fes-tv', 'tv'),
+  'fes2-result-plain': (o) => { const r = 部屋(o.n || 6, o.long); クイズ解除を終える(r, true); r.fes = null; return lab(r, 'scr-v2-fes-lobby'); },
+  'fes2-boom-plain': (o) => { const r = 部屋(o.n || 6, o.long); クイズ解除を終える(r, false); r.fes = null; return lab(r, 'scr-v2-fes-lobby', 'm2'); },
+  'fes2-tv-result-plain': (o) => { const r = 部屋(o.n || 6, o.long); クイズ解除を終える(r, true); r.fes = null; return lab(r, 'scr-v2-fes-tv', 'tv'); },
   'fes2-tv-play16': (o) => { const r = 部屋(16, o.long); クイズ解除の途中(r, { max: 16 }); return lab(r, 'scr-v2-fes-tv', 'tv'); },
   'fes2-tv-play-cut': (o) => { const r = 部屋(o.n || 8, o.long); クイズ解除の途中(r); const c = r.bomb.entries[Object.keys(r.bomb.entries)[0]].order[14];
     return lab(r, 'scr-v2-fes-tv', 'tv', { cut: { uid: c, name: r.bomb.names[r.bomb.solvedBy[c]], fresh: true } }); },
@@ -234,17 +248,29 @@ BUILD['fes2-tv-film-decide'] = (o) => Object.assign(BUILD['fes2-tv-decide'](o), 
 BUILD['fes2-tv-film-decide-one'] = (o) => Object.assign(BUILD['fes2-tv-decide-one'](o), { play: true });
 
 /** 撮る道具の一覧に足す場面（kind：phone／tv、mock：見本の同じ場面） */
+// 指示79 束3：部屋で遊べる**全部のモード**のルールと準備OK（スマホ・TV）。ふだんは多すぎるので、環境変数を付けた時だけ並べる
+//   V2_READY_ALL=1 node tools/v2-shot.js --only fes2-ready-all,fes2-tv-ready-all …
+const 全モード = !process.env.V2_READY_ALL ? [] : (function () {
+  const H = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+  const 表 = (n) => { const a = H.indexOf('var ' + n + ' = ['), b = H.indexOf('\n  ];', a); return new Function('return ' + H.slice(a + ('var ' + n + ' = ').length, b + 4))(); };
+  const 部屋の = require('../../tests/inventory.js').RT_GAME_IDS;
+  return 表('MODES').filter((m) => !m.hidden && 部屋の.indexOf(m.game) !== -1);
+})();
+全モード.forEach((m) => {
+  BUILD['fes2-ready-all-' + m.id] = (o) => lab(ふだん準備(Object.assign({ mode: m.id, game: m.game, host: true }, o)), 'scr-v2-fes-lobby');
+  BUILD['fes2-tv-ready-all-' + m.id] = (o) => lab(ふだん準備(Object.assign({ mode: m.id, game: m.game, n: 16 }, o)), 'scr-v2-fes-tv', 'tv');
+});
 const SCENES = [
   ['fes2-safety', 'phone', 'f1'], ['fes2-cd', 'phone', 'f10'], ['fes2-tv-cd', 'tv', 't10'],
   ['fes2-join', 'phone', 'f2a'], ['fes2-join-on', 'phone', null], ['fes2-join-bad', 'phone', 'f2b'],
   ['fes2-lobby', 'phone', 'f3'], ['fes2-fb', 'phone', 'f4'], ['fes2-fbmini', 'phone', null],
-  ['fes2-play', 'phone', 'f11'], ['fes2-play16', 'phone', null], ['fes2-result16', 'phone', null], ['fes2-tv-result16', 'tv', null], ['fes2-tv-play16', 'tv', null], ['fes2-tv-play-plain', 'tv', null], ['fes2-tv-play-cut', 'tv', null], ['fes2-tv-play-last', 'tv', null], ['fes2-tv-play', 'tv', 't11'],
+  ['fes2-play', 'phone', 'f11'], ['fes2-play16', 'phone', null], ['fes2-result16', 'phone', null], ['fes2-tv-result16', 'tv', null], ['fes2-tv-play16', 'tv', null], ['fes2-tv-play-plain', 'tv', null], ['fes2-ready-plain', 'phone', null], ['fes2-tv-ready-plain', 'tv', null], ['fes2-result-plain', 'phone', null], ['fes2-boom-plain', 'phone', null], ['fes2-tv-result-plain', 'tv', null], ['fes2-tv-play-cut', 'tv', null], ['fes2-tv-play-last', 'tv', null], ['fes2-tv-play', 'tv', 't11'],
   ['fes2-look', 'phone', 'f5a'], ['fes2-look-icon', 'phone', 'f5b'], ['fes2-look-name', 'phone', 'f5c'],
   ['fes2-vote', 'phone', 'f7'], ['fes2-vote-t', 'phone', null], ['fes2-voted', 'phone', null], ['fes2-decide', 'phone', 'f8'], ['fes2-decide-one', 'phone', null], ['fes2-ready', 'phone', 'f9'], ['fes2-readied', 'phone', null],
   ['fes2-wait', 'phone', null], ['fes2-result', 'phone', 'f12'], ['fes2-boom', 'phone', null], ['fes2-quit', 'phone', 'f13'], ['fes2-staff', 'phone', 'f14'],
   ['fes2-tv-idle', 'tv', 't6a'], ['fes2-tv-one', 'tv', 't6b'], ['fes2-tv-lobby', 'tv', 't3'], ['fes2-tv-full', 'tv', 't6c'],
   ['fes2-tv-vote', 'tv', 't7'], ['fes2-tv-decide', 'tv', 't8'], ['fes2-tv-film-decide', 'tv', null], ['fes2-tv-film-decide-one', 'tv', null], ['fes2-tv-decide-one', 'tv', null], ['fes2-tv-decide-a', 'tv', null], ['fes2-tv-decide-b', 'tv', null], ['fes2-tv-vote-a', 'tv', null], ['fes2-tv-vote-b', 'tv', null], ['fes2-tv-vote-c', 'tv', null], ['fes2-tv-ready-onaji-many', 'tv', null], ['fes2-tv-ready-pittari', 'tv', null], ['fes2-tv-ready-soroe', 'tv', null], ['fes2-tv-ready-qhaya', 'tv', null], ['fes2-tv-ready-qnear', 'tv', null], ['fes2-tv-ready-shinka', 'tv', null], ['fes2-tv-ready-rcard', 'tv', null], ['fes2-tv-ready', 'tv', 't9'], ['fes2-tv-result', 'tv', 't12a'], ['fes2-tv-boom', 'tv', 't12b'], ['fes2-tv-result-soroe', 'tv', null], ['fes2-tv-idle4', 'tv', null], ['fes2-result-qhaya', 'phone', null], ['fes2-result-qnear', 'phone', null], ['fes2-tv-result-qhaya', 'tv', null], ['fes2-tv-result-qnear', 'tv', null]
-].map(([id, kind, mock]) => ({ id, kind, draw: 'fes', fes: true,
+].concat(...全モード.map((m) => [['fes2-ready-all-' + m.id, 'phone', null], ['fes2-tv-ready-all-' + m.id, 'tv', null]])).map(([id, kind, mock]) => ({ id, kind, draw: 'fes', fes: true,
   screen: BUILD[id]({}).screen, mock: mock ? { page: 'festival.html', id: mock } : null }));
 
 function view(sceneId, opts) {

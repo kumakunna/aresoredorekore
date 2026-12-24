@@ -3112,7 +3112,6 @@
 
   /* 第37弾：準備OKを押した人。色だけに頼らないよう、✓の文字も出す */
   .rm-ready{color:var(--teal);font-weight:800;margin-left:6px;}
-  .rt-member.notready .rm-name{opacity:.65;}
   #rtRulesMembers .rt-member{margin-top:4px;}
   /* 第32弾-E 第1部：2人組の記録の一言。目立たせない */
   .pair-note{
@@ -9121,24 +9120,8 @@
 
   <!-- 第37弾：ゲームが決まったら、全員がここでルールを読み「準備OK」を押す。
        押すまで始まらない。読む画面なので、演出は入れない -->
-  <div class="screen" id="scr-rt-rules">
-    <h2 class="scr-title" id="rtRulesTitle">ルール</h2>
-    <p class="scr-sub" id="rtRulesSub">よく読んでから「準備OK」を押してください</p>
-    <div class="wiz-body">
-      <div class="card" id="rtRulesCard">
-        <div class="sec-title" id="rtRulesGame"></div>
-        <div class="mic-status" id="rtRulesLead" style="margin-bottom:10px;"></div>
-        <div id="rtRulesBody"></div>
-      </div>
-      <div class="tp-label" style="margin-top:14px;">準備できた人<span id="rtRulesCount">0/0</span></div>
-      <div id="rtRulesMembers"></div>
-      <div class="mic-status" id="rtRulesWaiting" style="margin-top:10px;"></div>
-    </div>
-    <div class="wiz-foot" style="flex-direction:column;">
-      <button class="btn btn-main" id="rtRulesOkBtn">✓ 準備OK</button>
-      <button class="btn btn-ghost" id="rtRulesCancelBtn" style="margin-top:0;">キャンセル</button>
-    </div>
-  </div>
+  <!-- 指示79 束3：新しい見た目。中身は renderRtRules が V2Fes.phone（文化祭の「ルールと準備OK」と同じ部品）で描く -->
+  <div class="screen v2 v2-scr v2-w-wait" id="scr-rt-rules"></div>
 
   <!-- 1人1台：自分の端末。自分の情報と、いま自分がやることだけを出す -->
   <div class="screen" id="scr-rt-play">
@@ -12783,19 +12766,21 @@
     if(gameId !== 'bomb') return null;
     var T = UiText.TUTORIAL.bomb;
     var 競争 = tutBombIsRace();
+    // 指示79 束3：部屋の協力版は新しい見た目の盤。前は的が無く、「見る」を押しても何も出なかった
+    var 新 = !!bombV2Room();
     var 台本 = [
       // 押せば**必ず**問題が出る＝学習直後に使う機会がある（C第4章③）
-      { 的:'.bomb-wire-btn:not(.solved)', 文:T.えらぶ,   待つ:'tap' },
-      { 的:'.overlay.show .picker-grid',  文:T.こたえる, 待つ:'tap' }
+      { 的: 新 ? '.v2-bcell:not(:disabled)' : '.bomb-wire-btn:not(.solved)', 文:T.えらぶ,   待つ:'tap' },
+      { 的: 新 ? '.v2-qsheet.is-open .v2-choices' : '.overlay.show .picker-grid',  文:T.こたえる, 待つ:'tap' }
     ];
     if(競争){
       // 人数が2人未満だと横棒が無い。**その時は飛ぶ**（門W9）
       台本.push({ 的:'.bomb-gauges', 文:T.きょうそう, 待つ:'auto', 秒:2 });
     }else{
       // **現物のどこにも書かれていない情報**（手渡しの盤にライフの説明が1文字も無い）
-      台本.push({ 的:'.bomb-lives', 文:T.ライフ, 待つ:'auto', 秒:2 });
+      台本.push({ 的: 新 ? '.v2-ptop .v2-lives' : '.bomb-lives', 文:T.ライフ, 待つ:'auto', 秒:2 });
       // ✕の付いたマスがある時だけ。無ければ飛ぶ（門W9）
-      台本.push({ 的:'.bomb-wire-btn.missed', 文:T.はずれ, 待つ:'auto', 秒:2 });
+      台本.push({ 的: 新 ? '.v2-bcell.is-miss' : '.bomb-wire-btn.missed', 文:T.はずれ, 待つ:'auto', 秒:2 });
     }
     return 台本;
   }
@@ -16028,7 +16013,7 @@
   // 前に遊んだカセットのテーマを引きずらせない（第22弾-1）
   // 第39弾：カタログは、テーマを自分で切り替えて見比べる画面なので、
   // 画面遷移による自動適用の対象から外す
-  var THEME_FREE_SCREENS = ['scr-door', 'scr-entry', 'scr-play-way', 'scr-room-open', 'scr-cassette', 'scr-login', 'scr-shelf', 'scr-titles', 'scr-rename', 'scr-rt-lobby', 'scr-catalog', 'scr-v2-fes-lobby', 'scr-v2-fes-tv', 'scr-v2-parts', 'scr-v2-fes-join', 'scr-v2-fes-quit', 'scr-v2-fes-staff', 'scr-v2-home', 'scr-v2-join', 'scr-v2-pick', 'scr-v2-room', 'scr-v2-room-tv', 'scr-v2-onaji', 'scr-v2-onaji-tv', 'scr-v2-pittari', 'scr-v2-pittari-tv', 'scr-v2-soroe', 'scr-v2-soroe-tv'];
+  var THEME_FREE_SCREENS = ['scr-rt-rules', 'scr-door', 'scr-entry', 'scr-play-way', 'scr-room-open', 'scr-cassette', 'scr-login', 'scr-shelf', 'scr-titles', 'scr-rename', 'scr-rt-lobby', 'scr-catalog', 'scr-v2-fes-lobby', 'scr-v2-fes-tv', 'scr-v2-parts', 'scr-v2-fes-join', 'scr-v2-fes-quit', 'scr-v2-fes-staff', 'scr-v2-home', 'scr-v2-join', 'scr-v2-pick', 'scr-v2-room', 'scr-v2-room-tv', 'scr-v2-onaji', 'scr-v2-onaji-tv', 'scr-v2-pittari', 'scr-v2-pittari-tv', 'scr-v2-soroe', 'scr-v2-soroe-tv'];
   // 第24弾-3：テーマは「棚でどのカセットを選んだか」で決めていたので、
   // 部屋コードで直接参加した人（棚を通らない）にはテーマが当たらず、
   // 同じ部屋なのにホストだけ夜の見た目、という状態になっていた。
@@ -16279,7 +16264,7 @@
     // 指示68-1：版が変わっていたら、待合に着いた時に読み込み直す
     if(typeof appReloadIfIdle === 'function') setTimeout(appReloadIfIdle, 0);
     setTimeout(function(){ sfxPreloadSync(id); }, 0);   // 指示68-2：音のファイルは入口では読まない
-    var noGear = ['scr-door','scr-entry','scr-play-way','scr-room-open','scr-cassette','scr-login','scr-shelf','scr-game','scr-setup','scr-mode','scr-countdown','scr-titles','scr-rename','scr-v2-fes-lobby','scr-v2-fes-tv','scr-v2-parts','scr-v2-fes-join','scr-v2-fes-quit','scr-v2-fes-staff','scr-v2-home','scr-v2-join','scr-v2-pick','scr-v2-room','scr-v2-room-tv','scr-v2-onaji','scr-v2-onaji-tv','scr-v2-pittari','scr-v2-pittari-tv','scr-v2-soroe','scr-v2-soroe-tv','scr-next'];
+    var noGear = ['scr-rt-rules', 'scr-door','scr-entry','scr-play-way','scr-room-open','scr-cassette','scr-login','scr-shelf','scr-game','scr-setup','scr-mode','scr-countdown','scr-titles','scr-rename','scr-v2-fes-lobby','scr-v2-fes-tv','scr-v2-parts','scr-v2-fes-join','scr-v2-fes-quit','scr-v2-fes-staff','scr-v2-home','scr-v2-join','scr-v2-pick','scr-v2-room','scr-v2-room-tv','scr-v2-onaji','scr-v2-onaji-tv','scr-v2-pittari','scr-v2-pittari-tv','scr-v2-soroe','scr-v2-soroe-tv','scr-next'];
     // **大画面には、どの画面でも⚙を出す**（指示47-2）。
     // 47-2 は「大画面で到達できる全画面に、🙋 プレイヤーにもどる か⚙への出口がある」と
     // 決めている。設定を開けば必ず先頭に🙋が並ぶ（setContext が bigscreen を最優先で見る）ので、
@@ -16300,7 +16285,7 @@
     // 第32弾-A-2-4：部屋で遊んでいる画面では、みんなの状況をいつでも開ける。
     // 大画面はそれ自体がみんなの状況なので、出さない
     var inRoomGame = id.indexOf('scr-rt-') === 0 && id !== 'scr-rt-big'
-      && id !== 'scr-rt-lobby' && id !== 'scr-rt-room';
+      && id !== 'scr-rt-lobby' && id !== 'scr-rt-room' && id !== 'scr-rt-rules';   // 指示79 束3：ルールは新しい見た目（浮いたボタンを出さない）
     el('floatingStatusBtn').style.display = inRoomGame ? 'flex' : 'none';
     if(!inRoomGame) el('rtStatusOverlay').classList.remove('show');
     // 役職あり人狼：話し合いタイマーは、その画面を離れたら必ず止める
@@ -18505,66 +18490,34 @@
       return m.role !== 'bigscreen' && m.connected && !m.ready && m.id !== meId;
     });
   }
-  function rtReadyRosterHtml(){
-    var room = rt && rt.state.room;
-    return ((room && room.members) || []).filter(function(m){ return m.role !== 'bigscreen'; })
-      .map(function(m){
-        return '<div class="rt-member' + (m.ready ? '' : ' notready') + (m.connected ? '' : ' off') + '">' +
-          memberFaceHtml(m) +
-          // 色だけに頼らない。押した人には✓の文字を出す（指示37 2-5）
-          (m.ready ? '<span class="rm-ready">✓ 準備OK</span>' : '') +
-          (m.connected ? '' : '<span class="rm-tag">切断中</span>') +
-        '</div>';
-      }).join('');
-  }
-  // ルールの中身。読んだことがあるゲームは、たたんで出す（開けば読める）
-  function rtRulesBodyHtml(){
-    // 組み立ては modeRulesHtml が1か所で持つ（指示44 44-6）。
-    // ここが持つのは「無い時の言い方」だけ
-    var list = modeRulesHtml(rtPickedMode(),
-      '<div class="mic-status">このゲームの説明は、まだ用意できていません</div>');
-    if(!rtSeen()[rtRulesKey()]) return list;
-    return '<details><summary style="cursor:pointer;font-size:13px;">📖 ルールをもう一度読む</summary>' + list + '</details>';
-  }
   function enterRtRules(){ renderRtRules(); }
+  /**
+   * 指示79 束3：文化祭の「ルールと準備OK」（V2Fes.phone の ready）をそのまま使う。
+   * ちがう所（全員を待つ・えらび直す・あとで押す）は V2Fes の側が fes.plain を見て分ける
+   */
   function renderRtRules(){
-    var room = rt && rt.state.room;
-    if(!room) return;
-    var gameId = rtPickedGame();
-    var m = rtPickedMode();
-    var g = gameById(gameId) || {};
-    var seen = !!rtSeen()[rtRulesKey()];
-    el('rtRulesTitle').textContent = seen ? '準備はいい？' : 'ルール';
-    el('rtRulesSub').textContent = seen
-      ? '前に読んだゲームです。準備ができたら押してください'
-      : 'よく読んでから「準備OK」を押してください';
-    el('rtRulesGame').textContent = (g.icon ? g.icon + ' ' : '') + ((m && m.title) || g.title || gameId || '');
-    el('rtRulesLead').textContent = (m && m.sub) || g.sub || '';
-    el('rtRulesBody').innerHTML = rtRulesBodyHtml();
-    var t = rtReadyTally();
-    el('rtRulesCount').textContent = t.count + '/' + t.total;
-    el('rtRulesMembers').innerHTML = rtReadyRosterHtml();
-    var waiting = rtWaitingMembers();
-    // 責めない言い方にする（「まだ押していない人」ではなく「待っています」）
-    el('rtRulesWaiting').textContent = waiting.length
-      ? waiting.map(function(x){ return x.name; }).join('・') + ' さんを待っています'
-      : '';
-    el('rtRulesCancelBtn').textContent = rt.isHost() ? 'ゲームをえらび直す' : 'キャンセル（あとで押す）';
+    var room = rt && rt.state.room, scr = el('scr-rt-rules');
+    if(!room || !rtPickedGame()) return;
+    var back = fesKeep(scr), out = V2Fes.phone(fesView(room));
+    scr.innerHTML = out.html;
+    fesWorld(scr, out.world);
+    back();
+    V2.mount(scr);
   }
-  el('rtRulesOkBtn').addEventListener('click', async function(){
+  async function rtRulesOk(b){
     var key = rtRulesKey();
     if(!key) return;
     // 指示57：**ここが「ルールを見た後・準備OKの前」**（2-4）。
     // 聞くだけ。盤がまだ無いので、動かすのは盤が出てから（tutRun）
     await tutAsk(rtRoomGameId());
-    this.disabled = true;
+    b.disabled = true;
     var res = await rt.setReady(true);
-    this.disabled = false;
+    b.disabled = false;
     if(!res.ok){ showFlash(res.message || UiText.HOME.部屋の知らせ.送れない, 'hit-wrong'); return; }
     rtMarkRulesSeen(key);   // 押した＝読んだ。2周目からは待合で押すだけ（端末にも残す・指示63）
     goTo('scr-v2-room');
-  });
-  el('rtRulesCancelBtn').addEventListener('click', async function(){
+  }
+  async function rtRulesCancel(){
     var key = rtRulesKey();
     if(rt.isHost()){
       // 進行役：ゲーム未確定に戻す（全員がえらび直しの画面へ）
@@ -18580,6 +18533,15 @@
     // 読み直したい時は、待合の「📖 ルールを見る」か、設定→ルールをもう一度見る
     if(key) rtRulesSnoozed[key] = true;
     goTo('scr-v2-room');
+  }
+  // 部屋の知らせのたびに描き直すので、画面の側で受ける
+  el('scr-rt-rules').addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-rules-act]');
+    if(!b || b.disabled) return;
+    var act = b.getAttribute('data-rules-act');
+    if(act === 'ok') rtRulesOk(b);
+    else if(act === 'cancel') rtRulesCancel();
+    else goTo('scr-v2-room');
   });
   // 待合からルールを読み直す。32-Bの「ルールをもう一度見る」とは別の入口だが、
   // 出しているものは同じ（MODES.bullets）。文言も画面もここで作り直さない
@@ -20734,7 +20696,7 @@
     // 指示68-3・68-4：新しい見た目で作ったゲーム（V2GAMES）は、遊んでいる間はスマホも TV も新しい画面（文化祭の部屋の遊ぶ段階も、ここを通る）
     if(started && V2GAMES[rtRoomGameId()]) return 'scr-v2-' + rtRoomGameId() + (rtIsBigScreen() ? '-tv' : '');
     // 指示66-3：TV は、ゲームが決まるまで新しい見た目の待合（QR・名前・コード・進行役）。進行役が選んでいる間も変えない
-    if(rtIsBigScreen()) return (!started && !rtPickedGame()) ? 'scr-v2-room-tv' : 'scr-rt-big';
+    if(rtIsBigScreen()) return started ? 'scr-rt-big' : rtPickedGame() ? 'scr-v2-fes-tv' : 'scr-v2-room-tv';   // 指示79 束3：ルールと準備OK も新しい見た目
     // 第37弾：ゲームが決まったら、まず全員がルールを読む。
     // 読んだことがあるゲームでは引っぱらない（待合で「準備OK」を押すだけ）。
     // ただし**自分でルール画面を開いている間は追い出さない**。
@@ -26486,7 +26448,7 @@
       //   消えた部屋の記憶は端末からも落とす（残すと、読み込み直した時のつなぎ直しが前の部屋に入ろうとして失敗し、新しい部屋に入った TV の印まで消していた）
       // 最終監査 11/10：分かれ道は「いまの画面」ではなく「文化祭の部屋にいたか」（rt-client が消す前に覚えた wasFes）。
       //   遊んでいる最中（scr-v2-◯◯・scr-v2-◯◯-tv）はホームと係むけの文に落ちていた
-      var wasFes = !!(p && p.wasFes) || cur === 'scr-v2-fes-lobby' || cur === 'scr-v2-fes-tv';
+      var wasFes = !!(p && p.wasFes);   // 指示79 束3：画面の名前では見ない（ふだんの部屋も同じ画面を使う）
       var wasTv = !!(p && p.wasBigScreen) || cur === 'scr-v2-fes-tv';
       if(wasFes){ rt.dropRoom(); window.fesNav('/?fes=1&wait=1' + (wasTv ? '&tv=1' : '')); return; }
       closeSettingsIfOpen();   // 第43弾 2-8
@@ -33754,21 +33716,41 @@
   function fesRoom(){ return rt && rt.state.room && rt.state.room.fes ? rt.state.room : null; }
   /** 文化祭の部屋の画面か。遊んでいる間（今回のゲームに入っている人と TV）は null＝今までのゲームの画面 */
   /**
-   * 指示68-2 第5節：ふだんの部屋（文化祭でない）で、クイズ解除の協力版を解除している間なら、その部屋。
-   * TV と、この試合に入っている人だけ（途中で入ってきた人は、今までの画面のまま）
+   * 指示68-2 第5節・指示79 束3：ふだんの部屋（文化祭でない）で、クイズ解除の協力版を解除している間と、その結果なら、その部屋。
+   * 途中で入ってきた人も同じ画面（解除中は「つぎの回に入れます」・結果はみんなと同じ）
    */
   function bombV2Room(){
     var room = rt && rt.state && rt.state.room;
     if(!room || room.fes) return null;
     var st = room.state || {}, d = st.data;
-    if(st.game !== 'bomb' || !d || d.mode !== 'coop' || d.phase !== 'play') return null;
-    if(rtIsBigScreen()) return room;
-    var mine = rt.state.secret;
-    return (mine && mine.board) ? room : null;
+    if(st.game !== 'bomb' || !d || d.mode !== 'coop' || (d.phase !== 'play' && d.phase !== 'ended')) return null;
+    return room;
   }
-  /** 文化祭でない部屋を、文化祭の画面の部品（V2Fes）で描くための「解除中」の札 */
-  function bombV2Fes(){
-    return { phase: 'play', plain: true, round: 0, played: { mode: 'bomb-coop', round: 0, ids: [] }, max: 16, inset: 0, games: [], next: [] };
+  /** 指示79 束3：ふだんの部屋で、ゲームが決まって準備OK を待っている間なら、その部屋（TV の画面） */
+  function readyV2Room(){
+    var room = rt && rt.state && rt.state.room;
+    return (room && !room.fes && rtWaitingToStart()) ? room : null;
+  }
+  /** 文化祭でない部屋を、文化祭の画面の部品（V2Fes）で描くための札（準備OK・解除中・結果）。plain がその印 */
+  function plainFes(room){
+    var st = (room && room.state) || {}, d = st.data || {};
+    var f = { plain: true, round: 0, max: 16, inset: 0, games: [], next: [] };
+    if(!d.phase || d.phase === 'lobby') return Object.assign(f, { phase: 'ready', pick: { mode: d.modeId || null }, tally: room.ready || null, block: rtTooManyReason() });
+    return Object.assign(f, { phase: d.phase === 'ended' ? 'result' : 'play',
+      played: { mode: 'bomb-coop', round: 0, ids: (d.players || []).map(function(p){ return p.id; }) } });
+  }
+  /** ふだんの部屋のゲームの札。モードが分からない時は、ゲームの名前だけ（ちがうゲームのルールを出さない・大切なこと9） */
+  function plainInfo(room){
+    return function(mode){
+      var game = room.state && room.state.game, m = mode && modeById(mode);
+      if(m && m.id === mode && gameIdForMode(m.id) === game){
+        var g = v2ModeInfo(mode);
+        return Object.assign({}, g, { name: g.版 ? g.name : m.title, edition: g.版 });
+      }
+      var c = cassetteOfGame(game);
+      return { id: game, world: (c && c.theme) || 'wait', name: gameTitleOf(game), edition: '', meta: '',
+        rules: [['📖', 'このゲームの説明は、まだ用意できていません']], detail: [] };
+    };
   }
   function fesWantScreen(){
     var room = fesRoom(); if(!room) return null;
@@ -33799,7 +33781,8 @@
   }
   /** 描くもとの形（v2-fes.js の冒頭に書いた view） */
   function fesView(room, you, meId){
-    room = room || rt.state.room; var f = room.fes || bombV2Fes();   // 指示68-2 第5節：ふだんの部屋の解除中も同じ画面
+    room = room || rt.state.room; var f = room.fes || plainFes(room);   // 指示68-2 第5節・指示79 束3：ふだんの部屋も同じ画面
+    if(!room.fes) you = (f.phase === 'play' && !rtIsBigScreen() && f.played.ids.length && f.played.ids.indexOf(meId || rt.state.memberId) === -1) ? { bench: 'late' } : {};
     // 締め切りは、知らせが届いた時刻から数える（端末の時計のずれに左右されない）
     // 遊んでいる間は、ゲームの時計（部屋の知らせのゲームの中身の remainingMs）
     var gdata = room.state && room.state.data;
@@ -33811,7 +33794,7 @@
     if(fes.selRound !== f.round + ':' + f.phase){ fes.selRound = f.round + ':' + f.phase; if(f.phase !== 'vote') fes.sel = null; }
     return { code: room.code, max: f.max, joinUrl: room.fes ? location.origin + '/fes' : roomJoinUrl(room.code), meId: meId || rt.state.memberId,
       members: (room.members || []).map(function(m){ return m; }), fes: f, you: you || rt.state.fes || {}, end: fes.end, total: fes.total,
-      sel: fes.sel, info: fesInfo, next: f.next || [], games: f.games || [], fb: fes.fb, look: fesLookData(meId),
+      sel: fes.sel, info: room.fes ? fesInfo : plainInfo(room), host: room.hostMemberId === (meId || rt.state.memberId), next: f.next || [], games: f.games || [], fb: fes.fb, look: fesLookData(meId),
       data: room.state && room.state.data, game: room.state && room.state.game,
       secret: (rt && rt.state.secret) || null, tierLabel: function(t){ return rtBombTierLabel(t).replace(/^\S+\s/, ''); } };
   }
@@ -33921,10 +33904,11 @@
   }
   window.fesTvDecideHoldProbe = function(){ var h = fes.tvDecHold; return h ? { ms: h.ms, waited: h.waited || 0, left: Math.max(0, Math.round(h.until - performance.now())) } : null; };
   function fesRender(cur, lab){
-    var room = lab ? lab.room : (fesRoom() || bombV2Room()); if(!room) return;
+    var room = lab ? lab.room : (fesRoom() || bombV2Room() || (cur === 'scr-v2-fes-tv' && readyV2Room())); if(!room) return;
     var scr = el(cur); if(!scr) return;
-    if(lab){ fes.fb = lab.fb || null; fes.sel = lab.sel || null; var lf = room.fes || bombV2Fes(); fes.selRound = lf.round + ':' + lf.phase; }
-    var view = lab ? fesView(lab.room, lab.you, lab.meId) : fesView(room), f = room.fes || bombV2Fes();
+    if(lab){ fes.fb = lab.fb || null; fes.sel = lab.sel || null; var lf = room.fes || plainFes(room); fes.selRound = lf.round + ':' + lf.phase; }
+    var view = lab ? fesView(lab.room, lab.you, lab.meId) : fesView(room), f = view.fes;
+    if(f.plain && f.phase === 'result') view.review = !!((lab ? (view.data.result || {}).codes : rtBombReviewCodes()) || []).length;
     if(!lab && cur === 'scr-v2-fes-lobby') fesFeedbackCheck(view);
     view.fb = fes.fb;
     if(lab && lab.secret) view.secret = lab.secret;
@@ -33943,7 +33927,8 @@
     // 指示68-2 第5節：TV が解除中をこの画面で見ていたら「見ていた」（決着で今までの画面に移った最初の1枚を、
     // 見始めの静かな1枚にしない＝終わりの演出が出る）。のこりライフ1の縁の脈打ちも TV で（第47弾 47-6 を引き継ぐ）
     if(!lab && view.game === 'bomb' && view.data && view.data.phase === 'play'){
-      bombV2Saw = true;
+      bombV2Saw = !view.you.bench;   // 途中で入って待っている人には、決着の演出を出さない（指示79 束3）
+      if(f.plain) rtOnce('fes:bomb:end:' + f.round + ':' + cur, false);   // ふだんの部屋は回の番号が無い。2試合目の決着でも出るように外す
       // 解除中は今までの画面が描かれないので、そこが持つ「もう出した」の印をここで外す（外さないと2試合目の決着で出ない）
       rtOnce('bomb:teamEnd', false); rtOnce('big:bomb:ended', false);
       if(cur === 'scr-v2-fes-tv'){
@@ -33953,9 +33938,12 @@
         el('app').classList.toggle('bomb-danger', 共.lives === 1);
       }
     }
+    // 決着したら教え方を閉じる（画面が変わらないので goTo では受けられない・renderRtBomb と同じ・指示57）
+    if(!lab && f.plain && f.phase === 'result' && typeof TutorialKit !== 'undefined') TutorialKit.stop('gone');
     // 指示68-2 第1節：クイズ解除（協力版）の決着。結果の画面の上に幕を下ろしてから演出（演出 → 結果の順）
     var gd = view.data;
-    if(!lab && bombV2Saw && view.game === 'bomb' && gd && gd.phase === 'ended' && gd.result && gd.mode === 'coop' && !gd.result.aborted){
+    // 指示79 束3：ふだんの部屋は、つなぎ直して決着だけが届いた人にも出す（盤が配られている＝遊んでいた・第47弾 47-1 の「事実で出す」）
+    if(!lab && (bombV2Saw || (f.plain && cur === 'scr-v2-fes-lobby' && view.secret)) && view.game === 'bomb' && gd && gd.phase === 'ended' && gd.result && gd.mode === 'coop' && !gd.result.aborted){
       rtOnce('fes:bomb:end:' + f.round + ':' + cur, true, function(){
         bombFinale({ success: !!gd.result.success, tv: cur === 'scr-v2-fes-tv', names: gd.result.names || [], me: meNameOf(view),
           left: (gd.result.total || 0) - (gd.result.solved || 0), cause: gd.result.cause, key: bombFinaleKey(room.code, gd.result),
@@ -33965,6 +33953,8 @@
     if(!lab && view.game === 'bomb') bombLastCall(gd, 'fes:bomb:' + f.round + ':' + cur);
     // 指示78 ウ：決まる段の TV は、動きの台本が終わるまで中身を入れかえない（入れかえると is-play が外れて、最後の形に飛んでいた）
     if(!lab && fesTvDecideHeld(cur, room, f)) return;
+    // 指示79 束3：TV がルールの段を見ていたら「見ていた」（次に今までの大画面へ移った最初の1枚を、見始めの静かな1枚にしない）
+    if(!lab && f.plain && f.phase === 'ready' && cur === 'scr-v2-fes-tv'){ rtBig.looked = true; rtBig.seen = null; rtBig.clock = null; }
     var back = fesKeep(scr);
     scr.innerHTML = out.html;
     fesWorld(scr, out.world);
@@ -33994,6 +33984,10 @@
       fes.toastOnce = false;
       V2.show(scr.querySelector('[data-v2-id="v2TvLook"]'), 2900);
     }
+    // 指示79 束3：ふだんの部屋の結果は、称号の知らせを出してよい「結果画面」（titleAtResult が見る印）。決着の演出を頼んだあとに見る
+    scr.classList.toggle('is-result', !!f.plain && f.phase === 'result');
+    if(!lab && f.plain) titleGotFlush();
+    if(!lab && f.plain && f.phase === 'play' && cur === 'scr-v2-fes-lobby' && view.secret && view.secret.board) tutRun('bomb');   // 盤が出た瞬間（renderRtBomb と同じ・札は1回で捨てる）
   }
   /**
    * 指示68-3・68-4：新しい見た目で作ったゲーム（カセットの約束 v1）の画面。**描き方は1つで、3本が使う**。
@@ -34408,6 +34402,13 @@
    * F4 前のゲームの感想：遊んで待合にもどった時に、1回だけ帯の上から出る（約5秒でたたむ）。
    * **同じゲームは1日1回だけ聞く**（端末に覚える。日付が変われば、また聞く）
    */
+  // 指示79 束3：ふだんの部屋のクイズ解除の結果（つぎは？・部屋をとじる・部屋を出る）
+  el('scr-v2-fes-lobby').addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-v2game-act]'), act = b && b.getAttribute('data-v2game-act');
+    if(act === 'again') goTo('scr-next');
+    else if(act === 'end') el('rtEndBtn').click();
+    else if(act === 'leave') rtLeaveRoomAsk();
+  });
   function fesFeedbackCheck(view){
     var f = view.fes, played = f.played;
     if(f.phase !== 'lobby' || !played || played.ids.indexOf(view.meId) === -1) return;
@@ -34793,6 +34794,7 @@
     else if(act === 'vote' && fes.sel) rt.fesVote(fes.sel).then(fesPressed);
     else if(act === 'ready') rt.setReady(true).then(fesPressed);
     else if(act === 'continue') rt.fesContinue().then(fesPressed);
+    else if(act === 'review') el('rtBombReviewBtn').click();
     else if(act === 'bclose') rt.act(null).then(fesPressed);
     else if(act === 'look'){
       fes.lookDraft = null; fes.lookSlot = 'first'; clearTitleNew(); rtRenderCurrent();

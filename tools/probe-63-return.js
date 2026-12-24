@@ -65,7 +65,7 @@ const 自分のid = "(JSON.parse(localStorage.getItem('acac-room')||'null')||{})
     結果['①_観戦の文'] = await W.part.ev("/観戦/.test(document.body.innerText)");
     結果['①_自分の行'] = await W.part.ev("!!document.querySelector('.is-me')");
     // ② 「もう一度」でルールを読み直さないか
-    await W.手順を('進行役', '②の前：つぎは？', '押す', () => W.click(W.host, '#rtBombAgainBtn'), { 間: 700 });
+    await W.手順を('進行役', '②の前：つぎは？', '押す', () => W.click(W.host, '#scr-v2-fes-lobby [data-v2game-act="again"]'), { 間: 700 });
     await W.手順を('進行役', '②の前：もう一度', '押す', () => W.press(W.host, /^もう一度/), { 間: 1500 });
     結果['もう一度_参加者の画面'] = await W.part.screen();
     結果['もう一度_ルールに引っぱられない'] = 結果['もう一度_参加者の画面'] !== 'scr-rt-rules';

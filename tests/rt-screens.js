@@ -115,7 +115,7 @@ async function toRoom(win, doc, opts) {
   if (opts.join) await H.joinRoomV2(win, doc, 'ABC234', 'びび');
   else await H.makeRoomV2(win, doc);
   await waitFor(win, () => fake.connected, 3000, '疑似socketがつながる');
-  await waitFor(win, () => ['scr-v2-room', 'scr-rt-rules', 'scr-rt-big', 'scr-v2-room-tv'].indexOf(activeScreen(doc)) >= 0, 4000, '部屋の画面に入る');
+  await waitFor(win, () => ['scr-v2-room', 'scr-rt-rules', 'scr-v2-fes-tv', 'scr-v2-room-tv'].indexOf(activeScreen(doc)) >= 0, 4000, '部屋の画面に入る');
   // 第32弾-A-2：大画面は参加時の役割ではなく、部屋の画面から切り替える表示モードになった。
   // サーバーは切り替えた結果の部屋を返してくるので、疑似socketにも同じものを返させる
   if (role === 'bigscreen') {
@@ -144,7 +144,7 @@ async function toRoom(win, doc, opts) {
     });
     // 待合の ⚙ →「このスマホを、TVの代わりにする」（前の「この画面を大画面にする」）
     click(doc, doc.querySelector('#scr-v2-room [data-home-act="room-tome"]'));
-    await waitFor(win, () => ['scr-rt-big', 'scr-v2-room-tv'].indexOf(activeScreen(doc)) >= 0, 3000, '大画面に切り替わる');
+    await waitFor(win, () => ['scr-v2-fes-tv', 'scr-v2-room-tv'].indexOf(activeScreen(doc)) >= 0, 3000, '大画面に切り替わる');
   }
   if (opts.pick !== false && !opts.join && role !== 'bigscreen') {
     await pickGameForRoom(win, doc, opts.game || 'wolfrole');
@@ -663,9 +663,12 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       playerCount: 4
     }));
     await sleep(win, 100);
-    assertEqual(el(doc, 'bigMain').textContent, 'ABC234', '部屋コードを大きく出す');
-    assert(/参加/.test(el(doc, 'bigSub').textContent), '入り方の案内が出る');
-    const names = Array.from(doc.querySelectorAll('#bigList .bl-item')).map(x => x.textContent);
+    // 指示79 束3：ゲームが決まった待合は、文化祭の TV と同じ部品（QR・ルール・準備OK・下の帯に部屋のコード）
+    const 板 = el(doc, 'scr-v2-fes-tv');
+    assert(/ABC234/.test(板.querySelector('.v2-tband').textContent), '部屋コードを出す');
+    assert(板.querySelector('.v2-tqr svg'), 'QR が出る');
+    const names = Array.from(板.querySelectorAll('.v2-tmem-nm')).map(x => x.textContent);
+    assert(names.length > 0, '名簿が出る');
     assert(names.indexOf('えみ') === -1, '大画面自身は名簿に出さない（人数に数えないため）');
     assertNoErrors(errors, '待合の大画面で未捕捉の例外');
     win.close();
@@ -755,7 +758,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     // 指示64 D1：TVの画面からボタンを消し、**右上の ⚙ の中へ**移した（会場の人が見るものだけを出す）
     const { win, doc } = await launch(LAUNCH);
     const fake = await toRoom(win, doc, { join: true, memberId: 'm5', role: 'bigscreen' });
-    assertEqual(activeScreen(doc), 'scr-rt-big', '大画面になっている');
+    assertEqual(activeScreen(doc), 'scr-v2-fes-tv', '大画面になっている');
     assert(el(doc, 'floatingGearBtn').style.display !== 'none', '大画面にも ⚙ が出ている');
     click(doc, 'floatingGearBtn');
     await sleep(win, 100);
@@ -770,7 +773,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     click(doc, row);
     await sleep(win, 150);
     止める();
-    assertEqual(activeScreen(doc), 'scr-rt-big', 'キャンセルしたら大画面のまま');
+    assertEqual(activeScreen(doc), 'scr-v2-fes-tv', 'キャンセルしたら大画面のまま');
     assertEqual(fake.emits.filter(e => e.name === 'room:setRole').length - 前の数, 0, 'キャンセルでは何も送らない');
     await sleep(win, 300);   // 閉じる動きが済むのを待つ（同じパネルに二度答えない）
 
@@ -801,7 +804,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     // 47-2 から一度も出ていなかったので、ボタンごと消した
     const { win, doc, errors } = await launch(LAUNCH);
     await toRoom(win, doc, { role: 'bigscreen', pick: false });
-    assertEqual(activeScreen(doc), 'scr-rt-big', '大画面になっている');
+    assertEqual(activeScreen(doc), 'scr-v2-fes-tv', '大画面になっている');
 
     const 押すもの = el(doc, 'scr-rt-big').querySelectorAll('button, [role="button"], a[href]');
     assertEqual(押すもの.length, 0, 'TVの画面に押すものが無い（実際:' +
@@ -1335,7 +1338,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     const fake = await toRoom(win, doc, { pick: false });   // 自分がホスト（m1）
     await pickGameForRoom(win, doc, 'bomb', 'bomb-coop');
     const ended = bombView({
-      phase: 'ended',
+      phase: 'ended', team: { solved: 4, total: 4, pct: 100, lives: 2, livesMax: 3, misses: 1 },
       result: {
         mode: 'coop', success: true, cause: 'defused', solved: 4, total: 4,
         lives: 2, livesMax: 3, misses: 1, elapsedSec: 95,
@@ -1344,15 +1347,19 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     });
     push(fake, bombRoom({ state: { phase: 'ended', game: 'bomb', data: ended } }));
     pushYou(fake, bombYou({ phase: 'ended', result: ended.result }));
-    await waitScreen(win, doc, 'scr-rt-bomb', 4000);
-    const text = el(doc, 'rtBombResult').textContent;
+    // 指示79 束3：結果も新しい見た目（文化祭と同じ部品）。ボタンの並びは「みんなと同じ」の結果と同じ
+    await waitScreen(win, doc, 'scr-v2-fes-lobby', 4000);
+    const 結果 = el(doc, 'scr-v2-fes-lobby'), text = 結果.textContent;
     assert(/解除成功/.test(text), '成功したことが出る');
-    assert(/ミス 1回/.test(text), 'ミス数が出る');
+    assert(/みんなで全部切った/.test(text), 'みんなの成績が出る');
+    assertEqual(Array.from(結果.querySelectorAll('.v2-btn')).map((x) => x.textContent).join('｜'),
+      '答え合わせを見る｜つぎは？｜部屋をとじる｜部屋を出る', 'ホストのボタンの並び');
+    assert(!/つづけて遊ぶ|もどるまで/.test(text), '文化祭の「つづけて遊ぶ？」は出さない');
     // 決着したこの瞬間だけ、答え合わせのために中身を開ける
-    assert(/傘/.test(text) && /冷蔵庫/.test(text), 'コードの正体が出る');
-    assert(el(doc, 'rtBombAgainBtn').style.display !== 'none', '次のゲームを選びに行ける');
-    assert(el(doc, 'rtBombEndBtn').style.display !== 'none', 'ホストは部屋を閉じられる');
-    assert(el(doc, 'rtBombLeaveBtn').style.display !== 'none', '部屋から出られる');
+    結果.querySelector('[data-fes-act="review"]').click();
+    await sleep(win, 60);
+    const 答え = (doc.getElementById('uiLayerRoot') || doc.body).textContent;
+    assert(/傘/.test(答え) && /冷蔵庫/.test(答え), 'コードの正体が、答え合わせに出る');
     assertNoErrors(errors, '決着の画面で未捕捉の例外');
     win.close();
   });
@@ -1369,9 +1376,19 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       const lost = bombView({ phase: 'ended', result: { mode: 'coop', success: false, cause: 'lives', solved: 1, total: 4, lives: 0, livesMax: 3, misses: 3, elapsedSec: 60, codes: [] } });
       push(fake, bombRoom({ state: { phase: 'ended', game: 'bomb', data: lost } }));
       pushYou(fake, bombYou({ phase: 'ended', lives: 0, result: lost.result }));
-      await waitScreen(win, doc, 'scr-rt-bomb', 4000);
       await sleep(win, 100);
-      assertEqual(doc.querySelectorAll('.fx-finale').length, 1, '決着したら今までの画面で、終わりの演出が1回');
+      assertEqual(activeScreen(doc), 'scr-v2-fes-lobby', '決着しても新しい見た目のまま（指示79 束3）');
+      assertEqual(doc.querySelectorAll('.fx-finale').length, 1, '終わりの演出が1回');
+      assert(/爆発/.test(el(doc, 'scr-v2-fes-lobby').textContent), '幕の後ろに結果が出ている');
+      assertEqual(Array.from(doc.querySelectorAll('#scr-v2-fes-lobby .v2-btn')).map((x) => x.textContent).join('｜'), '部屋を出る', '進行役でない人（答え合わせの中身が無い時）');
+      assert(el(doc, 'scr-v2-fes-lobby').classList.contains('is-result'), '称号の知らせを出してよい印');
+      // 2試合目：演出は、もう1回出る（ふだんの部屋は回の番号が無いので、印を外し忘れると黙る）
+      for (let i = 0; i < 4 && doc.querySelector('.fx-finale'); i++) { win.FxKit.skipNow(); await sleep(win, 120); }
+      push(fake, bombRoom()); pushYou(fake, bombYou()); await sleep(win, 80);
+      assert(!el(doc, 'scr-v2-fes-lobby').classList.contains('is-result'), '解除中は印が外れる');
+      const lost2 = bombView({ phase: 'ended', result: Object.assign({}, lost.result, { elapsedSec: 71 }) });
+      push(fake, bombRoom({ state: { phase: 'ended', game: 'bomb', data: lost2 } })); await sleep(win, 100);
+      assertEqual(doc.querySelectorAll('.fx-finale').length, 1, '2試合目の決着でも、演出が1回');
       assertNoErrors(errors, 'ふだんの部屋の新しい画面');
       win.close();
     }
@@ -1410,7 +1427,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     pushYou(fake, bombYou({ phase: 'ended', lives: 0, result: lost.result }));
     await sleep(win, 100);
     assertEqual(doc.querySelectorAll('.fx-finale[data-fx-finale="boom"]').length, 1, '爆発の演出が出る');
-    assert(/爆発/.test(el(doc, 'rtBombResult').textContent), '結果も（幕の後ろに）出ている');
+    assert(/爆発/.test(el(doc, 'scr-v2-fes-lobby').textContent), '結果も（幕の後ろに）出ている');
     // 決着の画面を描き直しても、爆発は繰り返さない（1回だけ）
     const firstBoom = doc.querySelector('.fx-finale[data-fx-finale="boom"]');
     push(fake, bombRoom({ state: { phase: 'ended', game: 'bomb', data: lost } }));
@@ -1439,7 +1456,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       const fake = await toRoom(win, doc, { join: true, memberId: 'm2' });
       push(fake, 部屋());
       pushYou(fake, 秘密());
-      await waitScreen(win, doc, 'scr-rt-bomb', 4000);
+      await waitScreen(win, doc, 'scr-v2-fes-lobby', 4000);
       await sleep(win, 100);
       assertEqual(doc.querySelectorAll('.fx-finale[data-fx-finale="boom"]').length, 1,
         '解除中を見ていなくても、決着の爆発は出る');
@@ -1469,8 +1486,8 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       //（bomb-room.js:444 が playerIds で弾く）。そこが観戦との境目なので、
       // ここでは秘密を1回も配らない
       push(fake, 部屋());
-      await waitScreen(win, doc, 'scr-rt-bomb', 4000);
-      assert(/観戦/.test(el(doc, 'rtBombNote').textContent), '観戦の画面になっている');
+      await waitScreen(win, doc, 'scr-v2-fes-lobby', 4000);
+      assert(/爆発/.test(el(doc, 'scr-v2-fes-lobby').textContent), '途中で入った人にも、みんなの結果は出る');
       await sleep(win, 100);
       assertEqual(doc.querySelectorAll('.fx-finale').length, 0,
         'あとから覗いた端末には、いきなり爆発を見せない');
@@ -1940,9 +1957,9 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     });
     push(fake, bombRoom({ state: { phase: 'ended', game: 'bomb', data: aborted } }));
     pushYou(fake, bombYou({ phase: 'ended', result: aborted.result }));
-    await waitScreen(win, doc, 'scr-rt-bomb', 4000);
-    assert(/作れなかった/.test(el(doc, 'rtBombResult').textContent), '理由が出る');
-    assert(el(doc, 'rtBombLeaveBtn').style.display !== 'none', '部屋から出られる');
+    await waitScreen(win, doc, 'scr-v2-fes-lobby', 4000);
+    assert(/作れなかった/.test(el(doc, 'scr-v2-fes-lobby').textContent), '理由が出る');
+    assert(doc.querySelector('#scr-v2-fes-lobby [data-v2game-act="leave"]'), '部屋から出られる');
     assertNoErrors(errors, '始められなかった時に未捕捉の例外');
     win.close();
   });
@@ -4916,6 +4933,12 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     return base;
   }
 
+  const ルール = {
+    名前: (doc) => el(doc, 'scr-rt-rules').querySelector('.v2-hd-g').textContent,
+    枚: (doc) => el(doc, 'scr-rt-rules').querySelectorAll('.v2-in .v2-rule').length,
+    数: (doc) => el(doc, 'scr-rt-rules').querySelector('.v2-band-lab').textContent.replace(/^準備OK\s*/, ''),
+    帯: (doc) => el(doc, 'scr-rt-rules').querySelector('.v2-band-msg').textContent
+  };
   await r.test('37：ゲームが決まると、まだ読んでいない人にはルールが出る', async () => {
     const { win, doc, errors } = await launch(LAUNCH);
     const fake = await toRoom(win, doc, { join: true, memberId: 'm2' });
@@ -4924,10 +4947,13 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } }
     }));
     await waitScreen(win, doc, 'scr-rt-rules', 4000);
-    assert(/人狼/.test(el(doc, 'rtRulesGame').textContent), '何を遊ぶかが出る');
-    assert(doc.querySelectorAll('#rtRulesBody .rules-ol li').length > 0, 'ルールが箇条書きで出る');
-    assertEqual(el(doc, 'rtRulesCount').textContent, '0/5', '準備できた人の数が出る');
-    assert(/待っています/.test(el(doc, 'rtRulesWaiting').textContent), '誰を待っているかが出る');
+    // 指示79 束3：文化祭の「ルールと準備OK」と同じ部品。締め切りが無く、全員を待つ
+    assert(/人狼/.test(ルール.名前(doc)), '何を遊ぶかが出る');
+    assertEqual(ルール.枚(doc), 3, 'ルールが3つ出る');
+    assert(doc.querySelectorAll('#scr-rt-rules .v2-rsheet .v2-rl').length > 3, 'くわしいルールは「くわしく見る」の中');
+    assertEqual(ルール.数(doc), '0/5人', '準備できた人の数が出る');
+    assert(/みんな押したら/.test(ルール.帯(doc)), '全員を待つと分かる');
+    assert(!/のこり|押した人で/.test(el(doc, 'scr-rt-rules').textContent), '文化祭の締め切りの言い方は出さない');
     assertNoErrors(errors, 'ルール画面で未捕捉の例外');
     win.close();
   });
@@ -5065,24 +5091,21 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       )),
       state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } }
     }));
-    await waitScreen(win, doc, 'scr-rt-big', 4000);
-    // 指示64 B2：TVのルールは**3枚の札**（遠くから一目で分かる大きさ。細かいことは手元のルール）
-    assertEqual(el(doc, 'scr-rt-big').dataset.big, 'b', 'ゲームが決まったあとの待合の置き方');
-    const box = el(doc, 'bigRules');
-    assertEqual(box.style.display, '', 'ルールの箱が出る');
-    assertEqual(box.querySelectorAll('.big-card').length, 3, 'ルールは3枚の札');
-    assert(/人狼/.test(el(doc, 'bigHead').textContent), '何を遊ぶかが出る');
-    // 準備OKの数と、まだの人（手元の待合と同じ言い方）
-    const ready = el(doc, 'bigReady').textContent;
+    // 指示79 束3：文化祭の TV の「ルールと準備OK」と同じ部品
+    await waitScreen(win, doc, 'scr-v2-fes-tv', 4000);
+    const 板 = el(doc, 'scr-v2-fes-tv');
+    assertEqual(板.querySelectorAll('.v2-trule').length, 3, 'ルールは3枚の札');
+    assert(/人狼/.test(板.querySelector('.v2-tg-n').textContent), '何を遊ぶかが出る');
     // 大画面（m5）は数えない：遊ぶのは m1〜m4 の4人で、そのうち2人が準備OK
-    assert(/準備OK\s*2\s*\/\s*4/.test(ready), '準備OKの数が出る（' + ready + '）');
-    assert(/さんを待っています|人を待っています/.test(ready), 'まだの人を待っていると出る（' + ready + '）');
+    const 帯 = 板.querySelector('.v2-tband').textContent.replace(/\s+/g, '');
+    assert(/準備OK.*4人/.test(帯), '準備OKの数が出る（' + 帯 + '）');
+    // 待っている人は**人数だけ**（だれを待っているかを TV に出さない・大切なこと5）
+    assert(/人を待っています/.test(帯) && !/さんを待って/.test(帯), 'まだの人は人数だけ（' + 帯 + '）');
+    assert(/ABC234/.test(帯), '部屋のコード');
+    assert(!/のこり|つぎの回/.test(板.textContent), '文化祭の締め切り・つぎの回は出さない');
     // 名簿：準備できた人に ✓、まだの人に …（色だけに頼らない）
-    const 印 = [...doc.querySelectorAll('#bigList .bl-item')].map((x) => (x.querySelector('.bl-mark') || {}).textContent);
-    assertEqual(印.filter((x) => x === '✓').length, 2, '準備できた2人に ✓');
-    assert(印.filter((x) => x === '…').length >= 2, 'まだの人に …');
-    // 大画面の人は、押す相手に数えない（サーバー側の数え方と同じ）
-    assert(!doc.getElementById('rtRulesOkBtn').offsetParent === false || true, '');
+    assertEqual(板.querySelectorAll('.v2-tmem.is-ok').length, 2, '準備できた2人に ✓');
+    assertEqual(板.querySelectorAll('.v2-tmem.is-wait').length, 2, 'まだの2人に …');
     assertNoErrors(errors, '大画面のルールで未捕捉の例外');
     win.close();
   });
@@ -5124,7 +5147,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } }
     }));
     await waitScreen(win, doc, 'scr-rt-rules', 4000);
-    const normal = el(doc, 'rtRulesGame').textContent;
+    const normal = ルール.名前(doc);
     assert(/ノーマル/.test(normal), 'ノーマル人狼のルールが出る');            // 型(b)
     click(doc, 'rtRulesOkBtn');
     await waitFor(win, () => activeScreen(doc) === 'scr-v2-room', 3000, '押したら待合へ');
@@ -5138,10 +5161,9 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-casual' } }
     }));
     await waitScreen(win, doc, 'scr-rt-rules', 4000);
-    const casual = el(doc, 'rtRulesGame').textContent;
+    const casual = ルール.名前(doc);
     assert(/カジュアル/.test(casual), '新しい遊び方のルールが出る（実際: ' + casual + '）');
-    assert(doc.querySelectorAll('#rtRulesBody .rules-ol li').length > 0,
-      'たたまずに、そのまま読める形で出る');
+    assertEqual(ルール.枚(doc), 3, 'たたまずに、そのまま読める形で出る');
     assertNoErrors(errors, '遊び方の変更で未捕捉の例外');
     win.close();
   });
@@ -5156,9 +5178,9 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } }
     }));
     await waitScreen(win, doc, 'scr-rt-rules', 4000);
-    assertEqual(el(doc, 'rtRulesCount').textContent, '4/5', 'あと1人（自分）だけ');
-    assert(doc.querySelectorAll('#rtRulesBody .rules-ol li').length > 0, '読むルールが出ている');
-    assert(!/待っています/.test(el(doc, 'rtRulesWaiting').textContent),
+    assertEqual(ルール.数(doc), '4/5人', 'あと1人（自分）だけ');
+    assertEqual(ルール.枚(doc), 3, '読むルールが出ている');
+    assert(!/待っています/.test(el(doc, 'scr-rt-rules').textContent),
       '待っているのは自分だけなので、誰かを待つ文は出さない');
     assertNoErrors(errors, '途中参加で未捕捉の例外');
     win.close();
@@ -5173,9 +5195,9 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     for (const gameId of INV.RT_GAME_IDS) {
       push(fake, roomWithReady([], { state: { phase: 'lobby', game: gameId, data: {} } }));
       await waitScreen(win, doc, 'scr-rt-rules', 4000);
-      const shown = el(doc, 'rtRulesGame').textContent;
+      const shown = ルール.名前(doc);
       assert(shown && shown.trim().length > 0, gameId + '：何を遊ぶかが出る');
-      assertEqual(el(doc, 'rtRulesCount').textContent, '0/5', gameId + '：まだ誰も押していない');
+      assertEqual(ルール.数(doc), '0/5人', gameId + '：まだ誰も押していない');
       // 実際の流れで戻る：押す → 待合へ → サーバーが「押した部屋」を配る
       click(doc, 'rtRulesOkBtn');
       await waitFor(win, () => activeScreen(doc) === 'scr-v2-room', 3000, gameId + '：押したら待合へもどる');
@@ -5203,7 +5225,8 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     push(fake, roomWithReady(['m1', 'm2', 'm3'], picked));
     await sleep(win, 250);
     assertEqual(activeScreen(doc), 'scr-rt-rules', '知らせが届いても閉じない');
-    assertEqual(el(doc, 'rtRulesCount').textContent, '3/5', '中身は新しくなる');
+    assertEqual(ルール.数(doc), '3/5人', '中身は新しくなる');
+    assert(doc.querySelector('#scr-rt-rules [data-rules-act="back"]'), 'もう押した人には「待合にもどる」');
     // 始まったら、さすがにゲームの画面へ移る
     push(fake, roomSnapshot({ state: { phase: 'roleReveal', game: 'wolfrole', data: wolfView() } }));
     await waitScreen(win, doc, 'scr-rt-play', 4000);
@@ -5446,7 +5469,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     // 塞ぐのはその1つ手前、遊び方の分岐の根（playWayPlan）1か所（落とし穴4）
     const { win, doc, errors } = await launch(LAUNCH);
     const fake = await toRoom(win, doc, { role: 'bigscreen', pick: false });
-    assertEqual(activeScreen(doc), 'scr-rt-big', '大画面になっている');
+    assertEqual(activeScreen(doc), 'scr-v2-fes-tv', '大画面になっている');
 
     // 分岐の根が「大画面」を返す（どのカセットでも）
     ['bakudan', 'jinro', 'quizou'].forEach((id) => {
@@ -5632,14 +5655,13 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
 
   // ---- 第47弾 47-4：大画面の待合を、横幅を使う配置にする ----
 
-  await r.test('47-4：待合の大画面には big-lobby が付き、始まったら外れる', async () => {
+  await r.test('47-4：待合の TV は新しい見た目。始まったら今までの大画面で、待合の印は残らない', async () => {
     // **横に並べるのは待合だけ。** 始まったら盤が主役なので、積み方は変えない。
     // 幅そのものは実ブラウザで測った（1280×800 で 412px のはみ出しが 0 になった）。
     // ここで見張るのは「切り替えの印が、正しい時だけ付く」こと
     const { win, doc, errors } = await launch(LAUNCH);
     const fake = await toRoom(win, doc, { role: 'bigscreen', pick: false });
-    assertEqual(activeScreen(doc), 'scr-rt-big', '大画面になっている');
-    assert(el(doc, 'scr-rt-big').classList.contains('big-lobby'), '待合では横並びの印が付く');
+    assertEqual(activeScreen(doc), 'scr-v2-fes-tv', 'ゲームが決まった待合は、新しい見た目（指示79 束3）');
 
     // 指示68-2 第5節：協力版の解除中は新しい TV の画面になったので、今までの大画面のままの競争版で見る
     push(fake, bigRoom({ state: { phase: 'play', game: 'bomb', data: bombView({ mode: 'race', coop: false }) } }));
@@ -5797,13 +5819,18 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     assert(!doc.querySelector('#scr-v2-room-tv .rk-tv, #scr-v2-room-tv .rk-row'), 'TV の待合に前の試合の順位表を持ち込まない');
     // つぎのゲームが決まると、盤の画面（ルールの置き方）にもどる。ここに前の試合のものを残さない
     push(fake, tvRoom64(4, { state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } } }));
+    await waitScreen(win, doc, 'scr-v2-fes-tv', 2000);   // 指示79 束3：ルールと準備OK も新しい見た目
+    assert(!doc.querySelector('#scr-v2-fes-tv .rk-tv, #scr-v2-fes-tv .rk-row'), 'ルールの段に前の試合の順位表を持ち込まない');
+    // 始まると今までの大画面。ここにも前の試合のものを残さない
+    push(fake, tvRoom64(4, { state: { phase: 'roleReveal', game: 'wolfrole', data: wolfView({ phase: 'roleReveal' }) } }));
     await waitScreen(win, doc, 'scr-rt-big', 2000);
-    assertEqual(el(doc, 'bigRank').innerHTML, '', '待合に前の試合の順位表を残さない');
+    await sleep(win, 60);
+    assertEqual(el(doc, 'bigRank').innerHTML, '', '次の試合に前の試合の順位表を残さない');
     ['bigSugoBoard', 'bigAuMarket', 'bigFtCases', 'bigBoard'].forEach((id) => {
-      assertEqual(el(doc, id).style.display, 'none', id + ' を待合に残さない');
+      assertEqual(el(doc, id).style.display, 'none', id + ' を残さない');
     });
     assert(!el(doc, 'bigMain').classList.contains('is-fine'), '前の試合の金色を残さない');
-    assert(el(doc, 'bigMain').classList.contains('is-code'), '待合では部屋コードの書体');
+    assert(!el(doc, 'bigMain').classList.contains('is-code'), '始まったら部屋コードの書体ではない');
     assertNoErrors(errors, '待合の片付けで未捕捉の例外');
     win.close();
   });

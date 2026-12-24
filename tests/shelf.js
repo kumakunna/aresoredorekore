@@ -1143,6 +1143,9 @@ function pickCart(doc, id) {
     const who = t.doc.querySelectorAll('#pickerGrid button[data-id]');
     if (who.length) { who[0].click(); await sleep(t.win, 120); }
     click(t.doc, 'endRoundBtn');
+    // 指示79 束2：時計がある時は、番を終えるか、たずねる
+    await waitFor(t.win, () => t.doc.querySelector('.ui-layer [data-ui="ok"]'), 2000, 'たずねる窓');
+    t.doc.querySelector('.ui-layer [data-ui="ok"]').click();
     await waitScreen(t.win, t.doc, 'scr-score', 8000);
     await waitFor(t.win, () => (t.win.__titlePuts || []).length >= 1, 4000, '称号を預けにいく');
     const puts = t.win.__titlePuts;

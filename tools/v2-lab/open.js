@@ -19,7 +19,7 @@ function 疑似socketを読む() {
   const head = 'const fake = `<script>';
   const a = src.indexOf(head), b = src.indexOf('</script>`', a);
   if (a < 0 || b < 0) throw new Error('tests/harness.js に疑似socketが見つかりません');
-  return src.slice(a + head.length, b);
+  return src.slice(a + head.length, b).replace(/\$\{opts\.[^}]*\}/g, '');   // 検査の時だけ差しこむ所（rtSeed）。残すと構文エラーで、疑似socketごと動かない
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2',

@@ -43,7 +43,7 @@ function MODES() {
  * 許すのは、v2 の箱（.v2）か v2 の部品（.v2-◯◯）から始まるものと、
  * 入れ物の側の制限を外す4つ（.app／html／body の :has(.v2…)）、スキップの止め（:root.fx-skip .v2 …）だけ
  */
-const 箱の外の許し = [/^\.app:has\(\.v2[.\-a-z0-9]*\.active\)$/, /^html:has\(\.v2\.active\)$/, /^body:has\(\.v2\.active\)$/];
+const 箱の外の許し = [/^\.app:has\(\.v2[.\-a-z0-9]*\.active\)$/, /^html:has\(\.v2\.active\)$/, /^body:has\(\.v2\.active\)$/, /^body:has\(\.v2\.v2-around(\.v2-w-[a-z]+)?\.active\)$/, /^body:has\(\.v2\.v2-around\.active \.v2-ov\.v2-w-[a-z]+\.is-open\)$/];
 function 漏れる選択子(css) {
   const bad = [];
   cssRules(css).forEach((r) => {

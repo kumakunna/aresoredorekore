@@ -1,0 +1,10 @@
+[
+ {"name": "80-5a PC の部屋で、TVに映すが無い", "file": "public/js/v2-home.js", "suite": "tests/pc-screens.js", "from": "+ '</span></button>' + tvBtn + '</div>';", "to": "+ '</span></button></div>';", "expect": "1 部屋（進行役）"},
+ {"name": "80-5b PC の部屋で、人の札を押しても開かない", "file": "public/js/v2-home.js", "suite": "tests/pc-screens.js", "from": " data-v2-open=\"#v2Mem-' + e(m.id) + '\"' : '')", "to": " data-x=\"#v2Mem-' + e(m.id) + '\"' : '')", "expect": "3 部屋"},
+ {"name": "80-5c PC の右の画面に、くわしく見る・達成状況が無い", "file": "public/js/v2-home.js", "suite": "tests/pc-screens.js", "from": "ctaHtml(c) + '</div>' + links() + '</div></div>';", "to": "ctaHtml(c) + '</div></div></div>';", "expect": "4 ゲームをえらぶ"},
+ {"name": "80-5d 「いまの◯人で遊べる物」でしぼれない", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "function(c){ return !c.why; } : null }, groups)", "to": "function(c){ return true; } : null }, groups)", "expect": "5 さがす"},
+ {"name": "80-5e 人が入ると、打っている箱ごと描き直す", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "if(whole || !form || form.getAttribute", "to": "if(true || !form || form.getAttribute", "expect": "5 さがす"},
+ {"name": "80-5f TV として入る画面も、PC の形になる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "    pcForm(scr, home.join.tv);", "to": "    pcForm(scr);", "expect": "8 入る"},
+ {"name": "80-5g 窓の大きさが変わると、選んだゲームを忘れる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "home.pick.id = (v.cards[v.cur] || {}).id || null;", "to": "home.pick.id = null;", "expect": "7 途中で"},
+ {"name": "80-5h 見つからない時の Enter で、残っているゲームに決まる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "function(){ return home.pick.found ? home.pick.cards", "to": "function(){ return true ? home.pick.cards", "expect": "5 さがす"}
+]

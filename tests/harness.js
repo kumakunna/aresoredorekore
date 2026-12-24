@@ -308,7 +308,8 @@ async function launch(opts) {
   {
     const src = 'var MOVE_OFF = false;';
     if (html.split(src).length !== 2) throw new Error('MOVE_OFF が見つかりません（タイトルの実装が変わった可能性があります）');
-    if (!opts.move) html = html.replace(src, 'var MOVE_OFF = true;');
+    // opts.size：[幅, 高さ]。何も言わなければ jsdom の 1024×768＝PC の形（指示80 束5）。スマホの形を見る検査は [390, 844]
+    html = html.replace(src, 'var MOVE_OFF = ' + !opts.move + ';' + (opts.size ? 'window.innerWidth = ' + opts.size[0] + ';window.innerHeight = ' + opts.size[1] + ';' : ''));
   }
   if (opts.testCassettes && opts.testCassettes.length) {
     const marker = '  var CASSETTES = [';

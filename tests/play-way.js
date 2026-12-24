@@ -206,7 +206,7 @@ async function ページ(x, id) {
   });
 
   await r.test('ページの左上の ‹ で一覧へ。一覧の左上の ‹ で入口へ（指示44 44-5 の後継）', async () => {
-    const x = await launch({ fakeSocket: true });
+    const x = await launch({ fakeSocket: true, size: [390, 844] });
     await ページ(x, 'quizou');
     const back = x.doc.querySelector('#scr-v2-pick .v2-ov-back [data-home-act="pick-back"]');
     assert(back && back.querySelector('.v2-ring'), 'ページの左上に丸の ‹');

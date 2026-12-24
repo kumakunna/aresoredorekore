@@ -97,11 +97,11 @@ async function 開く(o, w, h) {
   await r.test('6 みんなであれこれの中のゲームを押すと、そのゲームのページが開く（ログインなし・スマホと PC）', async () => {
     const t = await 開く({ loggedOut: true }, 390, 844); 打つ(t, 'ばくだん'); click(t.doc, $(t, '[data-box-id="in-bakudan"] [data-box-play]'));
     await waitScreen(t.win, t.doc, 'scr-v2-pick', 3000); assert(t.doc.querySelector('#scr-v2-pick [data-home-ov]').classList.contains('is-open'), 'ページが開いている');
-    assert(/爆弾解除/.test(t.doc.querySelector('#scr-v2-pick .v2-page.is-cur').textContent), '爆弾解除のページ');
+    assert(/爆弾解除/.test(t.doc.querySelector('#scr-v2-pick .is-cur[data-home-page]').textContent), '爆弾解除のページ');
     click(t.doc, t.doc.querySelector('#scr-v2-pick [data-home-act="pick-back"]')); click(t.doc, t.doc.querySelector('#scr-v2-pick [data-home-act="pick-exit"]')); await waitScreen(t.win, t.doc, 'scr-v2-home', 3000);
     assertEqual(名前(t).join(), '爆弾解除', 'もどっても、さがした所のまま'); t.win.close();
     const p = await 開く(); 打つ(p, 'ロケット'); assertEqual(選んだ(p), 'in-soroe', 'PC は、残った物を選ぶ'); click(p.doc, $(p, '[data-box-det] [data-box-play="in-soroe"]'));
-    await waitScreen(p.win, p.doc, 'scr-v2-pick', 3000); assert(/そろえて発射/.test(p.doc.querySelector('#scr-v2-pick .v2-page.is-cur').textContent), 'そろえて発射のページ'); assertNoErrors(p.errors, 'PC'); p.win.close();
+    await waitScreen(p.win, p.doc, 'scr-v2-pick', 3000); assert(/そろえて発射/.test(p.doc.querySelector('#scr-v2-pick .is-cur[data-home-page]').textContent), 'そろえて発射のページ'); assertNoErrors(p.errors, 'PC'); p.win.close();
   });
 
   await r.test('7 PC：札を押すと選ぶ。選んだ物は右の大きな画面に出て、「あそぶ」で始まる', async () => {

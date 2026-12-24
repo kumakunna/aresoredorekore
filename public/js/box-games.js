@@ -69,7 +69,7 @@
       return (cat === 'all' || g.cat === cat) && (who === 'all' || g.who === 'both' || g.who === who) && (!f.ok || f.ok(g)) && (!q || keyOf(g).indexOf(q) !== -1);
     });
     if (sort === 'cat') {
-      var groups = cats.map(function (c) { return { label: c.label, list: L.filter(function (g) { return g.cat === c.id; }) }; }).filter(function (x) { return x.list.length; });
+      var groups = cats.map(function (c) { return { id: c.id, label: c.label, list: L.filter(function (g) { return g.cat === c.id; }) }; }).filter(function (x) { return x.list.length; });
       return { list: groups.reduce(function (a, x) { return a.concat(x.list); }, []), groups: groups };
     }
     L = L.slice().sort(sort === 'new'

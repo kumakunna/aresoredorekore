@@ -98,32 +98,43 @@
     var tag = function (m) { return m.isHost ? R.進行役 : ''; };
     var memHtml = function (m, i) {
       var cls = 'v2-mem' + (m.off ? ' is-off' : '') + (v.fresh && v.fresh.indexOf(m.id) !== -1 ? ' v2-born' : '') + (m.ready ? ' is-ok' : '');
-      var lp = v.host && m.id !== v.meId ? ' data-v2-lp="#v2Mem-' + e(m.id) + '"' : '';
+      // PC は、長押しのほかに、押すだけでも開く（指示80 5-2）
+      var lp = v.host && m.id !== v.meId ? ' data-v2-lp="#v2Mem-' + e(m.id) + '"' + (v.pc ? ' role="button" tabindex="0" data-v2-open="#v2Mem-' + e(m.id) + '"' : '') : '';
       // 指示68-0b B15：名前の行は名前だけ（入らなければ 12px まで縮める・切らない）。「進行役」と準備OK の ✓ は名前の下の小さい行に。
       // 同じ行に「進行役」があると、8字の名前（kensho34 など）が「kens…」と切れていた
       var st = (tag(m) ? '<span class="v2-mem-host">' + e(tag(m)) + '</span>' : '') + (v.picked && m.ready ? '<span class="v2-mem-st is-ok">' + V.icon('check') + '</span>' : '');
       return '<div class="' + cls + '"' + lp + '>' + V.avHtml(m.icon) + '<span class="v2-mem-who"><span class="v2-mem-nm v2-cut" data-v2-fit="12">' + e(m.name) + '</span>' +
         (st ? '<span class="v2-mem-sub">' + st + '</span>' : '') + '</span></div>';
     };
-    var body;
+    var body, side = '', head = '';
     var band;
-    if (v.host) {
+    // PC（指示80 5-2・見本の「部屋」）：左にコードと呼び方、右に入った人とゲーム。中身はスマホの形と同じ物
+    var mems = '<div class="v2-mems-box"><div class="v2-mems-l"><span class="v2-lbl">' + e(R.入った人 + ' ' + n + 人()) + '</span>' +
+      (n > 1 ? '<span class="v2-hint">' + e(v.pc ? R.押すと : R.長押し) + '</span>' : '') + '</div>' +
+      // 指示71-5（68-0b B4）：9人からは小さい札の3列（16人まで全員が入る。最後の段の札が途中で切れていた）
+      '<div class="v2-mems' + (n >= 9 ? ' is-many' : '') + '" data-v2-clip="#v2Roster" data-v2-clip-t="' + e(R.ほか) + '">' + ps.map(memHtml).join('') + '</div>' +
+      (n < 2 ? '<p class="v2-hint">' + e(R.まだ1人) + '</p>' : '') + (v.pair || '') + '</div>';
+    var tvBtn = '<button type="button" class="v2-btn is-lite v2-a-rise" data-v2-open="#v2RoomTv">' + V.icon('tv') + '<span>' + e(R.TVに映す) + '</span></button>';
+    if (v.host && v.pc) {
+      head = hd('', R.見出し);
+      side = '<button type="button" class="v2-card v2-ecode v2-pr-code" data-v2-open="#v2RoomQr"><span class="v2-lbl">' + e(R.コード) + '</span><b class="v2-en">' + e(v.code) + '</b><span class="v2-eqr">' + (v.qr || '') + '</span></button>' +
+        '<p class="v2-hint v2-c">' + e(!v.qr ? R.QR失敗 : (v.local ? R.ローカル : R.QRの説明)) + '</p>' +
+        '<div class="v2-btnrow"><button type="button" class="v2-btn is-lite" data-home-url="' + e(v.joinUrl || '') + '">' + V.icon('share') + '<span>' + e(R.招待) + '</span></button>' + tvBtn + '</div>';
+      body = mems;
+    } else if (v.host) {
       body = hd('', R.見出し) +
         '<button type="button" class="v2-card v2-ecode v2-a-rise" data-v2-open="#v2RoomQr"><span class="v2-lbl">' + e(R.コード) + '</span><b class="v2-en">' + e(v.code) + '</b>' + V.icon('qr', 'v2-ecode-qr') + '</button>' +
-        '<button type="button" class="v2-btn is-lite v2-a-rise" data-v2-open="#v2RoomTv">' + V.icon('tv') + '<span>' + e(R.TVに映す) + '</span></button>' +
-        '<div class="v2-mems-box"><div class="v2-mems-l"><span class="v2-lbl">' + e(R.入った人 + ' ' + n + 人()) + '</span>' +
-          (n > 1 ? '<span class="v2-hint">' + e(R.長押し) + '</span>' : '') + '</div>' +
-          // 指示71-5（68-0b B4）：9人からは小さい札の3列（16人まで全員が入る。最後の段の札が途中で切れていた）
-          '<div class="v2-mems' + (n >= 9 ? ' is-many' : '') + '" data-v2-clip="#v2Roster" data-v2-clip-t="' + e(R.ほか) + '">' + ps.map(memHtml).join('') + '</div>' +
-          (n < 2 ? '<p class="v2-hint">' + e(R.まだ1人) + '</p>' : '') + (v.pair || '') + '</div>';
+        tvBtn + mems;
     } else {
       // 指示76 3-2：部屋のコードは英語の小見出し（Room ABC123）の中にあった。日本語の1行で残す
-      body = hd('', R.入りました) + '<p class="v2-note v2-ecode-g">' + e(R.コード) + ' <b class="v2-en">' + e(v.code) + '</b></p>' +
+      head = hd('', R.入りました);
+      side = '<p class="v2-note v2-ecode-g">' + e(R.コード) + ' <b class="v2-en">' + e(v.code) + '</b></p>' +
         // 指示71-7（68-0b C4）：二つ名が無い時は出さない（「二つ名なし」と書いていた）
         V.meHtml({ icon: v.me.icon, name: v.me.name, title: v.me.title || '' }) +
-        '<button type="button" class="v2-btn is-lite v2-a-rise"' + (v.look ? ' data-v2-open="#v2Look"' : ' data-v2-act="look"') + '>' + V.icon('smile') + '<span>' + e(R.着替える) + '</span>' + (v.lookNew ? '<span class="v2-new">NEW</span>' : '') + '</button>' +
-        '<div class="v2-mems-box"><span class="v2-lbl">' + e(R.ほかの人) + '</span>' +
+        '<button type="button" class="v2-btn is-lite v2-a-rise"' + (v.look ? ' data-v2-open="#v2Look"' : ' data-v2-act="look"') + '>' + V.icon('smile') + '<span>' + e(R.着替える) + '</span>' + (v.lookNew ? '<span class="v2-new">NEW</span>' : '') + '</button>';
+      body = '<div class="v2-mems-box"><span class="v2-lbl">' + e(R.ほかの人) + '</span>' +
           '<div class="v2-mems' + ((v.others || []).length >= 8 ? ' is-many' : '') + '" data-v2-clip="#v2Roster" data-v2-clip-t="' + e(R.ほか) + '">' + (v.others || []).map(memHtml).join('') + '</div>' + (v.pair || '') + '</div>';
+      if (!v.pc) { body = head + side + body; head = side = ''; }
     }
     // ゲームが決まった後（ルールを読んで準備OK → 進行役が「はじめる」）
     var foot = '';
@@ -155,7 +166,8 @@
         }).join('') + '<button type="button" class="v2-btn is-pri" data-v2-close>' + e(W().close) + '</button></div>' });
     }).join('') : '';
     return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
-      '<div class="v2-in">' + body + '<div class="v2-spacer"></div>' + foot + '</div>' +
+      (v.pc ? '<div class="v2-in v2-bx-pc v2-pr" data-home-form="pc"><div class="v2-pr-h">' + head + '</div><div class="v2-pr-l">' + side + '</div><div class="v2-pr-r">' + body + '<div class="v2-spacer"></div><div class="v2-pr-f">' + foot + '</div></div></div>'
+        : '<div class="v2-in v2-rm-sp" data-home-form="sp">' + body + '<div class="v2-spacer"></div>' + foot + '</div>') +
       band + V.scrimHtml() + qrSheet + tvSheet + memSheets +
       // 指示71-5 B4：箱に入らなかった人も見られる（「ほか◯人」の札から開く）
       V.sheetHtml({ id: 'v2Roster', title: R.いる人 + ' ' + n + 人(), body: '<div class="v2-roster">' + ps.map(function (m) { return V.rowHtml(m, tag(m), m.id === v.meId); }).join('') + '</div>' }) +
@@ -235,49 +247,79 @@
         '<div class="v2-pn v2-cut" data-v2-fit>' + e(c.name) + '</div><div class="v2-pb">' + e(c.blurb) + '</div></div>' + meta(c) +
         V.rulesHtml(c.rules) +
         (c.paused || []).map(function (t) { return '<div class="v2-spaused">' + V.icon('pause') + '<span>' + e(t) + '</span></div>'; }).join('') +
-        // 前の棚の「くわしく ⓘ」（入っているゲームと、ゲームごとの人数）と「達成状況」は、消さずにページの下に置く
-        '<div class="v2-plinks"><button type="button" class="v2-olink" data-home-act="pick-more">' + e(U().一覧.くわしく) + V.icon('chev') + '</button>' +
-          '<button type="button" class="v2-olink" data-home-act="pick-titles">' + V.icon('trophy') + e(U().一覧.達成状況) + '</button></div>' +
+        links() +
       '</div></div>';
   }
-  function pick(p) {
-    var P = U().一覧, V = K(), cards = p.cards || [];
-    var cur = Math.max(0, Math.min(cards.length - 1, p.cur || 0)), c = cards[cur] || {};
+  /** PC の一覧の1行（箱の中と同じ札）。押すと、右の画面がそのゲームになる */
+  function rowHtml(c, on) {
+    var P = U().一覧;
+    return '<button type="button" class="v2-bx-row' + (c.why ? ' is-no' : '') + '" role="option" tabindex="-1" aria-selected="' + !!on + '" data-home-card="' + c.i + '" data-home-id="' + e(c.id) + '">' + K().tile(c.world) +
+      '<span class="v2-bx-t"><span class="v2-bx-nl"><b class="v2-bx-n">' + e(c.name) + '</b>' + (c.last ? '<span class="v2-last">' + e(P.前回) + '</span>' : '') + (c.testing ? '<span class="v2-last is-test" data-home-testing>' + e(P.テスト中) + '</span>' : '') + '</span>' +
+      '<small' + (c.why ? ' class="v2-swhy"' : '') + '>' + e(c.why || c.ppl + (c.min ? '・' + c.min : '')) + '</small></span></button>';
+  }
+  /** PC の右の画面：スマホの1本ずつのページにある物を、全部 */
+  function detHtml(c) {
+    var V = K(), P = U().一覧;
+    return '<div class="v2-bx-d is-pick is-cur v2-w-' + e(c.world) + '" data-home-page="' + c.i + '">' + (c.pic ? V2Box.shot({ id: c.world, shot: c.shot }) : '') + V.tile(c.world) +
+      '<div class="v2-bx-dt"><div class="v2-bx-dn"><span data-v2-fit>' + e(c.name) + '</span>' + (c.testing ? '<span class="v2-bx-trial">' + e(P.テスト中) + '</span>' : '') + '</div><p class="v2-bx-db">' + e(c.blurb) + '</p>' + meta(c) + '</div>' +
+      V.rulesHtml(c.rules) +
+      '<div class="v2-bx-acts">' + (c.paused || []).map(function (t) { return '<div class="v2-spaused">' + V.icon('pause') + '<span>' + e(t) + '</span></div>'; }).join('') +
+        '<div class="v2-scta" data-home-cta>' + ctaHtml(c) + '</div>' + links() + '</div></div>';
+  }
+  /** 前の棚の「くわしく ⓘ」（入っているゲームと、ゲームごとの人数）と「達成状況」 */
+  function links() {
+    var P = U().一覧, V = K();
+    return '<div class="v2-plinks"><button type="button" class="v2-olink" data-home-act="pick-more">' + e(P.くわしく) + V.icon('chev') + '</button>' +
+      '<button type="button" class="v2-olink" data-home-act="pick-titles">' + V.icon('trophy') + e(P.達成状況) + '</button></div>';
+  }
+  /**
+   * 変わる所ごとの中身（data-part）。人が入って人数が変わった時・さがしている時は、中身が変わった所だけを入れかえる（打っている箱は描き直さない）
+   */
+  function pickParts(p) {
+    var P = U().一覧, V = K(), cards = p.cards || [], c = cards[p.cur] || {};
     var ctx = p.ctx === 'room'
       ? '<span class="v2-pill">' + e(P.部屋 + ' ' + (p.code || '')) + '</span><span class="v2-pill">' + e(P.いま + p.n + P.人) + '</span>'
       : '<button type="button" class="v2-pill is-btn" data-v2-open="#v2Heads">' + V.icon('people') + e(p.n ? P.いま + p.n + P.人 : P.何人で) + '</button>';
-    var list = (p.groups || []).map(function (g) {
-      return '<div class="v2-sgl" data-home-g="' + e(g.id) + '">' + e(g.label) + '</div>' + g.cards.map(cardHtml).join('');
+    var list = !p.found ? V2Box.none(p) : (p.groups || []).map(function (g) {
+      return '<div class="' + (p.pc ? 'v2-bx-lab' : 'v2-sgl') + '"' + (g.id ? ' data-home-g="' + e(g.id) + '"' : '') + '>' + e(g.label) + '</div>' + g.cards.map(p.pc ? function (x) { return rowHtml(x, x.i === p.cur); } : cardHtml).join('');
     }).join('') + (p.soon || []).map(function (s) {
-      return '<div class="v2-sgl">' + e(s) + '</div><div class="v2-ssoon"><span class="v2-ssoon-q v2-en">?</span>' + e(P.近日) + '</div>';
+      return '<div class="' + (p.pc ? 'v2-bx-lab' : 'v2-sgl') + '">' + e(s) + '</div><div class="v2-ssoon"><span class="v2-ssoon-q v2-en">?</span>' + e(P.近日) + '</div>';
     }).join('');
-    var chips = '<button type="button" class="v2-chip is-on" data-home-chip="all">' + e(P.ぜんぶ) + '</button>' +
-      (p.groups || []).map(function (g) { return '<button type="button" class="v2-chip" data-home-chip="' + e(g.id) + '">' + e(g.chip || g.label) + '</button>'; }).join('');
     // 指示71-7（68-0b C5）：顔は3つまで＋「+7」（5つ並べると重なって読めなかった・見本どおり）
     var faces = (p.faces || []).slice(0, 3).map(function (f) { return V.avHtml(f, 'is-sm'); }).join('') +
       ((p.faces || []).length > 3 ? '<span class="v2-faces-more">+' + ((p.faces || []).length - 3) + '</span>' : '');
-    return V.bgHtml() + V.brandHtml() + backHtml('pick-exit') +
-      '<div class="v2-in">' + hd('', P.見出し, true, true) +
-        '<div class="v2-pills">' + ctx + '</div>' +
-        '<div class="v2-chips" data-home-chips>' + chips + '</div>' +
-        '<div class="v2-slist" data-home-list>' + list + '</div>' +
-      '</div>' +
-      V.bandHtml({ lab: p.ctx === 'room' ? U().部屋.待合 : P.帯, msg: p.ctx === 'room' ? p.wait + P.待っています : P.ひとりで, end: faces ? '<span class="v2-faces">' + faces + '</span>' : '' }) +
-      '<div class="v2-ov v2-w-' + e(c.world || 'wait') + (p.open ? ' is-open' : '') + '" data-home-ov aria-hidden="' + (p.open ? 'false' : 'true') + '">' +
-        '<div class="v2-pager" data-home-pager><div class="v2-track" data-home-track style="transform:translateX(' + (-100 * cur) + '%)">' +
-          cards.map(function (x, k) { return pageHtml(x, k === cur); }).join('') + '</div></div>' +
-        '<div class="v2-corner is-l v2-ov-back"><button type="button" class="v2-cbtn" data-home-act="pick-back" aria-label="' + e(P.一覧へ) + '"><span class="v2-ring">' + V.icon('back') + '</span></button></div>' +
-        '<button type="button" class="v2-sedge is-l" data-home-act="pick-prev" aria-label="' + e(P.前) + '">' + V.icon('chev') + '</button>' +
-        '<button type="button" class="v2-sedge is-r" data-home-act="pick-next" aria-label="' + e(P.次) + '">' + V.icon('chev') + '</button>' +
-        '<div class="v2-sbot"><div class="v2-sgname" data-home-gname>' + e((c.gl || '') + '　' + (cur + 1) + ' / ' + cards.length) + '</div>' +
-          '<div class="v2-dots" data-home-dots>' + cards.map(function (x, k) { return '<i class="' + (k === cur ? 'is-on' : '') + (x.why ? ' is-no' : '') + '"></i>'; }).join('') + '</div>' +
-          '<div class="v2-scta" data-home-cta>' + ctaHtml(c) + '</div></div>' +
-      '</div>' +
-      V.scrimHtml() +
-      (p.ctx === 'room' ? '' : V.sheetHtml({ id: 'v2Heads', title: P.何人で,
-        body: '<div class="v2-heads">' + [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 20].map(function (k) {
-          return '<button type="button" class="' + (k === p.n ? 'is-on' : '') + '" data-home-heads="' + k + '">' + k + '</button>';
-        }).join('') + '</div><p class="v2-hint">' + e(P.あとで) + '</p>' }));
+    faces = faces ? '<span class="v2-faces">' + faces + '</span>' : '';
+    var msg = p.ctx === 'room' ? p.wait + P.待っています : P.ひとりで;
+    return { ctx: ctx, strip: V2Box.strip(p), list: list, panel: V2Box.panel(p), ov: p.pc ? detHtml(c) : ovHtml(p, c),
+      band: p.pc ? faces + '<p class="v2-hint">' + e(msg) + '</p>' : V.bandHtml({ lab: p.ctx === 'room' ? U().部屋.待合 : P.帯, msg: msg, end: faces }),
+      heads: p.ctx === 'room' ? '' : [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 20].map(function (k) {
+        return '<button type="button" class="' + (k === p.n ? 'is-on' : '') + '" data-home-heads="' + k + '">' + k + '</button>';
+      }).join('') };
+  }
+  /** スマホの、1本ずつのページ（横に送る） */
+  function ovHtml(p, c) {
+    var P = U().一覧, V = K(), cards = p.cards || [], cur = p.cur;
+    return '<div class="v2-pager" data-home-pager><div class="v2-track" data-home-track style="transform:translateX(' + (-100 * cur) + '%)">' +
+        cards.map(function (x, k) { return pageHtml(x, k === cur); }).join('') + '</div></div>' +
+      '<div class="v2-corner is-l v2-ov-back"><button type="button" class="v2-cbtn" data-home-act="pick-back" aria-label="' + e(P.一覧へ) + '"><span class="v2-ring">' + V.icon('back') + '</span></button></div>' +
+      '<button type="button" class="v2-sedge is-l" data-home-act="pick-prev" aria-label="' + e(P.前) + '">' + V.icon('chev') + '</button>' +
+      '<button type="button" class="v2-sedge is-r" data-home-act="pick-next" aria-label="' + e(P.次) + '">' + V.icon('chev') + '</button>' +
+      '<div class="v2-sbot"><div class="v2-sgname" data-home-gname>' + e((c.gl || '') + '　' + (cur + 1) + ' / ' + cards.length) + '</div>' +
+        '<div class="v2-dots" data-home-dots>' + cards.map(function (x, k) { return '<i class="' + (k === cur ? 'is-on' : '') + (x.why ? ' is-no' : '') + '"></i>'; }).join('') + '</div>' +
+        '<div class="v2-scta" data-home-cta>' + ctaHtml(c) + '</div></div>';
+  }
+  function pick(p, q) {
+    var P = U().一覧, V = K(), c = (p.cards || [])[p.cur] || {}, part = function (k, cls, tag) { return '<div class="' + cls + '" data-part="' + k + '"' + (tag || '') + '>' + q[k] + '</div>'; };
+    var strip = part('strip', 'v2-bx-strip', ' data-box-strip role="tablist" aria-label="' + e(UiText.BOX.種類) + '"');
+    var body = p.pc
+      ? '<div class="v2-in v2-bx-pc v2-pk" data-home-form="pc"><div class="v2-bx-side"><div class="v2-bx-top">' + backHtml('pick-exit') + hd('', P.見出し, true, true) + '</div>' + part('ctx', 'v2-pills') + V2Box.find(p) + strip +
+          part('list', 'v2-bx-list', ' data-home-list role="listbox" aria-label="' + e(P.見出し) + '"') + V2Box.keys() + '</div>' +
+          part('ov', 'v2-bx-view is-open', ' data-home-ov aria-hidden="false"') + part('band', 'v2-bx-foot v2-pk-foot') + '</div>'
+      : V.brandHtml() + '<div class="v2-in v2-pk-sp" data-home-form="sp">' + backHtml('pick-exit') + hd('', P.見出し, true, true) + part('ctx', 'v2-pills') + V2Box.find(p) + strip + part('list', 'v2-slist', ' data-home-list') + '</div>' +
+        '<div data-part="band">' + q.band + '</div>' +
+        part('ov', 'v2-ov v2-w-' + e(c.world || 'wait') + (p.open ? ' is-open' : ''), ' data-home-ov aria-hidden="' + (p.open ? 'false' : 'true') + '"');
+    return V.bgHtml() + body + V.scrimHtml() + V2Box.sheet(p).replace('data-box-panel', 'data-box-panel data-part="panel"') +
+      (p.ctx === 'room' ? '' : V.sheetHtml({ id: 'v2Heads', title: P.何人で, body: part('heads', 'v2-heads') + '<p class="v2-hint">' + e(P.あとで) + '</p>' }));
   }
 
   // ===================== S4 カセットの中のゲーム・モード（ラジオの札） =====================
@@ -350,5 +392,5 @@
         btns: [{ label: N.とじる確定, pri: true, act: 'next-close-ok' }, { label: N.やめる }] }) : '');
   }
 
-  return { join: join, joinCta: joinCta, room: room, roomTv: roomTv, pick: pick, cta: ctaHtml, opts: opts, ohead: ohead, optItems: optItems, decided: decided, next: next, meta: meta };
+  return { join: join, joinCta: joinCta, room: room, roomTv: roomTv, pick: pick, pickParts: pickParts, pickDet: detHtml, cta: ctaHtml, opts: opts, ohead: ohead, optItems: optItems, decided: decided, next: next, meta: meta };
 });

@@ -5,7 +5,9 @@
 // 見た目（大きさ・はみ出し）は tools/v2-shot.js が実ブラウザで測る。ここで見るのは、出るもの・押した時の動き・出てはいけないもの
 
 const H = require('./harness');
-const { launch, activeScreen, sleep, waitFor, waitScreen, click, createRunner, assert, assertEqual, assertNoErrors } = H;
+const { activeScreen, sleep, waitFor, waitScreen, click, createRunner, assert, assertEqual, assertNoErrors } = H;
+/** ここはスマホの形を見る（PC の形は tests/pc-screens.js・指示80 束5） */
+const launch = (o) => H.launch(Object.assign({ size: [390, 844] }, o || {}));
 const RT = require('../realtime.js');
 
 /** 本物の部屋の箱に n 人（と TV 1台）を入れた知らせ。m1 が進行役 */
@@ -177,13 +179,13 @@ const 一覧の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [dat
   });
 
   // ===================== ゲームをえらぶ =====================
-  await r.test('一覧：分類ごとに縦にならぶ（上のチップで飛ぶ）。どのゲームも1回だけ出る', async () => {
+  await r.test('一覧：分類ごとに縦にならぶ（上のチップでしぼる）。どのゲームも1回だけ出る', async () => {
     const t = await launch({ fakeSocket: true });
     t.win.shelfShowProbe.showAll(true);   // 指示68-1：一覧の動きを、下ろした物も並べた多い札で確かめる（本物の棚は3本・tests/shelf.js が見張る）
     assertEqual(activeScreen(t.doc), 'scr-v2-pick', '1台で遊ぶ一覧');
     const 分類 = Array.from(t.doc.querySelectorAll('#scr-v2-pick [data-home-g]')).map((g) => g.dataset.homeG);
     assertEqual(分類.join(','), 'brain,deal,hide,word,move', '分類の順（見本と同じ・指示68-4 でそろえて発射が「からだをうごかす」に入った）');
-    const チップ = Array.from(t.doc.querySelectorAll('#scr-v2-pick [data-home-chip]')).map((g) => g.dataset.homeChip);
+    const チップ = Array.from(t.doc.querySelectorAll('#scr-v2-pick [data-box-cat]')).map((g) => g.dataset.boxCat);
     assertEqual(チップ.join(','), 'all,brain,deal,hide,word,move', 'チップ');
     const ids = 一覧の札(t.doc).map((c) => c.dataset.homeId);
     assertEqual(new Set(ids).size, ids.length, '同じゲームは1回だけ');

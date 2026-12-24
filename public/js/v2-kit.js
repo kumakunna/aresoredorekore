@@ -206,8 +206,10 @@
     while ((n = w.nextNode())) if (n.nodeValue.length > 3 && /[\u3041-\u30fa\u4e00-\u9fa0]/.test(n.nodeValue)) list.push(n);   // かな・漢字のある字だけ（字の形で書くと、書体の束に足りない字と数えられる）
     list.forEach(function (t) {
       var p = t.parentElement, i, c; if (!p || !p.closest('.v2') || p.closest('textarea,option,script,style')) return;
+      var mark = (noMark || safari) && MARK.test(t.nodeValue);
+      if (!mark && !p.getClientRects().length) return;   // 見えていない字は、折れ方を測れない。見た目の計算（重い）の前にやめる
       c = getComputedStyle(p); if (c.wordBreak !== 'keep-all') return;
-      if ((noMark || safari) && MARK.test(t.nodeValue) && !/flex|grid/.test(c.display)) {
+      if (mark && !/flex|grid/.test(c.display)) {
         for (i = t.nodeValue.length - 1; i > 0; i--) if (canBreak(t.nodeValue[i - 1], t.nodeValue[i])) p.insertBefore(d.createElement('wbr'), t.splitText(i));
       }
       while (p.parentElement && getComputedStyle(p).display === 'inline') p = p.parentElement;   // その字の行を組む箱

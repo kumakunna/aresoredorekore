@@ -353,6 +353,8 @@ require('./tvs-routes').mountTvs(app, io, { db });
 require('./kamikiri-room').mountKamikiri(app, io);
 // カミキリの記録を預かる。ログインは要らない（端末の見分けは専用の cookie だけ）。あつまれの記録とは別（kamikiri-save.js）
 require('./kamikiri-save').mountKamikiriSave(app, { db });
+// 指示80 束2：箱に入れたゲーム（ガコン・ケタちがい…）の記録の控えを預かる（box-save.js）。ログインは要らない。人の名前は置かない
+require('./box-save').mountBoxSave(app, { db });
 // 指示80：くまくんだけの画面（/kanri）。登録を閉める・荒らした人を止める・パスワードを作り直す
 require('./kanri-routes').mountKanri(app, io, { accounts });
 

@@ -12,6 +12,7 @@ const AppVersion = require('../public/js/version.js');
 const { createFesStore } = require('../fes-store');
 const FesScenes = require('../tools/v2-lab/fes-scenes');
 const HomeScenes = require('../tools/v2-lab/home-scenes');
+const { quiet, boxIds } = require('../tools/deploy-quiet');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -95,6 +96,7 @@ const ROOT = path.join(__dirname, '..');
       前の版 = /VERSION = '([\d.]+)'/.exec(git(['show', 'origin/main:public/js/version.js']))[1];
     } catch (e) { console.log('  （git か origin/main が無いので見ない）'); return; }
     if (!差.length) return;   // origin と同じ：押すものが無い
+    if (quiet(差, boxIds())) return;   // 箱のゲームの中身や docs だけ：サーバーを止めない更新なので、版も上げない（tools/deploy-quiet.js・指示80 束2）
     assert(上(AppVersion.VERSION, 前の版), 'origin とちがう所がある（' + 差.slice(0, 3).join('・') + (差.length > 3 ? ' ほか' + (差.length - 3) + '件' : '') +
       '）のに、版が origin の v' + 前の版 + ' から上がっていない（いま v' + AppVersion.VERSION + '）。public/js/version.js を 0.01 上げる');
   });

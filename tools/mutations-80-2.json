@@ -1,0 +1,6 @@
+[
+ { "name": "80-2a サーバーで人の名前を外さない", "file": "box-save.js", "suite": "tests/box-save.js", "from": "g.drop.forEach((p) => drop(v, p.split('.')));", "to": "", "expect": "名前" },
+ { "name": "80-2b ほかの物がまざっていても止めない", "file": "tools/deploy-quiet.js", "suite": "tests/deploy-quiet.js", "from": "files.length > 0 && files.every(", "to": "files.length > 0 && files.some(", "expect": "1" },
+ { "name": "80-2c 変わった物が読めない時も止めない", "file": "tools/deploy-quiet.js", "suite": "tests/deploy-quiet.js", "from": "files.length > 0 && files.every(", "to": "files.every(", "expect": "1" },
+ { "name": "80-2d ひらがなとカタカナを同じに見ない", "file": "public/js/box-games.js", "suite": "tests/box-games.js", "only": "4 名前でさがす", "from": ".replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); })", "to": "", "expect": "名前でさがす" }
+]

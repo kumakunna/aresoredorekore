@@ -63,16 +63,17 @@ const 対象 = Array.from(new Set(MUT.map((m) => m.file)));
 function 戻す() {
   try { cp.execSync('git checkout -- ' + 対象.join(' '), { cwd: R, stdio: 'ignore' }); } catch (e) {}
 }
-process.on('exit', 戻す);
-process.on('SIGINT', () => { 戻す(); process.exit(1); });
-process.on('SIGTERM', () => { 戻す(); process.exit(1); });
-
 // **汚れた作業ツリーでは始めない。**戻す先が無い状態で汚すと、元に戻せない
 const 差分 = cp.execSync('git status --porcelain ' + 対象.join(' '), { cwd: R, encoding: 'utf8' }).trim();
 if (差分) {
   console.log('先にコミットしてください（git checkout で戻せないため）:' + LF + 差分);
   process.exit(1);
 }
+// **戻す仕掛けは、きれいだと確かめたあとに付ける**（指示79）。前は上の確かめより先に付けていたので、
+// 「先にコミットして」と断って終わる時にも git checkout が走り、守るはずの未コミットの変更を消していた
+process.on('exit', 戻す);
+process.on('SIGINT', () => { 戻す(); process.exit(1); });
+process.on('SIGTERM', () => { 戻す(); process.exit(1); });
 
 /** 1回回して、出力と「赤い検査の塊（❌ の行＋その下の → 行）」を返す */
 function 回す(m) {

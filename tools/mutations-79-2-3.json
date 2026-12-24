@@ -1,0 +1,92 @@
+[
+ {
+  "name": "79-2-9 🏁 をたずねずに終える",
+  "file": "public/index.html",
+  "suite": "tests/fixes79.js",
+  "only": "束2-9",
+  "from": "    if(!state.timerEnabled) return finishPlayRound();\n",
+  "to": "    return finishPlayRound();\n",
+  "expect": "束2-9"
+ },
+ {
+  "name": "79-2-7 同じ点でも順位を分ける",
+  "file": "public/index.html",
+  "suite": "tests/fixes79.js",
+  "only": "束2-7",
+  "from": "return q.score > p.score; }).length + 1, top",
+  "to": "return q.score > p.score; }).length + 1 + sorted.indexOf(p), top",
+  "expect": "束2-7"
+ },
+ {
+  "name": "79-2-19 一言を番ごとに出す",
+  "file": "public/index.html",
+  "suite": "tests/fixes79.js",
+  "only": "束2-19",
+  "from": "state.pairSeen !== 顔ぶれ;",
+  "to": "true;",
+  "expect": "束2-19"
+ },
+ {
+  "name": "79-2-13 言い落としをもどす",
+  "file": "public/index.html",
+  "suite": "tests/fixes79.js",
+  "only": "束2-4",
+  "from": ">だれが当てたかは記録しない</button>",
+  "to": ">誰か記録しない</button>",
+  "expect": "束2-4"
+ },
+ {
+  "name": "79-2-12 設定の横の巻きをもどす",
+  "file": "public/index.html",
+  "suite": "tests/fixes79.js",
+  "only": "束2-12",
+  "from": "flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;",
+  "to": "flex:1;overflow-y:auto;min-height:0;",
+  "expect": "束2-12"
+ },
+ {
+  "name": "79-3-1 ふだんの部屋の印を見ない（文化祭の締め切りの言い方が出る）",
+  "file": "public/js/v2-fes.js",
+  "suite": "tests/rt-screens.js",
+  "only": "37：ゲームが決まると、まだ読んでいない人にはルールが出る",
+  "from": "plain = !!f.plain, t = f.tally ||",
+  "to": "plain = false, t = f.tally ||",
+  "expect": "37：ゲームが決まると、まだ読んでいない人にはルールが出る"
+ },
+ {
+  "name": "79-3-2 TV に部屋のコードを出さない",
+  "file": "public/js/v2-fes.js",
+  "suite": "tests/rt-screens.js",
+  "only": "37：大画面にもルールと準備の数が出る",
+  "from": "].concat(f.plain ? [{ lab: UiText.HOME.TV.コード, val: view.code, valEn: true }] : [])",
+  "to": "].concat([])",
+  "expect": "37：大画面にもルールと準備の数が出る"
+ },
+ {
+  "name": "79-3-3 ふだんの結果を、文化祭の結果のまま出す",
+  "file": "public/js/v2-fes.js",
+  "suite": "tests/rt-screens.js",
+  "only": "クイズ解除：決着したら結果と、次に進むボタンが出る",
+  "from": "    if (f.plain) return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +",
+  "to": "    if (false) return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +",
+  "expect": "クイズ解除：決着したら結果と、次に進むボタンが出る"
+ },
+ {
+  "name": "79-3-4 2試合目の決着で演出が出ない",
+  "file": "public/index.html",
+  "suite": "tests/rt-screens.js",
+  "only": "68-2 第5節",
+  "from": "if(f.plain) rtOnce('fes:bomb:end:' + f.round + ':' + cur, false);",
+  "to": "",
+  "expect": "68-2 第5節"
+ },
+ {
+  "name": "79-3-5 途中で入った人が、結果でも待つ画面のまま",
+  "file": "public/js/v2-fes.js",
+  "suite": "tests/rt-screens.js",
+  "only": "途中で入って選手の名簿に載っていない人",
+  "from": "f.plain ? (f.phase === 'play' && you.bench)",
+  "to": "f.plain ? you.bench !== 'x' && (view.data.players || []).every(function (p) { return p.id !== view.meId; })",
+  "expect": "途中で入って選手の名簿に載っていない人"
+ }
+]

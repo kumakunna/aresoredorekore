@@ -1440,6 +1440,74 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     win.close();
   });
 
+  await r.test('クイズ解除：答え合わせを開いたまま次のゲームへ移っても、上に残らない。同じ成績が2回つづいても、結果で赤い縁が残らない（指示79 束3）', async () => {
+    const { win, doc, errors } = await launch(LAUNCH);
+    const fake = await toRoom(win, doc, { join: true, memberId: 'm2' });
+    const 結果 = { mode: 'coop', success: false, cause: 'lives', solved: 1, total: 4, lives: 0, livesMax: 3, misses: 3, elapsedSec: 90,
+      codes: [{ tier: 'easy', name: '傘', solved: true }] };
+    const 終わり = () => { push(fake, bombRoom({ state: { phase: 'ended', game: 'bomb', data: bombView({ phase: 'ended', result: 結果 }) } }));
+      pushYou(fake, bombYou({ phase: 'ended', lives: 0, misses: 3, failed: true, result: 結果 })); };
+    for (let i = 0; i < 2; i++) {
+      push(fake, bombRoom()); pushYou(fake, bombYou());
+      await waitScreen(win, doc, 'scr-v2-fes-lobby', 4000);
+      el(doc, 'app').classList.add('bomb-danger');   // のこりライフ1の縁
+      終わり();
+      await sleep(win, 80);
+      assert(!el(doc, 'app').classList.contains('bomb-danger'), (i + 1) + '回目の結果で、赤い縁が外れる');
+    }
+    doc.querySelector('#scr-v2-fes-lobby [data-fes-act="review"]').click();
+    await waitFor(win, () => doc.querySelector('.bv-list'), 2000, '答え合わせが開く');
+    push(fake, roomWithReady(['m1'], { state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } } }));
+    await waitScreen(win, doc, 'scr-rt-rules', 4000);
+    await waitFor(win, () => !doc.querySelector('.bv-list'), 2000, '前の試合の答え合わせが閉じる');
+    assertNoErrors(errors);
+    win.close();
+  });
+
+  await r.test('37：「くわしく見る」を読んでいる位置は、だれかが準備OK を押しても動かない。開いたまま画面が移ったら閉じておく（指示79 束3）', async () => {
+    const { win, doc, errors } = await launch(LAUNCH);
+    const fake = await toRoom(win, doc, { join: true, memberId: 'm2' });
+    const 決まった = (ok) => push(fake, roomWithReady(ok, { state: { phase: 'lobby', game: 'wolfrole', data: { modeId: 'wolf-normal' } } }));
+    const 本文 = () => doc.querySelector('#scr-rt-rules .v2-rsheet.is-open .v2-sbody');
+    決まった([]);
+    await waitScreen(win, doc, 'scr-rt-rules', 4000);
+    doc.querySelector('#scr-rt-rules .v2-rmore').click();
+    assert(本文(), 'シートが開く');
+    本文().scrollTop = 123;
+    決まった(['m3']);
+    await sleep(win, 60);
+    assert(本文(), '開いたまま');
+    assertEqual(本文().scrollTop, 123, '読んでいた位置のまま');
+    push(fake, roomWithReady([], { state: { phase: 'lobby', game: null, data: {} } }));   // 進行役が、えらび直した
+    await waitFor(win, () => activeScreen(doc) !== 'scr-rt-rules', 4000, '待合へ');
+    決まった([]);
+    await waitScreen(win, doc, 'scr-rt-rules', 4000);
+    assert(!本文(), '押していないのに、開いた形で出ない');
+    assertNoErrors(errors);
+    win.close();
+  });
+
+  // 変異 79-3-5 が素通りして見つけた穴：上の③は、入ってきた人が選手の名簿に載っている形だけを見ていた
+  await r.test('クイズ解除：途中で入って選手の名簿に載っていない人は、解除中は待つ画面、決着したらみんなの結果（指示79 束3）', async () => {
+    const { win, doc, errors } = await launch(LAUNCH);
+    const fake = await toRoom(win, doc, { join: true, memberId: 'm9' });
+    const 人 = bombRoom().members.concat([{ id: 'm9', name: 'しん', role: 'player', connected: true, isHost: false }]);
+    const 画面 = () => el(doc, 'scr-v2-fes-lobby').textContent;
+    push(fake, bombRoom({ playerCount: 3, memberCount: 3, members: 人 }));
+    await waitScreen(win, doc, 'scr-v2-fes-lobby', 4000);
+    assert(/つぎから入れます/.test(画面()), '解除中：いつ入れるかが出る（' + 画面().slice(0, 80) + '）');
+    assertEqual(doc.querySelectorAll('#scr-v2-fes-lobby [data-fes-cell]').length, 0, '解除中：押せる盤は出ない');
+    push(fake, bombRoom({ playerCount: 3, memberCount: 3, members: 人, state: { phase: 'ended', game: 'bomb', data: bombView({ phase: 'ended',
+      result: { mode: 'coop', success: false, cause: 'lives', solved: 2, total: 4, lives: 0, livesMax: 3, misses: 3, elapsedSec: 120, codes: [] } }) } }));
+    await waitFor(win, () => /爆発/.test(画面()), 4000, '決着：みんなの結果が出る');
+    assert(!/つぎから入れます/.test(画面()), '決着：待つ画面のままにしない');
+    assert(!/が切った/.test(画面()), '遊んでいない人に「自分が切った本数」は出さない');
+    assertEqual(doc.querySelectorAll('.fx-finale').length, 0, '遊んでいない人に、いきなり爆発を見せない');
+    assert(doc.querySelector('#scr-v2-fes-lobby [data-v2game-act="leave"]'), '部屋から出られる');
+    assertNoErrors(errors);
+    win.close();
+  });
+
   await r.test('クイズ解除：決着の演出は「遷移」ではなく「事実」で出る（第47弾 47-1）', async () => {
     // **この3つは、第47弾まで全部おかしかった**（tools/fx-probe.js で再現できる）。
     // どれも「前と比べて変わったら出す」と書いていたことが原因で、

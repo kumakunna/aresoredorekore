@@ -297,6 +297,25 @@ const 出ているボタン = (t) => ['modeNextBtn', 'modeAutoBtn'].map((id) => 
     t.win.close();
   });
 
+  await r.test('束2-5・9：説明する人がいない遊び方（AI）は「全員が1回ずつ説明して」と書かない。AI を待っている間に 🏁 を押しても、裏で時計が動き出さない', async () => {
+    for (const [mode, 分] of [['oneword', '⏳ 1回 だいたい 3分'], ['ai', '⏳ 1回 だいたい 3分']]) {
+      const t = await launch();
+      await H.openCassette(t.win, t.doc, 'aresoredorekore');
+      await waitScreen(t.win, t.doc, 'scr-setup', 4000);
+      await H.fillPlayerForm(t.win, t.doc, ['あき', 'びび', 'ちか', 'でん']);
+      click(t.doc, t.doc.querySelector('#modeCards [data-id="' + mode + '"]'));
+      const 押す = t.doc.getElementById('holdBtn').dispatchEvent; t.doc.getElementById('holdBtn').dispatchEvent = () => true;
+      await H.runWizardToPlay(t.win, t.doc);
+      t.doc.getElementById('holdBtn').dispatchEvent = 押す;
+      assertEqual(t.doc.getElementById('readyEst').textContent.replace(/\s+/g, ' ').trim(), 分, mode);
+      t.win.close();
+    }
+    // AI 待ちで止まっている時計（aiPausedPlayTimer）も預かり、返事が先に来ても動かさない
+    const 処理 = HTML.slice(HTML.indexOf("el('endRoundBtn').addEventListener('click'"), HTML.indexOf('function getStat(name)'));
+    assert(/ran = play\.running \|\| !!play\.aiPausedPlayTimer/.test(処理) && /play\.aiPausedPlayTimer = false; \}/.test(処理), 'AI 待ちの時計を預かる');
+    assert(/if\(play\.aiLoading\) play\.aiPausedPlayTimer = true; else startPlayTimer\(\)/.test(処理), '続ける時は、AI 待ちなら待ちの形にもどす');
+  });
+
   await r.test('束2-12・15：並んだ名前は「・」のあとだけで折る。設定の本文は横に巻かない', async () => {
     const t = await launch();
     t.win.FxKit.celebrate({ text: 'くま・ゆい・そうた', sub: 'x', ms: 200 });

@@ -26,27 +26,35 @@ $('#setList').addEventListener('click',e=>{const b=e.target.closest('button');if
 const closeSet=()=>{if(setFrom){show(setFrom);setFrom=''}else toTitle()};
 /* 外から来た記録(引っこしコード・預けた記録)は、決まった項目だけを、決まった形に直してから使う */
 const num=(v,hi=1e12)=>clamp(+v||0,0,hi), nums=(o,ok,hi)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>ok(k)&&+v>0).map(([k,v])=>[k,num(v,hi)]));
+/* 「ふつう」の記録が無い、ずっと前の版の記録 */
+const oldRec=m=>{if(!m.rec.normal&&m.best)m.rec.normal={s:m.best,w:m.wave,win:m.wins};return m};
 function cleanMeta(o){
   const m=JSON.parse(JSON.stringify(META0));if(!o||typeof o!=='object')return m;
-  for(const k of['best','total','maxN','wave','wins','kusu','plays'])m[k]=floor(num(o[k]));
+  for(const k of['best','total','maxN','wave','wins','kusu','plays','vw'])m[k]=floor(num(o[k]));
+  m.tr=nums(o.tr,k=>TR.some(t=>t.id===k),99999999);m.ct=nums(o.ct,k=>/^[a-z][a-z0-9]{0,3}$/.test(k));m.ws=nums(o.ws,k=>/^[hmf]\d{1,2}$/.test(k),1);m.wear={};for(const[k,,l]of WKIND)m.wear[k]=l[floor(num(o.wear?.[k],99))]?floor(num(o.wear[k],99)):0;if(Array.isArray(o.nb))m.nb=o.nb.filter(id=>BUGS.some(b=>b.id===id));
   m.seen=nums(o.seen,k=>k in KIND);m.tl=nums(o.tl,k=>k in TOOLS);for(const k in MODES)if(o.rec?.[k])m.rec[k]={s:0,w:0,...nums(o.rec[k],q=>/^[a-z0-9]{1,8}$/.test(q))};
+  if(!weekOk(m.rec.week?.wk))delete m.rec.week;m.bs=nums(o.bs,k=>k in BOSS,1);
   if(num(o.rd?.k)>20200101&&num(o.rd.t)>1)m.rd={k:floor(num(o.rd.k)),t:num(o.rd.t)};if(num(o.day?.k)>20200101)m.day={k:floor(num(o.day.k)),s:num(o.day.s)};for(const k of Object.keys(o.tips||{}))if(/^[a-z]{1,14}$/i.test(k)&&o.tips[k])m.tips[k]=1;
   if(BUGS.some(b=>b.id===o.bug))m.bug=o.bug;if(MODES[o.mode]&&!MODES[o.mode].hide&&!MODES[o.mode].ura)m.mode=o.mode;if(+o.ura)m.ura=1;if(+o.clean)m.clean=1;if(/^[0-9a-f]{32}$/.test(o.rk))m.rk=o.rk;
   const S=o.sta;if(S&&typeof S==='object'){for(const k of[...STK,'r','c'])if(num(S[k]))m.sta[k]=floor(num(S[k]));if(num(S.k)>20200101)m.sta.k=floor(num(S.k,99999999));m.sta.hr=nums(S.hr,k=>/^\d{1,2}$/.test(k)&&+k<24);m.sta.day=nums(Object.fromEntries(Object.entries(S.day||{}).slice(-31)),k=>/^20\d{6}$/.test(k));m.sta.die=nums(S.die,k=>k in KIND||k in FOE)}if(o.ctl==='rel')m.ctl='rel';
   for(const b of BUGS){const r=o.bugs?.[b.id];if(r&&typeof r==='object'){m.bugs[b.id]={d:floor(num(r.d,99999999)),n:floor(num(r.n)),k:floor(num(r.k))};if(WAZA[r.w])m.bugs[b.id].w=r.w;if(num(r.c)&&SKINS[r.c|0])m.bugs[b.id].c=r.c|0}}
-  m.set={};const top=k=>(SETS.flatMap(s=>s[1]).find(s=>s[0]===k)?.[2]?.length||101)-1;for(const k in SET0)if(o.set&&k in o.set)m.set[k]=floor(num(o.set[k],top(k)));if(o.music===false&&!('mus'in m.set))m.set.mus=0;if(o.se===false&&!('se'in m.set))m.set.se=0;return m;
+  m.set={};const top=k=>(SETS.flatMap(s=>s[1]).find(s=>s[0]===k)?.[2]?.length||101)-1;for(const k in SET0)if(o.set&&k in o.set)m.set[k]=floor(num(o.set[k],top(k)));if(o.music===false&&!('mus'in m.set))m.set.mus=0;if(o.se===false&&!('se'in m.set))m.set.se=0;return oldRec(m);
 }
 function cleanSave(o){
   if(!o||o.v!==1||!MODES[o.mode||'normal']||MODES[o.mode||'normal'].hide||!BUGS.some(b=>b.id===o.bug)||!(num(o.wave)>1))return null;
   const st=freshStat();for(const k in st)if(k!=='by')st[k]=num(o.st?.[k]);st.by=nums(o.st?.by,k=>k in KIND);
-  return{v:1,mode:o.mode||'normal',seed:floor(num(o.seed)),daily:floor(num(o.daily)),bug:o.bug,wave:floor(num(o.wave,9999)),score:num(o.score),tools:nums(o.tools,k=>k in TOOLS,99),hp:max(1,floor(num(o.hp,20))),hpMax:max(1,floor(num(o.hpMax,20))),sh:floor(num(o.sh,9)),re:floor(num(o.re,9)),endless:!!o.endless,cont:floor(num(o.cont,99)),ura:!!o.ura,wz:num(o.wz,1),top:o.top?{time:num(o.top.time),old:num(o.top.old)}:null,counted:num(o.counted),shc:num(o.shc),cby:nums(o.cby,k=>k in KIND),stc:o.stc?nums(o.stc,k=>STK.includes(k)):null,rk:/^[0-9a-f]{32}$/.test(o.rk)?o.rk:'',st};
+  return{v:1,mode:o.mode||'normal',seed:floor(num(o.seed)),daily:floor(num(o.daily)),bug:o.bug,wave:floor(num(o.wave,9999)),score:num(o.score),tools:nums(o.tools,k=>k in TOOLS,99),hp:max(1,floor(num(o.hp,20))),hpMax:max(1,floor(num(o.hpMax,20))),sh:floor(num(o.sh,9)),re:floor(num(o.re,9)),endless:!!o.endless,cont:floor(num(o.cont,99)),ura:!!o.ura,wz:num(o.wz,1),top:o.top?{time:num(o.top.time),old:num(o.top.old)}:null,counted:num(o.counted),shc:num(o.shc),cby:nums(o.cby,k=>k in KIND),stc:o.stc?nums(o.stc,k=>STK.includes(k)):null,wk:weekOk(o.wk)?+o.wk:0,rk:/^[0-9a-f]{32}$/.test(o.rk)?o.rk:'',st};
 }
 function mergeMeta(b,fresh){                                // 記録は、よい方を残す。回数も多い方
   const hi=(a,b,rec)=>{for(const[k,v]of Object.entries(b))a[k]=rec&&/^t\d*$/.test(k)&&a[k]?min(a[k],v):max(a[k]||0,v)};      // 記録の t は時間なので、短い方
-  for(const k of['best','total','maxN','wave','wins','kusu','plays','ura','clean'])META[k]=max(META[k]||0,b[k]||0);
+  for(const k of['best','total','maxN','wave','wins','kusu','plays','ura','clean','vw'])META[k]=max(META[k]||0,b[k]||0);
+  {const T=META.tr=META.tr||{};for(const[k,d]of Object.entries(b.tr||{}))T[k]=T[k]?min(T[k],d):d;GOT.l=GOT.l.filter(q=>q.k!=='tr'||!b.tr?.[q.id]);      // 前の端末で、もう見た知らせは出さない
+  const C=META.ct=META.ct||{};for(const[k,v]of Object.entries(b.ct||{}))C[k]=k==='rk'&&C[k]?min(C[k],v):max(C[k]||0,v);META.ws={...b.ws,...META.ws};if(b.nb)META.nb=[...new Set([...(META.nb||[]),...b.nb])];if(fresh||!META.wear)META.wear=b.wear}
   for(const[id,r]of Object.entries(b.bugs||{})){const o=bugRec(id);if(r.d&&(!o.d||r.d<o.d))o.d=r.d;o.n=max(o.n,r.n);o.k=max(o.k,r.k);for(const q of['w','c'])if(r[q]&&(fresh||o[q]===undefined))o[q]=r[q]}
   {const S=META.sta=META.sta||{},q=b.sta||{};for(const k of[...STK,'r','c'])if(q[k])S[k]=max(S[k]||0,q[k]);if(q.k)S.k=min(S.k||q.k,q.k);for(const k of['hr','day','die'])if(q[k]){S[k]=S[k]||{};hi(S[k],q[k])}}
-  hi(META.seen,b.seen);hi(META.tl,b.tl);for(const k in b.rec){META.rec[k]=META.rec[k]||{s:0,w:0};hi(META.rec[k],b.rec[k],true)}Object.assign(META.tips,b.tips);
+  hi(META.seen,b.seen);hi(META.tl,b.tl);for(const k in b.rec){if(k==='week'){const a=META.rec.week;if(!a||b.rec.week.wk>a.wk)META.rec.week={...b.rec.week,wp:max(a?.wp||0,b.rec.week.wp||0),wc:max(a?.wc||0,b.rec.week.wc||0)};else if(a.wk===b.rec.week.wk)hi(a,b.rec.week);continue}
+    if(k==='pb'){const a=META.rec.pb=META.rec.pb||{};for(const[i,t]of Object.entries(b.rec.pb))if(i in BOSS&&t>0)a[i]=a[i]?min(a[i],t):t;continue}
+    META.rec[k]=META.rec[k]||{s:0,w:0};hi(META.rec[k],b.rec[k],true)}META.bs={...b.bs,...META.bs};Object.assign(META.tips,b.tips);
   if(b.rd&&(b.rd.k>(META.rd?.k||0)||b.rd.k===META.rd?.k&&b.rd.t<META.rd.t))META.rd=b.rd;
   if(b.day.k&&(b.day.k>(META.day.k||0)||b.day.k===META.day.k&&b.day.s>META.day.s))META.day=b.day;
   if(b.rk&&(fresh||!META.rk)&&b.rk!==META.rk){META.rk=b.rk;delete META.rn}

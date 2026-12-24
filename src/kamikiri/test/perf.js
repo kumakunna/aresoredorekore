@@ -1,0 +1,5 @@
+const {open}=require('./lib.js');const fs=require('fs');
+(async()=>{for(const [w,h,d] of [[1280,720,1],[390,780,2]]){
+  const {b,p,errs}=await open({viewport:{width:w,height:h},deviceScaleFactor:d});await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});
+  console.log(w,h,await p.evaluate(()=>{const K=__kami,{G,P}=K;K.manual=true;K.META.tips=new Proxy({},{get:()=>1});K.newRun({});Object.assign(G.tools,{carbon:3,compass:3,shitajiki:3,nori:3,punch:2,hasami:2,megane:2});K.startWave(11);const bt=makeBot(BOTS.average);let tk=0,rd=0,n=0,mx=0,mp=0,me=0;for(let i=0;i<60*40&&G.phase==='play';i++){bt(1/60);const a=performance.now();K.tick(1/60);const q=performance.now();if(i%4===0){K.render();const z=performance.now();rd+=z-q;n++;mx=Math.max(mx,z-q)}tk+=q-a;P.hp=5;mp=Math.max(mp,K.PC.length);me=Math.max(me,K.E.length)}return{tick:+(tk/(n*4)).toFixed(2),render:+(rd/n).toFixed(2),maxRender:+mx.toFixed(1),frames:n,maxPieces:mp,maxEnemies:me}}));
+  console.log('ERR',errs.filter(x=>typeof x==='string'));await b.close();}})();

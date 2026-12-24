@@ -32,6 +32,7 @@ const LIMITS = {
   runs: 200000,                        // 整理券の数
   runMs: 14 * DAY,                     // 整理券が使える長さ（「つづきから」で、日をまたいで遊べるように）
   dayMs: 60 * DAY,                     // 日替わりの台を残す長さ
+  weekMs: 400 * DAY,                   // 今週のお題の台を残す長さ
   slackMs: 20000,                      // 整理券が遅れて届いた時の、時間のゆるみ
   ghost: 24000,                        // 分身1つの大きさ（字数）
   ids: 24,                             // 名前を付けた時に、いっしょにのせられる結果の数
@@ -44,14 +45,14 @@ const SPEED = 2900;                    // ひと切りの速さ（ゲームの C
  * 台の決まり。v が大きい順・同じなら t（ミリ秒）が短い順。
  *   rate … 1秒あたりに取れる点の上限（自動で遊ばせた時の、いちばん多い所の10倍より上）
  *   full … v の上限。minMs … full に届くのに、少なくともかかる時間
- *   len  … レース（v は 0 のまま、t だけで決まる）。コースの長さ
- *   day  … 日ごとに分かれる台。team … 部屋が結果を決める台
+ *   len  … レース（v は 0 のまま、t だけで決まる）。コースの長さ。belt … 止まっている間に運ばれる速さ（製紙工場）
+ *   day  … 日ごとに分かれる台。week … 週ごと（月曜日の日付で呼ぶ）。team … 部屋が結果を決める台
  */
 const BOARDS = {
   easy: { rate: 10000 }, normal: { rate: 10000 }, hard: { rate: 20000 }, endless: { rate: 200000 },
-  daily: { rate: 20000, day: true },
+  daily: { rate: 20000, day: true }, week: { rate: 100000, week: true },
   rush: { full: 9, minMs: 45000 },
-  race1: { len: 14000 }, race2: { len: 18000 }, race3: { len: 22000 }, race0: { len: 16000, day: true },
+  race1: { len: 14000 }, race2: { len: 18000 }, race3: { len: 22000 }, race4: { len: 20000, belt: 340 }, race5: { len: 32000 }, race0: { len: 16000, day: true },
   ultra: { rate: 120000 }, hless: { rate: 1000000 },
   storm: { full: 1000, minMs: 12000 }, kami: { full: 1000, minMs: 30000 },
   coop: { team: true }, cobo: { team: true }
@@ -60,25 +61,27 @@ const BOARDS = {
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const int = (v, lo, hi) => { const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Math.round(Number(v)) : NaN; return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 const jst = (ms) => { const d = new Date(ms + 9 * 3600 * 1000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const WEEK1 = 20261221;                // 今週のお題の、いちばんはじめの週
 const dayMs = (k) => Date.UTC(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100) - 9 * 3600 * 1000;
 
 /** 台の名前を読む。知らない台・ありえない日は null */
 function board(b) {
-  const m = /^([a-z]{2,8}[0-3]?)(?::(\d{8}))?$/.exec(String(b || ''));
+  const m = /^([a-z]{2,8}[0-5]?)(?::(\d{8}))?$/.exec(String(b || ''));
   const def = m && Object.prototype.hasOwnProperty.call(BOARDS, m[1]) ? BOARDS[m[1]] : null;
-  if (!def || !!def.day !== !!m[2]) return null;
+  if (!def || !!(def.day || def.week) !== !!m[2]) return null;
   if (m[2] && jst(dayMs(+m[2])) !== +m[2]) return null;     // 2月31日など
+  if (def.week && (+m[2] < WEEK1 || (dayMs(+m[2]) - dayMs(WEEK1)) % (7 * DAY))) return null;      // 月曜日でない日
   return { id: m[0], def, day: m[2] ? +m[2] : 0 };
 }
 
 /** 分身：[飛んだ時刻, 着いた時刻, 着いた所, 横の位置] の列。進んだ長さと時間が合っていて、ゴールまで届いているか */
-function ghost(r, t, len) {
+function ghost(r, t, len, belt = 0) {
   if (!Array.isArray(r) || r.length < 6 || r.length > 900) return null;
   let at = -0.05, d = 0;
   for (const q of r) {
     if (!Array.isArray(q) || q.length !== 4 || !q.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
     if (q[0] < at || q[1] < q[0] || q[1] - q[0] > 2 || q[3] < -0.5 || q[3] > 1.5) return null;
-    if (Math.abs(q[2] - d) > (q[1] - q[0]) * SPEED + 140 && q[2] > d) return null;       // 押されて少しずれる分だけ、ゆるめる
+    if (Math.abs(q[2] - d) > (q[1] - q[0]) * SPEED + 140 + Math.max(0, q[0] - at) * belt && q[2] > d) return null;       // 押されて少しずれる分だけ、ゆるめる
     at = q[1] - 0.05; d = q[2];
   }
   const z = r[r.length - 1], s = t / 1000;
@@ -158,7 +161,7 @@ function createKamikiriRank(db, opts) {
     const out = { v: 0, t, w: int(d.w, 0, 9999) || 0, n: 1, gh: null };
     if (D.len) {
       if (t < D.len / 1.6) return null;                                                   // 休まず飛び続けても出せない速さ
-      out.gh = ghost(d.gh, t, D.len);
+      out.gh = ghost(d.gh, t, D.len, D.belt);
       return out.gh ? out : null;
     }
     out.v = int(d.v, 0, D.full || 1e13);
@@ -167,7 +170,7 @@ function createKamikiriRank(db, opts) {
     if (D.full && out.v === D.full && t < D.minMs) return null;
     return out;
   }
-  const look = (d) => ({ bug: /^[a-z]{1,12}$/.test(String(d.bug || '')) ? String(d.bug) : 'goma', col: int(d.c, 0, 9) || 0 });
+  const look = (d) => ({ bug: /^[a-z]{1,12}$/.test(String(d.bug || '')) ? String(d.bug) : 'goma', col: int(d.c, 0, 9999999) || 0 });      // c は見た目の数（色 + 帽子×10 + マント×1000 + めがね×100000）
   const place = (b, r) => q.over.get({ board: b, v: r.v, t: r.t }).n + 1;
 
   /** よくなった時だけ、置きかえる */
@@ -183,7 +186,7 @@ function createKamikiriRank(db, opts) {
     run(b) {
       const x = board(b);
       if (!x || x.def.team) return { ok: false, why: 'shape' };
-      if (x.day) { const k = jst(now()); if (Math.abs(dayMs(x.day) - dayMs(k)) > DAY) return { ok: false, why: 'day' }; }   // 時差の分だけ、となりの日も通す
+      if (x.day) { const d = Math.round((dayMs(jst(now())) - dayMs(x.day)) / DAY), last = x.def.week ? 7 : 1; if (d < -1 || d > last) return { ok: false, why: 'day' }; }   // 時差の分だけ、となりの日も通す
       const more = q.runCount.get().n + 1 - L.runs;
       if (more > 0) q.runTrim.run(more);
       const id = crypto.randomBytes(16).toString('hex');
@@ -268,7 +271,7 @@ function createKamikiriRank(db, opts) {
     purge() {
       const t = now();
       q.runOld.run(t - L.runMs);
-      q.days.all().forEach((r) => { const x = board(r.board); if (!x || t - dayMs(x.day) > L.dayMs) q.dropBoard.run(r.board); });
+      q.days.all().forEach((r) => { const x = board(r.board); if (!x || t - dayMs(x.day) > (x.def.week ? L.weekMs : L.dayMs)) q.dropBoard.run(r.board); });
     }
   };
   return S;

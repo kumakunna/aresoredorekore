@@ -7030,6 +7030,7 @@
   .v2.v2-setov .set-row.danger{border-color:#C42B22;color:#9E1F18;}
   .v2.v2-setov .set-row.danger .sr-sub{color:#9E1F18;opacity:1;}
   .v2.v2-setov .card{background:var(--wc2);border:3px solid var(--wl);border-radius:18px;padding:16px;margin:0 0 12px;box-shadow:none;color:var(--wi);}
+  .v2.v2-setov .card{text-box:normal;}   /* 12/25：札には、字の箱を詰める決まり（.v2 * の text-box）を当てない。Safari は、つまみ（音量・明るさ）の行ごと上へずらし、見出しに重なった。中の字の箱は、それぞれ詰めてある */
   .v2.v2-setov .sec-title{font-family:var(--v2-jp);font-weight:900;font-size:17px;margin-bottom:10px;}
   .v2.v2-setov .tp-label{display:block;font-weight:900;font-size:17px;line-height:1.3;margin-bottom:12px;}
   .v2.v2-setov .tp-label span{font-family:var(--v2-en);font-weight:800;font-size:20px;color:var(--wi);margin-left:4px;}
@@ -13337,7 +13338,7 @@
       : '';
     el('profOwned').style.display = もっている.length ? '' : 'none';
     // 1〜2字だけの行を直す（新しい見た目の部品・画面が見えてから測る）
-    if(typeof V2 !== 'undefined' && V2.fixWraps) setTimeout(function(){ requestAnimationFrame(function(){ V2.fixWraps(el('profOwned')); }); }, 0);
+    if(typeof V2 !== 'undefined' && V2.fixWraps) setTimeout(function(){ requestAnimationFrame(function(){ V2.breaks(el('scr-titles')); V2.fixWraps(el('profOwned')); }); }, 0);
 
     // 2-4：カセットごとの1行。**残りの数だけを出す**（何が足りないかはシートで）
     el('profCassettes').innerHTML = titleCassettes().map(function(cas){
@@ -16258,6 +16259,7 @@
     });
     var next = el(id);
     next.classList.add('active', back ? 'scr-in-back' : 'scr-in-fwd');
+    if(next.classList.contains('v2')) V2.breaks(next);   // iPhone の改行（v2-kit.js）。描くたびに V2.mount が呼ばれる画面のほかに、ログインなどの古い組み立ての画面があるため
     applyGameTheme(id); // 第18弾-5：人狼カセットの遊んでいる画面だけ夜の配色にする
     vpAfterScreen();    // 指示75 1-1：v2 の画面ならページの位置を 0 に・高さの記録（この端末だけ）
     if(rt && rt.isStale && rt.isStale()) rtStaleSync();   // 指示75 1-2：古いかもしれない間に画面が変わった（部屋の画面か、を見直す）
@@ -16482,6 +16484,7 @@
     el('loginSubmitBtn').textContent = authMode === 'login' ? 'ログイン' : '登録する';
     el('loginToggleBtn').textContent = authMode === 'login' ? 'はじめての人は、アカウントを作る' : 'ログインにもどる';
     el('loginError').textContent = '';
+    V2.breaks(el('scr-login'));   // iPhone の改行
   });
   async function submitAuth(){
     el('loginError').textContent = '';
@@ -31972,6 +31975,7 @@
     el('settingsOverlay').classList.toggle('is-fes', setContext() === 'fes');
     el('setBackBtn').style.display = (setStack.length > 1) ? 'block' : 'none';
     renderSetPage(page);
+    V2.breaks(el('settingsOverlay'));   // iPhone の改行（開く時は、見えてから測りたいので、openSettings でもう1回）
   }
   el('setBackBtn').addEventListener('click', function(){
     setStack.pop();
@@ -32796,6 +32800,7 @@
     setStack = [先];
     goSetPage(先, false);
     el('settingsOverlay').classList.add('show');
+    V2.breaks(el('settingsOverlay'));
   }
 
   // ===================== 指示59：難易度の画面から、むり・なにそれの入口へ =====================
@@ -32831,6 +32836,7 @@
     setStack = [先, 'tiers'];
     goSetPage('tiers', false);
     el('settingsOverlay').classList.add('show');
+    V2.breaks(el('settingsOverlay'));
   }
   ['bombTierEntryBtn', 'qkTierEntryBtn', 'diffTierEntryBtn'].forEach(function(id){
     var b = el(id);
@@ -36089,6 +36095,7 @@
     });
     syncGate();
     gate.style.display = 'flex';
+    if(typeof V2 !== 'undefined') V2.breaks(gate);   // iPhone の改行
     return true;
   }
 

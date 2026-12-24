@@ -83,7 +83,8 @@ background:radial-gradient(circle at 0 0,var(--g)) 0 0/51% 51% no-repeat,radial-
 .tk:hover,.tk:focus-visible{transform:translateY(-4px)}
 .tk.cut{transform:translateY(-18px) rotate(-7deg);transition:transform .13s cubic-bezier(.2,.9,.3,1.3)}
 .tk em{position:absolute;right:calc(50% - 27px);top:3px;min-width:20px;height:20px;padding:0 5px;background:var(--red);color:#fff;font:900 12px/20px var(--body);text-align:center;transform:rotate(6deg)}
-@media (max-height:460px){#menu{padding-bottom:8px}.tk{min-height:44px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px;font-size:13px}.tk svg{width:25px;height:25px}.tk em{right:4px;top:-7px}}
+@media (max-width:430px){.tk{font-size:11px;letter-spacing:-.03em}.tk svg{width:28px;height:28px}}
+@media (max-height:460px){#menu{padding-bottom:8px}#tix{width:min(100%,680px)}.tk{min-height:44px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px;font-size:13px}.tk svg{width:25px;height:25px}.tk em{right:4px;top:-7px}}
 /* 「あつまれ」から来た人だけに出す、帰りの札 */
 #bHome,#bShare{position:fixed;top:max(7px,env(safe-area-inset-top));pointer-events:auto;min-height:40px;padding:0 14px 0 11px;font-size:13.5px}
 #bHome{left:max(10px,env(safe-area-inset-left));transform:rotate(-1.2deg)}
@@ -109,7 +110,8 @@ claude-share:not(:defined){display:none}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 
 /* 文房具えらび */
-#pick{align-content:center;gap:16px}
+/* まん中に置く。中身が画面より長い時は、上から順に見える(align-content:center だと、上が切れて、もどれない) */
+#pick{display:flex;flex-direction:column;align-items:center;gap:16px}#pick>*{flex:none}#pick h2{margin-top:auto}#pick::after{content:"";margin-bottom:auto}
 #pick>p{font-weight:700;margin-top:-10px;text-align:center}
 #pickSub b{color:#ffd23c}
 #cards{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));width:min(860px,100%)}
@@ -177,7 +179,7 @@ claude-share:not(:defined){display:none}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 .seg button{min-height:40px;padding:0 13px;background:var(--paper2);font-weight:700;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.rng{display:flex;align-items:center;gap:10px;flex:1 1 190px;max-width:300px}
+.rng{display:flex;align-items:center;gap:10px;flex:1 1 190px;max-width:300px}.opt>span:first-child:has(+.rng){min-width:3.2em}
 .rng input{flex:1;height:40px;accent-color:var(--red);cursor:pointer}
 .rng b{width:2.4em;text-align:right;font-variant-numeric:tabular-nums}
 #setCode{width:100%;margin-top:10px;font:500 13px/1.4 monospace;padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
@@ -188,6 +190,7 @@ claude-share:not(:defined){display:none}
 
 /* 対戦 */
 .vsS{width:min(560px,100%);display:grid;gap:14px}
+#vsRoom .vsS{display:flex;flex-direction:column}#vsRoom .rNext{display:grid;gap:8px}#vsRoom .rNext .main{flex:1 1 auto}
 .vsLead{font-size:15px;line-height:1.6}
 .sheet .mv{margin:0;gap:6px}
 .sheet .mv li{display:block;font-weight:700;padding-left:14px;border-left:5px solid var(--red)}
@@ -248,9 +251,14 @@ claude-share:not(:defined){display:none}
 @media (max-width:640px){.vsTwo{grid-template-columns:1fr}#vsQr{width:112px;height:112px}}
 
 /* 結果 = 作品カード */
+#pbEnd .sheet{width:min(460px,100%);text-align:center}.pbT{font:54px/1.1 var(--disp);margin:8px 0 6px}.pbS{margin:0 0 18px;font-weight:700;line-height:1.7}#pbEnd .row{justify-content:center}
 #result .sheet{width:min(920px,100%);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,30px);align-items:center}
 #art{width:100%;aspect-ratio:4/5;max-height:74vh;object-fit:contain;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-#rTxt{display:grid;gap:12px;align-content:center}
+#rTxt{display:flex;flex-direction:column;gap:12px}
+/* 「もう一度」は、下まで動かさなくても、いつも押せる */
+.rNext{position:sticky;bottom:-18px;z-index:2;background:var(--paper);margin:0 -6px;padding:9px 6px 14px;border-top:2px dashed rgba(23,22,26,.2)}
+#stat .rNext{background:#fffef8}#help .rNext,#set .rNext,#stat .rNext{margin-top:14px}
+@media (max-height:560px){#result .sheet{align-items:start!important}}
 #rScore{font:400 clamp(34px,7vw,52px)/1.05 var(--disp);font-variant-numeric:tabular-nums}
 #rScore small{font-size:.45em;margin-left:4px}
 #rBest{font-weight:700}
@@ -260,7 +268,7 @@ claude-share:not(:defined){display:none}
 #rTxt .btn{flex:1 1 auto}
 #rTxt .btn.last{order:1}
 #rTip{font-size:13px;color:#6d665a}
-@media (max-width:640px){#result .sheet{grid-template-columns:1fr;gap:14px;padding:14px 16px 20px}#art{max-height:46vh}#rTxt{gap:10px}}
+@media (max-width:640px){#result .sheet{grid-template-columns:1fr;gap:14px;padding:14px 16px 20px}#art{max-height:36vh}#rTxt{gap:10px}}
 
 /* 標本箱。木の箱に、3つの引き出し(虫・切った紙・文房具) */
 #box{padding:max(20px,env(safe-area-inset-top)) 8px 10px}
@@ -280,7 +288,7 @@ claude-share:not(:defined){display:none}
 .sp canvas{width:100%;aspect-ratio:1/1;display:block}
 .sp>span{position:relative;max-width:100%;background:#fffdf6;color:var(--ink);font:400 12.5px/1.25 var(--hand);padding:3px 6px 4px;box-shadow:0 1px 2px rgba(60,40,10,.4);transform:rotate(var(--r,0deg));text-align:center;overflow-wrap:anywhere}
 .sp>span small{display:block;font:700 11px/1.2 var(--body);color:#6d5a3a}
-.sp.no>span{background:#efe6d0;color:#8a7a5c}
+.sp.no>span{background:#efe6d0;color:#6b5c40}
 .sp[aria-current=true]::before{content:"";position:absolute;z-index:-1;inset:-6px -3px -4px;background:rgba(255,184,28,.34);outline:2px dashed #d2371c;outline-offset:-2px}
 .sp>i,.sp>em{position:absolute;z-index:1;left:-2px;top:2px;background:var(--red);color:#fff;font:400 11px/1 var(--disp);padding:4px 6px 5px;transform:rotate(-9deg);font-style:normal}
 .sp>em{left:auto;right:0;background:var(--yel);color:var(--ink);transform:rotate(8deg)}
@@ -293,10 +301,54 @@ claude-share:not(:defined){display:none}
 .bed.tls .sp.no svg *{fill:none!important;stroke:rgba(255,255,255,.35)!important;stroke-width:2!important}
 .bed.tls .sp{gap:7px}
 .case>.btn{grid-area:ft;margin:10px 12px 14px;justify-self:stretch}
+/* トロフィーの棚 */
+.cup{width:44px;height:44px;display:block;flex:none}
+#goal{padding:max(20px,env(safe-area-inset-top)) 8px 10px}
+.shelf{position:relative;width:min(700px,100%);height:calc(100dvh - 30px);max-height:880px;display:grid;grid-template-rows:minmax(0,1fr) auto;border:13px solid;border-color:#b98350 #7d5230 #6b4326 #9c6b40;background:#e6d5b3;color:var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.35)}
+.shelf .plate{font-size:clamp(17px,4.8vw,21px)}
+.shelf>.btn{margin:9px 12px 12px}
+#goBody{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 11px 22px;background:repeating-linear-gradient(94deg,rgba(110,65,25,.07) 0 2px,transparent 2px 9px),#ead9b6}
+#goBody header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin:2px 4px 8px}
+#goBody .cnt{font:400 17px/1.1 var(--disp)}#goBody .cnt b{font-size:38px;font-weight:400}
+#goBody .gr{display:flex;gap:10px}#goBody .gr span{display:flex;align-items:center;gap:3px;font:400 16px/1 var(--disp)}#goBody .gr b{font-weight:400}#goBody .gr .cup{width:27px;height:27px}
+#goBody h3{font:400 17px/1.2 var(--disp);margin:20px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}#goBody h3 small{font:700 13px/1 var(--body);color:#6d5a3a}
+#goBody ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#goBody li{display:grid;grid-template-columns:46px minmax(0,1fr) 60px;gap:4px 11px;align-items:center;background:#f3e9d2;padding:9px 8px 9px 10px;min-height:66px;box-shadow:0 4px 0 #a87443}
+#goBody li.on{background:#fffdf6}
+#goBody li b{font:400 16.5px/1.25 var(--disp)}
+#goBody li p{font-weight:700;font-size:13.5px;line-height:1.45;margin:2px 0 0}
+#goBody li small{font:700 12.5px/1.3 var(--body);color:#6d5a3a;font-variant-numeric:tabular-nums}
+#goBody li:not(.on) b{color:#5c4d33}
+.pb{display:block;height:8px;margin:5px 0 2px;background:rgba(80,50,15,.18)}.pb i{display:block;height:100%;width:var(--w);background:var(--red)}
+#goBody .nx li{background:#fff3b8;box-shadow:0 4px 0 #d9a92c}
+#goBody figure{margin:0;display:grid;justify-items:center;gap:1px}#goBody figure canvas{width:52px;height:52px;display:block}#goBody figcaption{font:700 11.5px/1.2 var(--body);text-align:center;color:#6d5a3a}
+#goBody li.g4.on{background:linear-gradient(112deg,#ffe1ec,#fffdf6 30%,#dff3ff 62%,#fff6cf)}
+/* 手に入った時の知らせ */
+#got{position:fixed;z-index:9;left:50%;top:max(66px,calc(env(safe-area-inset-top) + 62px));width:max-content;max-width:min(360px,calc(100% - 24px));display:flex;align-items:center;gap:11px;padding:7px 18px 8px 10px;background:var(--paper);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.34);pointer-events:none;transform:translate(-50%,-170%) rotate(-3deg);transition:transform .26s cubic-bezier(.2,.9,.3,1.25)}
+#got.mini{gap:7px;padding:4px 13px 5px 7px;top:max(58px,calc(env(safe-area-inset-top) + 54px))}#got.mini span{display:flex;align-items:baseline;gap:8px}#got.mini b{font-size:15px;order:-1}#got.mini small{font-size:11.5px}#got.mini canvas,#got.mini svg{width:27px;height:27px}
+#got[hidden]{display:none}#got.on{transform:translate(-50%,0) rotate(-.8deg)}
+#got canvas{width:48px;height:48px;flex:none}#got small{display:block;font:700 12px/1.3 var(--body);color:#6d5a3a}#got b{display:block;font:400 17px/1.25 var(--disp)}#got i{display:block;font:700 12.5px/1.35 var(--body);color:#b3260f}
+#gotS{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(8,20,20,.72)}
+#gotS[hidden]{display:none}
+#gotS .paper{width:min(460px,100%);max-height:calc(100dvh - 32px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--paper);color:var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.35);animation:got .26s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes got{from{transform:translateY(30px) rotate(2deg);opacity:0}}
+#gotS h2{font:400 23px/1.25 var(--disp);padding:15px 18px 12px;background:var(--yel);text-align:center}
+#gotL{list-style:none;margin:0;padding:12px 14px;overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;align-content:start}
+#gotL li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:4px 13px;align-items:center;padding-bottom:10px;border-bottom:2px dashed rgba(23,22,26,.22)}#gotL li:last-child{border:0;padding-bottom:0}
+#gotL canvas,#gotL .cup{width:74px;height:74px;justify-self:center}#gotL .cup{width:58px;height:58px}
+#gotL .big{grid-template-columns:104px minmax(0,1fr)}#gotL .big canvas{width:104px;height:104px;background:#f3ead4}
+#gotL small{font:700 12.5px/1.3 var(--body);color:#6d5a3a}#gotL b{display:block;font:400 18px/1.25 var(--disp)}#gotL p{margin:2px 0 0;font-weight:500;font-size:14px;line-height:1.5}#gotL .rw{font-weight:900}
+#gotL .btn{min-height:42px;padding:5px 18px;font-size:15px;margin-top:6px}
+#gotS .row{padding:10px 14px 16px;justify-content:center}
+/* 結果に出す、つぎの目標 */
+#rGoal{display:grid;gap:7px;background:#fff3b8;padding:9px 12px 10px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+#rGoal[hidden]{display:none}#rGoal h3{font:400 13.5px/1.2 var(--disp)}#rGoal div{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;align-items:center;font-weight:700;font-size:14px;line-height:1.4}#rGoal canvas,#rGoal svg{width:40px;height:40px;grid-row:1/span 2}#rGoal em{display:block;font:700 12px/1.35 var(--body);color:#b3260f}#rGoal .pb{grid-column:2/-1;margin:3px 0 0;height:7px}#rGoal small{font-variant-numeric:tabular-nums}
+.bed.wear{background:repeating-linear-gradient(0deg,rgba(150,70,100,.07) 0 1px,transparent 1px 22px),#fbe9ef}
+.bed.wear .sp.no canvas{filter:saturate(.35)}.bed.wear h4{grid-column:1/-1;font:400 15px/1.2 var(--disp);margin:6px 2px 0}
 /* ランキング。コルクの板に、名前の紙をとめる */
 #rank{padding:max(20px,env(safe-area-inset-top)) 8px 10px}
 #rank .case{width:min(760px,100%);grid-template:"ix" auto "tp" auto "bd" minmax(0,1fr) "ft" auto/minmax(0,1fr)}
-#rank .plate{left:50%;right:auto;transform:translateX(-50%)}
+#rank .plate,#goal .plate{left:50%;right:auto;transform:translateX(-50%)}
 .case .plate{font-size:clamp(17px,4.8vw,21px)}
 #rank .ixs{padding-top:16px}
 #rkTop{grid-area:tp;background:#e6d5b3;padding:9px 10px;display:grid;gap:8px}
@@ -337,7 +389,7 @@ claude-share:not(:defined){display:none}
 #rkMe .tog{min-height:42px;font-size:13.5px;padding:0 11px;background:#f6ecd6;justify-self:start}
 .rkL{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;background:#fff3c9;border-left:6px solid var(--yel);padding:7px 9px 7px 12px;font-weight:700;font-size:15px;line-height:1.45;color:var(--ink)}
 .rkL b{font:400 21px/1 var(--disp)}
-.rkL .tog{background:#fff}
+.rkL .tog{background:#fff}.rkL .nx{flex-basis:100%;font:700 13.5px/1.4 var(--body);color:#5d4a26}
 .tog.hot,#rkMe .tog.hot{background:var(--red);color:#fff}
 .rkL.top{background:linear-gradient(112deg,#ffd146,#fff0ae 34%,#ffc62b 58%,#ffe58a)}
 .rkF{display:grid;gap:5px;width:100%;font-weight:700;font-size:14px}
@@ -360,12 +412,12 @@ claude-share:not(:defined){display:none}
 #stat header p{font-weight:700;font-size:14px}
 #stSeal{width:104px;height:104px;flex:none;margin:-8px -4px -10px 0}
 #stat h3{font:400 16px/1.3 var(--disp);color:#fff;background:var(--g);padding:4px 12px 5px;margin:20px 0 9px;width:fit-content}
-#stat sup{font:900 12px/1 var(--body);color:var(--red);vertical-align:5px}
+#stat sup{font:900 12px/1 var(--body);color:var(--red);vertical-align:5px}#stat h3 sup{color:#ffe58f}
 .st3{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px 14px;padding-top:13px}
 .st3 dt,.st2 dt{font-weight:700;font-size:13px;color:#4d5a50}
 .st3 dt{white-space:nowrap;font-size:clamp(11.500px,3.200vw,13px)}
 .st3 dd{font:400 clamp(16px,5vw,29px)/1.2 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
-.st3 small{font-size:.5em;margin-left:2px}
+.st3 small{font-size:max(11.5px,.5em);margin-left:2px}
 #stat table{width:100%;border-collapse:collapse;font-size:15px}
 #stat th,#stat td{border:1.500px solid #a9c8b7;padding:6px 9px;text-align:left;font-weight:700;line-height:1.3}
 #stat thead th{background:#e4f0e8;font-size:12.5px;padding:4px 9px}
@@ -396,6 +448,7 @@ claude-share:not(:defined){display:none}
 .tag .hd canvas,.tag .hd>svg{width:104px;height:104px;display:block;background:#f3ead4;grid-row:1/9}
 .tag .hd>svg{padding:14px;background:var(--c)}
 .tag h3{font:400 19px/1.25 var(--disp)}
+.tag .look{display:grid;justify-items:center;gap:8px;text-align:center}.tag .look canvas{width:min(100%,280px);aspect-ratio:1/1;background:#f3ead4}
 .tag h3 small{display:inline-block;font:700 13px/1 var(--body);margin-left:8px}
 .tag .sci{font:500 13px/1.35 var(--body);color:#6d5a3a}
 .tag .big{font-weight:700;font-size:15.5px;line-height:1.5}
@@ -448,8 +501,9 @@ claude-share:not(:defined){display:none}
 <button class="chip" id="bShare" type="button" hidden><svg viewBox="0 0 64 64" width="19" height="19" aria-hidden="true"><path d="M5 31 60 7 41 57 28 40z" fill="#ff8fb1"/><path d="M5 31 60 7 28 40z" fill="#ffc7d8"/><path d="M28 40 60 7 31 54z" fill="#d95880"/></svg>共有</button>
 <div id="tix">
   <button class="tk" id="bBox" type="button" style="--c:#b98350"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 9h54v46H5z" fill="#80532f"/><path d="M5 9h54l-7 7H12z" fill="#b98350"/><path d="M5 9l7 7v32l-7 7z" fill="#9c6b40"/><path d="M12 16h40v32H12z" fill="#fff7df"/><path d="M24 30l-6-3M24 35h-7M25 40l-5 4M40 30l6-3M40 35h7M39 40l5 4M30 22c-3-4-8-5-12-2M34 22c3-4 8-5 12-2" fill="none" stroke="#17161a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="7" ry="10.5" fill="#17161a"/><circle cx="32" cy="23.5" r="4.2" fill="#17161a"/><path d="M29 32h.1M34.5 30h.1M30 39h.1M35 37h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="36.5" cy="29" r="3" fill="#d2371c"/></svg><span>標本箱</span></button>
+  <button class="tk" id="bGoal" type="button" style="--c:#ffb81c"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 14H6c0 13 5 18 13 19M48 14h10c0 13-5 18-13 19" fill="none" stroke="#d08f0a" stroke-width="5"/><path d="M14 8h36c0 18-4 28-18 31C18 36 14 26 14 8z" fill="#ffc62b"/><path d="M32 8h18c0 18-4 28-18 31z" fill="#e39a00"/><path d="M19 12h6c0 9 1 15 4 20-7-3-10-9-10-20z" fill="#fff0a6"/><path d="M28 38h8v9h-8z" fill="#d08f0a"/><path d="M18 56l3-9h22l3 9z" fill="#ffc62b"/><path d="M32 47h11l3 9H32z" fill="#d08f0a"/></svg><span>トロフィー</span></button>
   <button class="tk" id="bStat" type="button" style="--c:#4f9b72"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 7h46v50H9z" fill="#3f8a63"/><path d="M9 7h46l-5 5H14z" fill="#6fbf94"/><path d="M14 12h36v40H14z" fill="#fff"/><path d="M19 47V34h7v13zM29 47V25h7v22zM39 47V18h7v29z" fill="#d2371c"/><path d="M19 34h7l-7 5zM29 25h7l-7 5zM39 18h7l-7 5z" fill="#ff7a5c"/></svg><span>統計</span></button>
-  <button class="tk" id="bRank" type="button" style="--c:#ffb81c" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 50V19l14 13L32 9l11 23 14-13v31z" fill="#ffb81c"/><path d="M32 9 21 32l11 18z" fill="#ffdc7a"/><path d="M7 19l14 13-6 18H7z" fill="#e39a00"/><path d="M57 19 43 32l6 18h8z" fill="#ffcf57"/><path d="M7 48h50v8H7z" fill="#d2371c"/><path d="M7 48h50l-6 3H13z" fill="#ff7a5c"/></svg><span>ランキング</span></button>
+  <button class="tk" id="bRank" type="button" style="--c:#ff7a5c" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 50V19l14 13L32 9l11 23 14-13v31z" fill="#ffb81c"/><path d="M32 9 21 32l11 18z" fill="#ffdc7a"/><path d="M7 19l14 13-6 18H7z" fill="#e39a00"/><path d="M57 19 43 32l6 18h8z" fill="#ffcf57"/><path d="M7 48h50v8H7z" fill="#d2371c"/><path d="M7 48h50l-6 3H13z" fill="#ff7a5c"/></svg><span>ランキング</span></button>
   <button class="tk" id="bHelp" type="button" style="--c:#5cc4f2"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 16l17-6v42L6 58z" fill="#3fa6d8"/><path d="M23 10l18 6v42l-18-6z" fill="#a9e2fa"/><path d="M41 16l17-6v42l-17 6z" fill="#5cc4f2"/><path d="M27.5 27.5c.6-6 9.5-5 9 .3-.3 3.6-4.6 3.5-4.7 8.200M31.8 42.5v.1" fill="none" stroke="#17161a" stroke-width="3.6" stroke-linecap="round"/></svg><span>遊び方</span></button>
   <button class="tk" id="bSet" type="button" style="--c:#b89cf0"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50.9 27.4 57.7 28.1 57.7 35.9 50.9 36.6 48.7 42.1 52.9 47.4 47.4 52.9 42.1 48.7 36.6 50.9 35.9 57.7 28.1 57.7 27.4 50.9 21.9 48.7 16.6 52.9 11.1 47.4 15.3 42.1 13.1 36.6 6.3 35.9 6.3 28.1 13.1 27.4 15.3 21.9 11.1 16.6 16.6 11.1 21.9 15.3 27.4 13.1 28.1 6.3 35.9 6.3 36.6 13.1 42.1 15.3 47.4 11.1 52.9 16.6 48.7 21.9z" fill="#b89cf0"/><path d="M32 6.3h3.9l.7 6.8 5.5 2.2 5.3-4.2 5.5 5.5-4.2 5.3 2.2 5.5 6.8.7v7.8l-6.8.7-2.2 5.5 4.2 5.3-5.5 5.5-5.3-4.2-5.5 2.2-.7 6.8H32z" fill="#dccdff"/><circle cx="32" cy="32" r="8.5" fill="#fbf6ea"/><circle cx="32" cy="32" r="8.5" fill="none" stroke="#7f62c4" stroke-width="2"/></svg><span>設定</span></button>
   <claude-share></claude-share>
@@ -492,8 +546,7 @@ claude-share:not(:defined){display:none}
     <ul id="vsList"></ul>
     <div><p class="vsSub">遊び方</p><div id="vsRule"></div></div>
     <p class="vsSub">自分の虫</p><div id="vsBugs"></div>
-    <p id="vsHint" role="status"></p>
-    <div class="row"><button class="btn main" id="vsReady" type="button">準備OK</button><button class="btn" id="vsLeave" type="button">ぬける</button></div>
+    <div class="rNext"><p id="vsHint" role="status"></p><div class="row"><button class="btn main" id="vsReady" type="button">準備OK</button><button class="btn" id="vsLeave" type="button">ぬける</button></div></div>
   </div>
 </section>
 
@@ -527,22 +580,22 @@ claude-share:not(:defined){display:none}
     <div class="row"><button class="tog" id="setOut" type="button">引っこしコードをコピー</button><button class="tog" id="setLoad" type="button">コードを読みこむ</button><button class="tog" id="setWipe" type="button">記録を消す</button></div>
     <div id="setIn" hidden><textarea id="setCode" rows="3" spellcheck="false" aria-label="引っこしコード"></textarea></div>
     <p id="setMsg" role="status"></p>
-    <div class="row"><button class="btn main" id="bSetX" type="button">とじる</button><button class="btn" id="setDef" type="button">最初の設定にもどす</button></div>
+    <div class="row rNext"><button class="btn main" id="bSetX" type="button">とじる</button><button class="btn" id="setDef" type="button">最初の設定にもどす</button></div>
   </div>
 </section>
 
-<section class="scr" id="help" hidden aria-label="あそびかた">
+<section class="scr" id="help" hidden aria-label="遊び方">
   <div class="sheet">
-    <h2>あそびかた</h2>
+    <h2>遊び方</h2>
     <ul id="helpList"></ul>
-    <button class="btn main" id="bHelpX" type="button">とじる</button>
+    <div class="rNext"><button class="btn main" id="bHelpX" type="button">とじる</button></div>
   </div>
 </section>
 
 <section class="scr" id="box" hidden aria-label="標本箱">
   <div class="case">
     <h2 class="plate">標本箱</h2>
-    <div class="ixs" role="tablist" aria-label="引き出し"><button type="button" role="tab" data-d="bugs" style="--c:#d2371c;--i:#fff">虫<small></small></button><button type="button" role="tab" data-d="papers" style="--c:#ffb81c">切った紙<small></small></button><button type="button" role="tab" data-d="tls" style="--c:#5cc4f2">文房具<small></small></button></div>
+    <div class="ixs" role="tablist" aria-label="引き出し"><button type="button" role="tab" data-d="bugs" style="--c:#d2371c;--i:#fff">虫<small></small></button><button type="button" role="tab" data-d="wear" style="--c:#ff9fbd">着がえ<small></small></button><button type="button" role="tab" data-d="papers" style="--c:#ffb81c">切った紙<small></small></button><button type="button" role="tab" data-d="tls" style="--c:#5cc4f2">文房具<small></small></button></div>
     <div class="bed" id="bxBed"></div>
     <div class="tag" id="bxTag" hidden></div>
     <button class="btn" id="bBoxX" type="button">とじる</button>
@@ -550,7 +603,7 @@ claude-share:not(:defined){display:none}
 </section>
 
 <section class="scr" id="stat" hidden aria-label="統計">
-  <div class="sheet"><div id="stBody"></div><button class="btn main" id="bStatX" type="button">とじる</button></div>
+  <div class="sheet"><div id="stBody"></div><div class="rNext"><button class="btn main" id="bStatX" type="button">とじる</button></div></div>
 </section>
 
 <section class="scr" id="rank" hidden aria-label="ランキング">
@@ -560,6 +613,27 @@ claude-share:not(:defined){display:none}
     <div id="rkTop"><div id="rkT" role="group" aria-label="モード"></div><div id="rkD" hidden></div></div>
     <div id="rkBed" tabindex="0" aria-label="順位"></div>
     <div id="rkFt"><div id="rkMe"></div><button class="btn" id="bRankX" type="button">とじる</button></div>
+  </div>
+</section>
+
+<section class="scr" id="goal" hidden aria-label="トロフィー">
+  <div class="shelf">
+    <h2 class="plate">トロフィー</h2>
+    <div id="goBody" tabindex="0"></div>
+    <button class="btn" id="bGoalX" type="button">とじる</button>
+  </div>
+</section>
+
+<section class="scr" id="pbEnd" hidden aria-label="ボス練習の結果">
+  <div class="sheet">
+    <h2 id="pbN"></h2>
+    <p class="pbT" id="pbT"></p>
+    <p class="pbS"><span id="pbS"></span><br><span id="pbH"></span></p>
+    <div class="row">
+      <button class="btn main" id="pbAgain" type="button">もう一度</button>
+      <button class="btn" id="pbBack" type="button">ほかのボス</button>
+      <button class="btn" id="pbTitle" type="button">タイトルへ</button>
+    </div>
   </div>
 </section>
 
@@ -573,18 +647,26 @@ claude-share:not(:defined){display:none}
       <div id="rRank" class="rkL" role="status" hidden></div>
       <p id="rNew"></p>
       <p id="rLv"></p>
-      <div class="row">
+      <div id="rGoal" hidden></div>
+      <div class="row rNext">
         <button class="btn main" id="bCont" type="button" hidden></button>
-        <button class="btn main" id="bAgain" type="button">もういちど</button>
+        <button class="btn main" id="bAgain" type="button">もう一度</button>
         <button class="btn" id="bMore" type="button">おかわり</button>
+        <button class="btn" id="bTitle" type="button">タイトルへ</button>
+      </div>
+      <div class="row">
         <button class="btn" id="bCopy" type="button">結果をコピー</button>
         <button class="btn" id="bSave" type="button" hidden>画像を保存</button>
-        <button class="btn" id="bTitle" type="button">タイトルへ</button>
       </div>
       <p id="rTip">画像は長押し(PCは右クリック)でも保存できる</p>
     </div>
   </div>
 </section>
+
+<div id="got" role="status" hidden></div>
+<div id="gotS" role="dialog" aria-labelledby="gotN" hidden>
+  <div class="paper"><h2 id="gotN"></h2><ul id="gotL"></ul><div class="row"><button class="btn main" id="gotX" type="button">とじる</button><button class="btn" id="gotA" type="button">トロフィーを見る</button></div></div>
+</div>
 
 <script>
 'use strict';

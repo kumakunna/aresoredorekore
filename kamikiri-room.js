@@ -14,9 +14,9 @@
 // ・socket.io の /kamikiri だけを使う。あつまれの部屋（realtime.js）とは混ざらない
 //
 // 端末 → サーバー（どれも返事つき。返事は { ok, … }・だめな時は { ok:false, why }）
-//   create { name, bug }            … 部屋を作って入る
-//   join   { code, name, bug }      … 入る。{ code, id, key } なら、切れた人が同じ席へもどる
-//   bug    { bug } / ready { on }   … 虫を変える・準備OK
+//   create { name, bug, c }         … 部屋を作って入る。c は見た目（色・帽子・マント・めがね）の数
+//   join   { code, name, bug, c }   … 入る。{ code, id, key } なら、切れた人が同じ席へもどる
+//   bug    { bug, c } / ready { on } … 虫と見た目を変える・準備OK
 //   cut    { n }                    … まとめて切ったので、n枚を相手へ送る。返事の to が届け先の名前
 //   stat   { hp, wave, left, q }    … いまのようす（ほかの人の画面に出すだけ。勝ち負けには使わない）
 //                                     協力では left＝手元の紙・q＝もらった数・k＝切った数・f＝友だちの虫が切ってくれた数（人ごと）・m＝まとめ切りの最高
@@ -67,7 +67,7 @@ const MAX_PLAYERS = 8;
 const MAX_ROOMS = 200;
 const MAX_SEND = 12;    // 1回で送れる枚数
 const HP = 4;
-const COURSES = 3;      // レースのコースの数（1〜3。0は、毎回ちがう「おまかせ」）
+const COURSES = 5;      // レースのコースの数（1〜5。0は、毎回ちがう「おまかせ」）
 const KINDS = ['duel', 'race', 'boss', 'coop', 'cobo'];
 const RUNS = ['race', 'boss'];     // 「どこまで進んだか」と「終わった時間」で決まる遊び方
 const TEAMS = ['coop', 'cobo'];    // 協力
@@ -76,6 +76,7 @@ const MAX_POOL = 3000;             // 協力：1枚（1ステージ）に出る�
 
 const intIn = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
 const bugId = (v) => (/^[a-z]{1,12}$/.test(String(v || '')) ? String(v) : 'goma');
+const lookNo = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n < 1e7 ? n : 0; };   // 見た目（色・帽子・マント・めがねを1つの数にした物）。中身の意味は画面だけが知っている
 
 class KamikiriRooms {
   /** opts: { times, now, seed }。検査だけが時間を縮める（遊びの数字は変えない・落とし穴24） */
@@ -117,7 +118,7 @@ class KamikiriRooms {
   seat(room, name, p) {
     const me = {
       id: crypto.randomBytes(5).toString('hex'), key: crypto.randomBytes(12).toString('hex'),
-      name: NameFilter.dedupe(name, room.players.map((q) => q.name)), bug: bugId(p && p.bug),
+      name: NameFilter.dedupe(name, room.players.map((q) => q.name)), bug: bugId(p && p.bug), c: lookNo(p && p.c),
       sock: null, awayAt: this.now(), ready: false, playing: false, alive: false, rank: 0, win: 0,
       hp: HP, wave: 1, left: 0, q: 0, sent: 0, last: '', d: 0, ms: 0, tokens: 10, tokenAt: this.now(),
       have: 0, got: 0, tookAt: 0, statAt: 0, quiet: false, down: false, picked: false, kills: 0, cutBy: {}, best: 0, helps: 0, falls: 0
@@ -131,7 +132,7 @@ class KamikiriRooms {
     return {
       code: room.code, phase: room.phase, kind: room.kind, course: room.course,
       co: room.co && { n: room.co.n, sub: room.co.sub, k: room.co.k, pool: room.co.pool, h: room.co.boss },
-      players: room.players.map((q) => ({ id: q.id, name: q.name, bug: q.bug, on: !!q.sock, ready: q.ready, playing: q.playing,
+      players: room.players.map((q) => ({ id: q.id, name: q.name, bug: q.bug, c: q.c, on: !!q.sock, ready: q.ready, playing: q.playing,
         alive: q.alive, rank: q.rank, win: q.win, hp: q.hp, wave: q.wave, left: q.left, q: q.q, d: q.d, ms: q.ms,
         down: q.down, picked: q.picked, kills: q.kills }))
     };
@@ -442,7 +443,7 @@ function mountKamikiri(app, io, opts) {
 
     on('create', slow((d) => enter(R.create(d))));
     on('join', slow((d) => enter(R.join(d))));
-    on('bug', inRoom((room, me, d) => { me.bug = bugId(d.bug); state(room); return { ok: true }; }));
+    on('bug', inRoom((room, me, d) => { me.bug = bugId(d.bug); me.c = lookNo(d.c); state(room); return { ok: true }; }));
     on('ready', inRoom((room, me, d) => {
       if (room.phase !== 'lobby') return { ok: false, why: 'phase' };
       me.ready = !!d.on; after(room); return { ok: true };

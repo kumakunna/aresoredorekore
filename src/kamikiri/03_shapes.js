@@ -127,7 +127,7 @@ const BUGS=[
   {id:'keshi',name:'ケシカミキリ',hp:3,ch:5,range:.88,width:.78,regen:1.35,mult:1,r:4,note:'とても小さくて、敵や弾に当たりにくい。刃は細い',un:'一度もダメージを受けずに、4枚目のボスをたおす',ok:()=>!!META.clean,
     wing:'#a38c6c',head:'#6d5a43',leg:'#7a664c',ant:['#6d5a43','#c9b694'],al:1.25,cut:'#ffe9c4',big:.6,
     deco(c){c.fillStyle='#e9dcc0';c.beginPath();c.moveTo(-3,0);c.lineTo(-6.4,0);c.lineTo(-9.6,-9);c.lineTo(-5,-9);c.fill();c.fillStyle='rgba(60,42,24,.6)';for(const[x,y,a]of[[2,-3.4,1.1],[0,-6.4,.9],[-11.6,-3,1.2],[-13.6,-5.2,.9],[-15.6,-2,.9]]){c.beginPath();c.ellipse(x,y,a*1.2,a,0,0,TAU);c.fill()}}},
-  {id:'tenaga',name:'テナガカミキリ',hp:3,ch:3,range:.94,width:1,regen:1,mult:1,arm:76,fore:1,note:'着地すると、長い前あしで、まわりの紙も切る',un:'レースで金メダルをとる',ok:()=>[1,2,3].some(i=>META.rec.race?.['t'+i]&&medalOf(i,META.rec.race['t'+i])[0]==='金'),
+  {id:'tenaga',name:'テナガカミキリ',hp:3,ch:3,range:.94,width:1,regen:1,mult:1,arm:76,fore:1,note:'着地すると、長い前あしで、まわりの紙も切る',un:'レースで金メダルをとる',ok:()=>RIDS.some(i=>META.rec.race?.['t'+i]&&medalOf(i,META.rec.race['t'+i])[0]==='金'),
     wing:'#1f1c1a',head:'#1b1917',leg:'#24201d',ant:['#1b1917','#8a845c'],al:1.5,cut:'#ff9f8a',big:1.1,
     deco(c){for(const[col,l]of[['#c3be8c',[[4,-8.6,-1,-9,-4.6,-5.6,-1,-3.4],[-6.6,-9,-12,-7.6,-10.6,-4,-7,-5.2],[-14,-6,-18,-3,-14.4,-1,-12.2,-3.4]]],['#e5573f',[[4.6,-5.4,0,-2.8,-3.6,-.2,4.6,-.2],[-4.4,-4.8,-6,-1.6,-9.6,-.2,-5.6,-.2],[-5.4,-7.8,-6.4,-5.4,-9.4,-3.4,-7.6,-6.4],[-11.8,-6.4,-13.6,-4,-11.4,-1,-10,-3.2]]]]){c.fillStyle=col;for(const p of l){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<8;i+=2)c.lineTo(p[i],p[i+1]);c.fill()}}},
     neckDeco(c){c.fillStyle='#e5573f';for(const s of[-1,1]){c.beginPath();c.moveTo(5,s*1);c.lineTo(11,s*1.6);c.lineTo(9.4,s*4);c.lineTo(5.4,s*3.6);c.fill()}}},
@@ -143,7 +143,7 @@ const bugOf=id=>BUGS.find(b=>b.id===id)||BUGS[0], owned=b=>!b.ok||b.ok();
 const wingPath=c=>{c.beginPath();c.moveTo(5,0);c.lineTo(5,-6.6);c.bezierCurveTo(1,-9.2,-12,-8.8,-18.6,-2.4);c.quadraticCurveTo(-20,-.8,-19.6,0);c.closePath()};
 const NECK=[0,4,-5.9,6.8,-6.6,8,-8.9,9.4,-6.2,12.4,-4.5,12.4,4.5,9.4,6.2,8,8.9,6.8,6.6,4,5.9];
 /* 頭を +x に向けて描く。open=はね(0〜1) jaw=あご(0〜1) walk=足の動き */
-function drawBug(c,b,{open=0,jaw=.35,walk=0,edge='#fff'}={}){
+function drawBug(c,b,{open=0,jaw=.35,walk=0,edge='#fff',cape=true}={}){
   const legs=(w,col)=>{for(const s of[-1,1])for(let i=0;i<3;i++){const x=[8,2,-5][i],d=[.95,-.1,-.85][i],k=sin(walk+i*2.1+s*1.3)*1.6;if(b.fore&&!i){line(c,[x,s*5,20+k,s*17.5,41+k*1.6,s*12.5,45+k*1.6,s*9.6],w*1.05,col);continue}line(c,[x,s*5,x+d*7+k,s*12.2,x+d*14+k*1.7,s*17.4],w,col)}};const sl=b.sl||1,md=b.mand||1;
   if(edge){legs(5,edge);c.strokeStyle=edge;c.lineWidth=4.4;c.lineJoin='round';
     for(const s of[-1,1]){c.save();c.scale(1,-s*sl);c.translate(5,-4);c.rotate(-open*.55);c.translate(-5,4);wingPath(c);c.stroke();c.restore()}
@@ -154,11 +154,12 @@ function drawBug(c,b,{open=0,jaw=.35,walk=0,edge='#fff'}={}){
   for(const s of[-1,1]){c.save();c.scale(1,-s*sl);c.translate(5,-4);c.rotate(-open*.55);c.translate(-5,4);
     wingPath(c);c.fillStyle=b.wing;c.fill();c.save();c.clip();b.deco(c);c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.ellipse(-5,-7.4,10,1.5,.05,0,TAU);c.fill();c.restore();
     c.strokeStyle='rgba(0,0,0,.42)';c.lineWidth=.7;c.beginPath();c.moveTo(5,-.1);c.lineTo(-19.4,-.1);c.stroke();c.restore()}
-  trace(c,[NECK]);c.fillStyle=b.neck||b.head;c.fill();b.neckDeco?.(c);
+  trace(c,[NECK]);c.fillStyle=b.neck||b.head;c.fill();b.neckDeco?.(c);if(b.wear?.m&&cape)drawCape(c,CAPES[b.wear.m],capeRest(walk),1,edge);
   c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.ellipse(8,-3,3.4,1.2,0,0,TAU);c.fill();
   for(const s of[-1,1]){c.save();c.translate(17.6,s*1.9);c.rotate(s*(jaw*.75-.12));if(md>1)c.scale(md,md);c.fillStyle='#4a2a1c';c.beginPath();c.moveTo(-1,-s*1.2);c.quadraticCurveTo(3.4,s*1.6,5.4,-s*1.7);c.quadraticCurveTo(2.6,-s*.6,-1,s*1);c.fill();c.restore()}
   c.fillStyle=b.head;c.beginPath();c.ellipse(14.6,0,4.6,4.9,0,0,TAU);c.fill();
   for(const s of[-1,1]){dot(c,15.6,s*3.3,1.8,'#050507');dot(c,16.2,s*3.7,.6,'#fff')}
+  if(b.wear)drawWear(c,b,edge);
 }
 const feelerRest=(b,s,sway=0)=>{const p=[13,s*3.4],n=8,L=6.6*b.al;let a=s*.55+sway*.1;for(let i=0;i<n;i++){a+=s*.1+sway*.05;p.push(p[p.length-2]+cos(a)*L,p[p.length-1]+sin(a)*L)}return p};
 function drawFeeler(c,b,p,edge='#fff'){
@@ -167,9 +168,9 @@ function drawFeeler(c,b,p,edge='#fff'){
   if(b.saw)for(let i=2;i<p.length-2;i+=2){const x=p[i],y=p[i+1],a=atan2(y-p[i-1],x-p[i-2]);c.fillStyle=b.ant[0];c.beginPath();c.moveTo(x+cos(a)*2,y+sin(a)*2);c.lineTo(x+cos(a+2)*3.4,y+sin(a+2)*3.4);c.lineTo(x-cos(a)*2,y-sin(a)*2);c.fill()}
   if(b.id==='ruri')for(let i=2;i<p.length-2;i+=2)dot(c,p[i],p[i+1],1.7,INK);
 }
-const bugW=b=>b.fore?48:b.mand?34:30, lookId=b=>b.look||b.id;      // 絵の大きさの半分・とっておく絵の名前(まねをしている時や、色ちがいは別の絵)
+const bugW=b=>max(b.fore?48:b.mand?34:30,b.wear?40:0), lookId=b=>b.look||b.id;      // 絵の大きさの半分・とっておく絵の名前(まねをしている時や、色ちがいは別の絵)
 function bugPicture(cv,b,known=true){                       // 標本箱・結果用の絵
-  const z=cv.width,c=cv.getContext('2d');c.clearRect(0,0,z,z);c.save();c.translate(z*.5,z*.6);c.rotate(-PI/2);c.scale(z/88,z/88);
+  const z=cv.width,c=cv.getContext('2d');c.clearRect(0,0,z,z);c.save();c.translate(z*.5,z*(b.wear?.h?.66:.6));c.rotate(-PI/2);c.scale(z/88,z/88);
   if(known){for(const s of[-1,1])drawFeeler(c,b,feelerRest(b,s),null);drawBug(c,b,{edge:null})}
   else{const g={...b,wing:'#b9b0a0',head:'#b9b0a0',neck:'#b9b0a0',leg:'#b9b0a0',ant:['#b9b0a0','#b9b0a0'],id:'?',deco(){},neckDeco:null};for(const s of[-1,1])drawFeeler(c,g,feelerRest(b,s),null);drawBug(c,g,{edge:null})}
   c.restore();

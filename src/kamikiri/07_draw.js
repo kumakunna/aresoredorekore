@@ -8,6 +8,7 @@ const PIC=new Map(),LAB=new Map(),ids=new WeakMap(),used=[];let idn=0,PV=0;
 const idOf=o=>{let i=ids.get(o);if(!i)ids.set(o,i=++idn);return i};
 const noPics=()=>{PIC.clear();LAB.clear();PV++};            // 画面の大きさや色が変わったら作りなおす
 const pk=()=>max(1.7,view.s*view.dpr);                      // 絵の細かさ(マットの1あたりの点の数)
+const toss=p=>{p.c.width=p.c.height=1;if(used.length<40)used.push(p.c)};      // もう使わない絵。中身は、すぐに捨てる
 function draft(x,y,w,h,kx,ky,draw){                         // (x,y)から w×h の範囲を絵にする
   const c=used.pop()||document.createElement('canvas');c.width=max(1,ceil(w*kx));c.height=max(1,ceil(h*ky));const g=c.getContext('2d');
   g.setTransform(kx,0,0,ky,-x*kx,-y*ky);draw(g);return{c,x,y,w:c.width/kx,h:c.height/ky};
@@ -52,7 +53,7 @@ const outline=(c,t,x,y,s,col,f=DISP)=>putAt(c,label(c,t,s,col,f),x,y);
 
 /* 虫 */
 function updFeel(dt){                                       // 触角。根もとから順に少し遅れてついてくる
-  const b=P.bug,k=BUGK*(b.big||1),L=6.6*b.al*k,c=cos(P.rot),s=sin(P.rot);
+  updCape(dt);const b=P.bug,k=BUGK*(b.big||1),L=6.6*b.al*k,c=cos(P.rot),s=sin(P.rot);
   if(!P.feel)P.feel=[0,1].map(()=>Array.from({length:9},(_,i)=>({x:P.x+c*(13+i*4)*k,y:P.y+s*(13+i*4)*k})));
   P.feel.forEach((f,j)=>{const g=j?1:-1;f[0].x=P.x+(c*13-s*g*3.4)*k;f[0].y=P.y+(s*13+c*g*3.4)*k;let a=P.rot+g*(P.st==='dash'?.25:.55)+sin(G.clock*2.1+j*1.7)*.1;
     for(let i=1;i<9;i++){a+=g*.1+sin(G.clock*1.9+i*.6+j*2)*.05;const p=f[i-1],q=f[i],u=damp(38-i*3.2,dt);q.x+=(p.x+cos(a)*L-q.x)*u;q.y+=(p.y+sin(a)*L-q.y)*u;const d=hypot(q.x-p.x,q.y-p.y)||1;q.x=p.x+(q.x-p.x)/d*L;q.y=p.y+(q.y-p.y)/d*L}});
@@ -74,7 +75,7 @@ function drawPlayer(c){
   if(P.feel){for(const e of[1,0])for(const f of P.feel)for(let i=0;i<8;i++){const p=f[i],q=f[i+1],dx=q.x-p.x,dy=q.y-p.y,l=hypot(dx,dy)||1;if(e)bar(c,p.x,p.y,dx/l,dy/l,-.9,l+.9,4.2,'#fff');else{bar(c,p.x,p.y,dx/l,dy/l,-.4,l+.4,i?1.9:2.4,b.ant[i%2]);if(i&&b.saw)bar(c,p.x,p.y,dx/l*.7+dy/l*.7,dy/l*.7-dx/l*.7,-1.9,1.9,3.8,b.ant[0]);if(i&&b.id==='ruri')bar(c,p.x,p.y,dx/l,dy/l,-1.6,1.6,3.2,INK)}}flat(c)}
   if(dead){c.save();c.translate(P.x,P.y);c.rotate(P.rot);c.scale(k,-k*.92);drawBug(c,{...b,deco(){},wing:mix(b.wing,'#5a3a22',.6)},{walk:G.clock*16,jaw:.9});c.restore()}
   else{const z=ceil(k*4)/4,o=round(P.open*4),j=round(clamp(P.jaw,0,1)*4),w=o?0:((round(P.walk/TAU*10)%10)+10)%10;   // 形の変化は、何段階かの絵で見せる
-    spinPic(c,pic(`b${lookId(b)}${z}/${o}/${j}/${w}`,bugW(b),o?34:21,g=>drawBug(g,b,{open:o/4,jaw:j/4,walk:w/10*TAU}),z),P.x,P.y,P.rot,k)}
+    spinPic(c,pic(`b${lookId(b)}${z}/${o}/${j}/${w}`,bugW(b),o?34:21,g=>drawBug(g,b,{open:o/4,jaw:j/4,walk:w/10*TAU,cape:false}),z),P.x,P.y,P.rot,k);if(P.cape)drawCape(c,CAPES[b.wear.m],P.cape,k,'#fff')}
   c.globalAlpha=1;
 }
 
@@ -173,6 +174,7 @@ function render(){
   if(CO)drawCo(c);drawPlayer(c);drawGuard(c);
   for(const e of E)if(!e.dead&&e.z>26)drawEnemy(c,e);
   if(SH){const p=lerp(-30,(SH.x?W:H)+30,SH.u),L=SH.x?H:W,n=ceil(L/26);const put=(a,b,w,h,col)=>{c.fillStyle=col;SH.x?c.fillRect(a,b,w,h):c.fillRect(b,a,h,w)};put(p-16,0,30,L,'rgba(0,0,0,.35)');put(p-20,0,26,L,'#3a4150');put(p-20,0,7,L,'#7d8593');for(let i=0;i<n;i++)put(p+6+4*sin(G.clock*50+i*2),i*L/n+3,15,L/n-6,'#dfe4ea')}
+  if(G.run&&MD().dark)drawDark(c);
   for(const b of BL){const x=cos(b.rot),y=sin(b.rot);bar(c,b.x+2,b.y+3,x,y,-8,8,6.8,'rgba(0,0,0,.35)');bar(c,b.x,b.y,x,y,-9.4,9.4,9.6,'#d2371c');bar(c,b.x,b.y,x,y,-7.6,7.6,6,b.col)}if(BL.length)flat(c);
   drawFx(c,false);
   for(const p of PT){const q=1-p.t/p.life;if(p.k==='e'){c.globalAlpha=q;putAt(c,disc(p.col),p.x,p.y-p.z*.4,p.s*q/8)}else{c.globalAlpha=min(1,q*3);bar(c,p.x,p.y,cos(p.rot),sin(p.rot),-p.s,p.s,p.s*1.4*abs(cos(p.f))+.4,p.col);flat(c)}}c.globalAlpha=1;
@@ -189,7 +191,7 @@ function render(){
 }
 /* タイトルで、はじめ方を見せる動く見本 */
 function drawGuide(c){
-  if(G.scene!=='title'&&!G.go)outline(c,G.scene==='modes'?'モードを選ぶ':G.scene==='ura'?'裏モード':'コースを選ぶ',W/2,30,25,'#fff');
+  if(G.scene!=='title'&&!G.go)outline(c,G.scene==='modes'?'モードを選ぶ':G.scene==='ura'?'裏モード':G.scene==='bosses'?'ボスラッシュ':'コースを選ぶ',W/2,30,25,'#fff');
   if(G.go||P.hold||P.st!=='idle')return;const b=E.find(e=>e.btn==='new'&&!e.dead);if(!b)return;
   const u=(G.ghost%3.2)/3.2,x1=P.x,y1=P.y,dx=b.x+b.hw*.66-x1,dy=b.y+b.hh*.2-y1,l=hypot(dx,dy)||1,v=clamp((u-.12)/.42,0,1),e=v*v*(3-2*v),al=u>.8?max(0,1-(u-.8)*8):min(1,u*9),x=x1+dx*e,y=y1+dy*e;
   c.globalAlpha=al;if(e*l>46)dashes(c,x1+dx/l*46,y1+dy/l*46,dx/l,dy/l,e*l-46,9,7,0,2.8,'#fff');flat(c);
@@ -205,6 +207,7 @@ function danger(){                                          // もうすぐ何�
   for(const h of HZ)if(h.live&&h.warn-h.t<.42&&h.t<h.warn&&inHz(h,P.x,P.y,2))return true;let near=0;for(const o of FL)if(!(o.calm>0)&&(o.x-P.x)**2+(o.y-P.y)**2<1150&&(!o.p||++near>2))return true;
   return false;
 }
+let trT=.5;
 function tick(dtR){
   BUGK+=((G.phase==='title'?1.75:.9)-BUGK)*damp(7,dtR);
   G.clock+=dtR;if(toastT>0&&(toastT-=dtR)<=0)$('#toast').classList.remove('on');
@@ -216,16 +219,16 @@ function tick(dtR){
   if(G.freeze>0){G.freeze-=dtR;ts=min(ts,.04)}if(G.slowT>0){G.slowT-=dtR;ts=min(ts,.22)}
   ts=wzTick(dtR,ts);if(P.bug.glow&&P.hold&&P.aim&&G.run&&P.st==='idle'){const w=P.chg||0;P.chg=min(1,w+dtR/.85);if(w<1&&P.chg>=1){A.pluck(deg(7,YO),.35);buzz(8)}}
   G.ts+=(ts-G.ts)*damp(ts<G.ts?42:22,dtR);const dt=dtR*G.ts,dv=dtR*max(G.ts,.3);
-  if(G.run&&G.phase==='play')G.st.time+=dtR;
+  if(G.run&&G.phase==='play'){G.st.time+=dtR;if((trT-=dtR)<=0){trT=.5;bestCheck();trCheck()}}
   // 虫
   if(P.st==='dash')moveDash(dtR);if(RC)raceTick(dtR);
   if(G.phase==='title'){                                    // 台の上: 虫は定位置へ歩いてもどる。はらいのけた紙は上へ
     if(G.home&&P.st==='idle'&&!P.hold&&!G.go){const q=damp(5,dtR);P.x+=(G.home[0]-P.x)*q;P.y+=(G.home[1]-P.y)*q}
     if(G.out){const o=G.out;o.t+=dtR;for(const e of E)if((e.off+=dtR)>0){e.vo=(e.vo||0)+6200*dtR;e.y-=e.vo*dtR;e.rot+=dtR*((e.x>W/2)-.5)*3}if(o.t>.62){E=[];G.out=null;o.fn()}}
     if(G.vort)updVort(dtR);
-    if((G.scene==='modes'||G.scene==='ura')&&P.hold&&/^[mu]:/.test(G.only?.btn||'')){const k=G.only.btn.slice(2),t=k==='daily'?'全員が同じ虫・同じ文房具・同じ並び。1日に何度でも挑める':MODES[k]?.d;if(t&&$('#toast').textContent!==t)toast(t,.4);else toastT=.4}
+    if((G.scene==='modes'||G.scene==='ura')&&P.hold&&/^[mu]:/.test(G.only?.btn||'')){const k=G.only.btn.slice(2),t=k==='daily'?'全員が同じ虫・同じ文房具・同じ並び。1日に何度でも挑める':k==='week'?weekRule(weekAt()).s:MODES[k]?.d;if(t&&$('#toast').textContent!==t)toast(t,.4);else toastT=.4}
   }
-  if(P.safe>0)P.safe-=dt;if(P.vx||P.vy){if(P.st==='idle'){P.x=clamp(P.x+P.vx*dtR,21,W-21);P.y=clamp(P.y+P.vy*dtR,21,H-21)}const q=exp(-7*dtR);P.vx*=q;P.vy*=q;if(abs(P.vx)+abs(P.vy)<6)P.vx=P.vy=0}
+  if(P.safe>0)P.safe-=dt;if(P.vx||P.vy){if(P.st==='idle'){P.x=clamp(P.x+P.vx*dtR,21,W-21);P.y=clamp(P.y+P.vy*dtR,21,H-21)}const q=exp((G.run&&MD().ice?-2.3:-7)*dtR);P.vx*=q;P.vy*=q;if(abs(P.vx)+abs(P.vy)<6)P.vx=P.vy=0}
   if(P.inv>0)P.inv-=dt;if(P.grace>0)P.grace-=max(dt,dtR*.45);if(P.lam>0)P.lam-=dtR;if(G.cry>0)G.cry-=dtR;P.ch=min(P.chMax,P.ch+(G.omo>0?dtR:dt)/stat.regen());
   if(P.st==='idle'){
     if(I)aimNow();

@@ -1,0 +1,7 @@
+// 今週のお題のむずかしさ: node weeksim.js <回数> <bots> [rule,rule…] [sp]
+const {open}=require('./lib.js');const fs=require('fs');(async()=>{const n=+process.argv[2]||8,bots=(process.argv[3]||'average,good').split(','),only=process.argv[4]&&process.argv[4]!=='all'?process.argv[4].split(','):null,sp=process.argv[5]==='sp';
+const {b,p,errs}=await open(sp?{viewport:{width:412,height:915},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:720}});await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});
+const ids=await p.evaluate(()=>__kami.WEEKS.map(w=>w.id));
+for(const id of ['normal',...ids]){if(only&&!only.includes(id))continue;for(const k of bots){const t0=Date.now(),rs=[];for(let i=0;i<n;i++)rs.push(await p.evaluate(([id,k,sp])=>{const K=__kami;if(id!=='normal')while(K.WEEKS[0].id!==id)K.WEEKS.push(K.WEEKS.shift());const a=performance.now(),r=simRun(k,{mode:id==='normal'?'normal':'week',max:1500,touch:sp,bug:'goma'});return{w:r.w,win:r.win,s:r.score,t:r.t,k:r.kills,m:r.maxN,ms:performance.now()-a,h:r.waves.at(-1)[2],wz:K.G.st.waza,rate:r.score/Math.max(1,r.t)}},[id,k,sp]));
+const med=f=>rs.map(f).sort((a,b)=>a-b)[n>>1],mx=f=>Math.max(...rs.map(f));console.log(`${id.padEnd(7)} ${k.padEnd(8)} 切りきった ${rs.filter(r=>r.win).length}/${n} 中央 ${med(r=>r.w)}枚目 ${med(r=>r.t)}秒 点 ${med(r=>r.s)}(最高 ${mx(r=>r.s)}・毎秒 ${mx(r=>r.rate).toFixed(0)}) 紙${med(r=>r.k)} 最大${mx(r=>r.m)}枚切り 当たり${med(r=>r.h)} わざ${med(r=>r.wz)} (${((Date.now()-t0)/1000).toFixed(0)}s)`)}}
+const e=errs.filter(x=>typeof x==='string');console.log(e);await b.close()})();

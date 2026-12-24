@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え・画像の保存。ほかの script より前に置く（public/js/box-kit.js） -->
 <script src="/js/box-kit.js" data-game="ketachigai" data-keep="ketachigai.v1"></script>
+<script src="/js/box-phrase.js" data-in="p,#book"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 :root{color-scheme:light;--paper:#e6e7e1;--ink:#1b1a18;--mat:#1c6a55;--red:#e2331b;--yellow:#ffd60a;--blue:#1748dc}
@@ -81,6 +82,7 @@ dialog::backdrop{background:rgba(12,34,27,.72)}
 #book .lab{color:var(--ink)}
 #book h2{font:24px/1.2 KDela,"Dela Gothic One",sans-serif;margin:0}
 #book h3{font-size:16px;margin:18px 18px 4px}
+#book,p{word-break:auto-phrase}/* 文は文節で折る。iPhone の分は box-phrase.js */
 #book p{margin:12px 18px 0;font:15px/1.6 KBody,"Shippori Mincho B1",serif}
 #opts{display:flex;gap:10px;margin:12px 18px 0;font-size:14px}
 #words{list-style:none;margin:10px 14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(97px,1fr));gap:7px}

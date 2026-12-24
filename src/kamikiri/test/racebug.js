@@ -1,0 +1,3 @@
+// 虫ごとのタイムの差
+const {open}=require('./lib.js');(async()=>{const {b,p,errs}=await open({viewport:{width:1280,height:720}});await p.addScriptTag({content:require('fs').readFileSync(__dirname+'/racebot.js','utf8')});
+const r=await p.evaluate(()=>{const K=__kami,{G,P}=K;K.manual=true;K.META.tips=new Proxy({},{get:()=>1});const o=[];for(const q of K.BUGS){const t=[];for(let i=0;i<6;i++){K.META.bug=q.id;K.startRace(1);const bt=raceBot('average');let n=0;while(n<200&&G.phase==='play'){bt(1/60);K.tick(1/60);n+=1/60}t.push(+(G.raceT||n).toFixed(1))}t.sort((a,b)=>a-b);o.push([q.name,'回数'+q.ch,'体力'+q.hp,'距離'+q.range,t[3],t.join(' ')].join(' | '))}return o});console.log(r.join('\n'));console.log(errs);await b.close()})();

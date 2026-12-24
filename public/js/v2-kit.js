@@ -147,6 +147,74 @@
     }
     return false;
   }
+  /**
+   * 言葉の途中で折らない（12/25。iPhone と、幅360のスマホで見つけた）。描くたびに relayout から呼ぶ。
+   *  ① iPhone（Safari）：`word-break:keep-all` の時、Chrome は「、」のあとや「（」の前でも折るが、**Safari は空白と <wbr> でしか折らない**。
+   *     1行に入らない文が「ぴった／りで止める」と折れていた（スマホの86場面のうち40）。Chrome が折る所と同じ所に <wbr> を入れる。
+   *  ② どのブラウザでも：それでも言葉の途中で折れている文・行の頭が「。」「？」になっている文にだけ、文節の切れ目（phrase と同じ）を入れる。
+   * 何回呼んでも増えない。jsdom は字の幅を測れないので、②は何もしない
+   */
+  var noMark = null;   // 記号で折らないブラウザ（iPhone・iPad・Mac の Safari）か。名前ではなく、1回だけ本当に折ってみて決める
+  var OPEN = '（「『【', CLOSE = '、。，．！？」』）】・…〜～：；', STAY = 'ーっゃゅょぁぃぅぇぉッャュョァィゥェォ', MARK = /[、。，．！？」』）】・…〜～：；（「『【]/;
+  /** a と b の間で折ってよいか（文の記号の所） */
+  function canBreak(a, b) { return (CLOSE.indexOf(a) !== -1 && (CLOSE + STAY).indexOf(b) === -1) || (OPEN.indexOf(b) !== -1 && OPEN.indexOf(a) === -1); }
+  /** その箱（か字）の中に、よくない行の変わり目があるか。よい変わり目：<wbr>・<br>・空白・記号の所。行の頭の「。」「）」は、よくない */
+  function badSplit(node) {
+    var d = D(), rg = d.createRange(), top = null, prev = '', soft = true, w, n;
+    if (!rg.getClientRects) return false;   // jsdom
+    rg.selectNodeContents(node); var rc = rg.getClientRects(); if (!rc.length || rc[rc.length - 1].bottom - rc[0].top < rc[0].height * 1.5) return false;   // 1行
+    if (node.nodeType === 3) n = node; else { w = d.createTreeWalker(node, 1 | 4); n = w.nextNode(); }
+    for (; n; n = w ? w.nextNode() : null) {
+      if (n.nodeType === 1) { if (n.tagName === 'WBR' || n.tagName === 'BR') soft = true; continue; }
+      for (var i = 0, t = n.nodeValue; i < t.length; i++) {
+        rg.setStart(n, i); rg.setEnd(n, i + 1); var b = rg.getClientRects()[0];
+        if (b && b.width) {
+          var down = top != null && b.top > top + b.height * 0.5;
+          if (down && (CLOSE.indexOf(t[i]) !== -1 || !(soft || /\s/.test(prev) || canBreak(prev, t[i])))) return true;
+          if (top == null || down) top = b.top;
+        }
+        prev = t[i]; soft = false;
+      }
+    }
+    return false;
+  }
+  /** 字（<b> などで分かれていてもよい）を1つの文として文節に切り、切れ目に <wbr> を置く。もう置いてある所には置かない */
+  function cutWords(ns) {
+    var s = ns.map(function (n) { return n.nodeValue; }).join(''), parts = keepYomi(s, Budoux.parse(s)), at = s.length, k = ns.length, from = at;
+    for (var i = parts.length - 1; i > 0; i--) {
+      at -= parts[i].length; while (at < from) from -= ns[--k].nodeValue.length;
+      if (at > from || !ns[k].previousSibling || ns[k].previousSibling.nodeName !== 'WBR') ns[k].parentNode.insertBefore(D().createElement('wbr'), at > from ? ns[k].splitText(at - from) : ns[k]);
+    }
+  }
+  /** 行を組む箱を1つ見て、言葉の途中で折れていたら切れ目を置く。中が字と <b> だけなら文のまとまりで、札などが混ざっていれば字の切れはしごとに */
+  var OWN = '[data-v2-wrap],[data-v2-fit],.v2-cut';   // 文節で組んだ箱は fixWrapsOne が見る。1行に入れる名前は、切らない
+  function cutBox(box) {
+    if (box.closest(OWN) || /flex|grid/.test(getComputedStyle(box).display) || !badSplit(box)) return;   // flex の箱にじかに置いた字は、切ると並びが変わる
+    var w = D().createTreeWalker(box, 4), n, ns = [];
+    while ((n = w.nextNode())) if (!n.parentElement.closest(OWN + ',.emj')) ns.push(n);
+    var plain = Array.prototype.every.call(box.querySelectorAll('*'), function (e) { return /^(WBR|BR|IMG)$/.test(e.nodeName) || e.closest('svg,.emj') || (getComputedStyle(e).display === 'inline' && !e.matches(OWN)); });   // .emj＝絵文字の箱
+    if (plain) { if (ns.length) cutWords(ns); return; }
+    ns.forEach(function (t) { if (!/flex|grid/.test(getComputedStyle(t.parentElement).display) && badSplit(t)) cutWords([t]); });
+  }
+  function breaks(scope, safari) {   // safari は検査のため（jsdom は Safari ではない）
+    var d = D(); if (!d) return;
+    if (noMark === null && d.body) {
+      var pr = d.createElement('span'); pr.style.cssText = 'position:absolute;visibility:hidden;display:block;width:3.2em;font-size:20px;white-space:normal;word-break:keep-all;overflow-wrap:normal'; pr.textContent = 'ああ、ああ';
+      d.body.appendChild(pr); noMark = pr.scrollWidth > pr.clientWidth + 4; pr.remove();   // 折れれば箱に入る。jsdom は 0 と 0 で「折る」
+    }
+    var w = d.createTreeWalker(scope || d.body, 4 /* 字 */), n, list = [], boxes = [];
+    while ((n = w.nextNode())) if (n.nodeValue.length > 3 && /[\u3041-\u30fa\u4e00-\u9fa0]/.test(n.nodeValue)) list.push(n);   // かな・漢字のある字だけ（字の形で書くと、書体の束に足りない字と数えられる）
+    list.forEach(function (t) {
+      var p = t.parentElement, i, c; if (!p || !p.closest('.v2') || p.closest('textarea,option,script,style')) return;
+      c = getComputedStyle(p); if (c.wordBreak !== 'keep-all') return;
+      if ((noMark || safari) && MARK.test(t.nodeValue) && !/flex|grid/.test(c.display)) {
+        for (i = t.nodeValue.length - 1; i > 0; i--) if (canBreak(t.nodeValue[i - 1], t.nodeValue[i])) p.insertBefore(d.createElement('wbr'), t.splitText(i));
+      }
+      while (p.parentElement && getComputedStyle(p).display === 'inline') p = p.parentElement;   // その字の行を組む箱
+      if (boxes.indexOf(p) === -1) boxes.push(p);
+    });
+    if (Budoux && Budoux.parse) boxes.forEach(cutBox);
+  }
   function fixWraps(scope) {
     var d = D(); if (!d) return;
     fixWrapsOne(d, scope);
@@ -192,6 +260,10 @@
         el.setAttribute('data-v2-fs0', base);
         if (fs <= base * 0.9) break;
         el.style.fontSize = Math.max(base * 0.9, fs - 0.5) + 'px';
+      }
+      // 12/25：1つの言葉が1行に入らず途中で折れる時・行の頭が「？」「。」になる時は、その箱だけ字を小さくする（8割まで。幅360で「どれで遊ぶ／？」）
+      for (var fz = parseFloat(getComputedStyle(el).fontSize), bz = +el.getAttribute('data-v2-fs0') || fz; fz > bz * 0.8 && badSplit(el);) {
+        el.setAttribute('data-v2-fs0', bz); fz = Math.max(bz * 0.8, fz - 0.5); el.style.fontSize = fz + 'px';
       }
     }
   }
@@ -291,7 +363,7 @@
     relayout(scope);
   }
   /** 字の形が届いた時・画面の大きさが変わった時にも呼ぶ（名前の縮め・短い行の直し） */
-  function relayout(scope) { fit(scope); fixWraps(scope); clipRows(scope); }
+  function relayout(scope) { breaks(scope); fit(scope); fixWraps(scope); clipRows(scope); }
   /**
    * 指示71-5（68-0b B4）：札の並び（data-v2-clip）が箱（親の巻ける箱）に入りきらない時、入る段までの札だけ出して、
    * 最後の1枚を「ほか◯人」にする（押すと data-v2-clip のシート）。札を途中で切らない・送らないと見えない札を作らない
@@ -660,7 +732,7 @@
   return {
     WORLDS: WORLDS, LIGHT: LIGHT, LP_MS: LP_MS,
     init: init, esc: esc, icon: icon, emblem: emblem, tile: tile,
-    digits: digits, phrase: phrase, fit: fit, wrapHtml: wrapHtml, fixWraps: fixWraps, rowsOf: rowsOf, relayout: relayout,
+    digits: digits, phrase: phrase, fit: fit, wrapHtml: wrapHtml, fixWraps: fixWraps, rowsOf: rowsOf, breaks: breaks, relayout: relayout,
     now: now, setClockOffset: setClockOffset, freeze: freeze, cd: cd, mount: mount, tick: tick,
     open: open, close: close, closeTop: closeTop, topLayer: topLayer, show: show,
     nameWallHtml: nameWallHtml, tvLabel: tvLabel, ruleIc: ruleIc, glow: glow, fitTv: fitTv,

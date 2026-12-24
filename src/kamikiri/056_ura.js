@@ -123,7 +123,7 @@ const uraCards=()=>{const r=k=>META.rec[k]||{},u=r('ultra'),e=r('hless'),s=r('st
 function buildUra(first){
   E=[];PC=[];PT=[];G.scene='ura';G.phase='title';if(G.mat!==URA[0]){G.mat=URA[0];oldMat=null;document.documentElement.style.setProperty('--mat',G.mat.bg);makeMat()}
   if(first&&!META.ura){META.ura=1;saveMeta();later(1,()=>toast('マットの裏側を見つけた。モード選びからも、来られるようになった',5))}A.play('boss');A.muffle(false);
-  const wide=W/H>1.02,l=uraCards(),n=l.length,g=wide?16:12,w=wide?min(236,(W-44-(n-1)*g)/n):min(300,W-50),h=wide?124:min(94,(H-300)/n-g),top=wide?H*.24:78;
+  const wide=W/H>1.02,l=uraCards(),n=l.length,g=wide?16:12,w=wide?min(236,(W-44-(n-1)*g)/n):min(300,W-50),h=wide?124:min(94,(H-300)/n-g),top=low()?50:wide?H*.24:78;
   l.forEach((m,i)=>putStrip(wide?W/2+(i-(n-1)/2)*(w+g):W/2,wide?top+h/2:top+h/2+i*(h+g),w,h,{k:m.k,t:m.t,o:{fs:min(26,(w-26)/8),sub:m.s,rec:m.r,col:m.c,ink:m.i,dash:1}},i,{st:'drop',dt:.45+.07*i}));
-  const y=wide?top+h:top+n*(h+g);home(W/2,y+(wide?66:56));putStrip(W/2,min(H-34,y+(wide?164:150)),wide?190:200,46,{k:'front',t:'表にもどる',o:{fs:19}},1,{st:'drop',dt:.65});
+  footer(wide?top+h:top+n*(h+g),'front','表にもどる');P.x=G.home[0];P.y=G.home[1];P.rot=P.look=PI/2;P.feel=null;
 }

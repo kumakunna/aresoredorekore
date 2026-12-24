@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PARTS = ['01_page.html', '02_core.js', '022_sound.js', '03_shapes.js', '035_shapes2.js', '04_cut.js', '05_enemy.js', '055_boss2.js', '056_ura.js', '057_waza.js',
-  '06_flow.js', '058_kami.js', '065_set.js', '066_box.js', '067_stat.js', '07_draw.js', '08_input.js', '085_race.js', '09_vs.js', '093_coop.js', '095_web.js', '096_rank.js', '10_boot.js'];
+  '06_flow.js', '058_kami.js', '059_week.js', '065_set.js', '0665_wear.js', '066_box.js', '067_stat.js', '0675_goal.js', '07_draw.js', '08_input.js', '085_race.js', '09_vs.js', '093_coop.js', '095_web.js', '096_rank.js', '10_boot.js'];
 const DESC = 'カミキリムシを飛ばして、折り紙の敵をまとめて切る。長押しでねらって、離すと一直線。ひまつぶしに遊べる、無料のブラウザゲーム。';
 const OUT = path.join(__dirname, '..', '..', 'public', 'kamikiri', 'index.html');
 

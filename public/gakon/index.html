@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え。ほかの script より前に置く（public/js/box-kit.js） -->
 <script src="/js/box-kit.js" data-game="gakon" data-keep="gakon.save.v1" data-drop="name riv.*.name"></script>
+<script src="/js/box-phrase.js" data-in="p"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 書体は自分のフォルダから（tools/box-fonts.js。新しい字を足したら作り直す） -->
 <link rel="preload" as="font" type="font/woff2" href="fonts/rounded-500.woff2" crossorigin>
@@ -32,7 +33,7 @@ body{margin:0;background:var(--body);color:var(--ink);font:500 15px/1.55 "M PLUS
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
 button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
-b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}
+b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}p{word-break:auto-phrase}/* 文は文節で折る。iPhone の分は box-phrase.js */
 .px{image-rendering:pixelated;display:block;flex:none}
 .led{font-family:DotGothic16,"MS Gothic",monospace;font-weight:400}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

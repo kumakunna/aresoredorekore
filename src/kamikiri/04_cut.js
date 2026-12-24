@@ -18,7 +18,7 @@ const heavy=e=>(P.bug.pow||0)+(e.hp>1||e.boss?lv('sen'):0)+(redPen()?1:0)+(lv('d
 const stat={                                                // 虫と文房具から決まる強さ
   range:()=>G.run?CFG.range*P.bug.range*(1+.2*lv('jougi'))*(RC?RC.mul():MD().far||1):2000,
   blade:()=>CFG.blade*P.bug.width*(1+.5*lv('oogata'))*(G.run&&MD().wide||1)*(1+(P.bug.glow||0)*(G.run?P.chg||0:0)),
-  regen:()=>CFG.regen/(P.bug.regen*(1+.45*lv('kezuri'))),
+  regen:()=>CFG.regen/(P.bug.regen*(1+.45*lv('kezuri'))*(G.run&&MD().fast||1)),
   // 指の操作は、ねらう時間を長く・ゆっくりにしてある
   slow:()=>CFG.slow*(1-.27*lv('suna'))*(G.touch?.78:1)*(P.bug.sense?.72:1)*(G.run&&MD().rush||1), focus:()=>CFG.focus*(1+.5*lv('suna'))*(G.touch?1.6:1)*(P.bug.sense?2:1),
   lines:()=>[[0],[0,30],[0,30,-30],[0,30,-30,60,-60]][lv('carbon')],
@@ -83,7 +83,7 @@ function fireDash(dx,dy,len){
   const segs=buildPath(P.x,P.y,dx,dy,len);if(!segs.length){A.dry();return false}
   if(wzCan()&&G.phase==='play'&&closeCall())hitoe();
   if(G.phase==='title'){const q=segs[segs.length-1];G.only=pickStrip(q.x2,q.y2)}
-  const D=newCut();P.st='dash';P.dash={segs,k:0,u:0,D};P.aim=null;P.look=P.rot=atan2(dy,dx);
+  const D=newCut();P.st='dash';if(G.run&&MD().ice)P.vx=P.vy=0;P.dash={segs,k:0,u:0,D};P.aim=null;P.look=P.rot=atan2(dy,dx);
   if(G.run){P.ch-=1;G.st.dash++;G.st.fly=(G.st.fly||0)+segs.reduce((a,s)=>a+s.len,0)}
   if(RC&&G.run)raceDash(P.dash);if(CO&&G.run)coFly(segs);
   A.whoosh(P.x);
@@ -108,8 +108,8 @@ function endDash(d){
   let at=popAll(D.list.slice(),D,.03);
   const big=n+min(9,(D.fl||0)*.4);if(big>=1){G.freeze=max(G.freeze,min(.13,.04+big*.013));bump(2+min(9,big*1.2));cam.k=min(.075,.012+big*.009)*opt('shake')/100;if(big>=5)G.slowT=max(G.slowT,.32)}
   else if(!RC&&!d.wz&&!D.hit&&!D.bul&&G.phase==='play'&&E.some(e=>canCut(e)&&!e.free)){                 // からぶり
-    G.st.miss++;if(G.chain>=4)say(P.x,P.y-30,'からぶり',15,{c:'#fff',life:.7});G.chain=floor(G.chain/2);tip('miss','からぶりすると、続けて切れる回数がへる。1枚でも切れば戻る')}
-  A.land(P.x);if(n+(D.fl||0)>=4)later(at,()=>A.fin(D.n,P.x));if(!G.run)return;P.chg=0;gust();if(d.wz)wzEnd(d);
+    G.st.miss++;if(G.chain>=4)say(P.x,P.y-30,'からぶり',15,{c:'#fff',life:.7});G.chain=floor(G.chain/2);tip('miss','からぶりすると、続けて切れる回数がへる。紙を切ると、もどる')}
+  A.land(P.x);if(n+(D.fl||0)>=4)later(at,()=>A.fin(D.n,P.x));if(!G.run)return;P.chg=0;gust();if(G.mode==='week')weekLand(d);if(d.wz)wzEnd(d);
   if(lv('lami'))P.lam=film();
   const it=lv('ito');if(it){ST.push({segs:d.segs,n:it,t:0});if(ST.length>4)ST.shift()}
   if(lv('trace')){const m=d.segs.map(s=>({...s,x1:W-s.x1,y1:H-s.y1,x2:W-s.x2,y2:H-s.y2,dx:-s.dx,dy:-s.dy}));later(.1,()=>{FX.push({k:'slash',segs:m,off:stat.lines(),t:0,life:.28,w:stat.blade()*.8,c:'#ffd0de'});scar(m);const got=[];for(const s of m)got.push(...sweep(s.x1,s.y1,s.x2,s.y2,s.dx,s.dy,D));popAll(got,D,.02)})}

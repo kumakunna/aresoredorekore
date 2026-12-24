@@ -22,6 +22,7 @@ const KIND={
   roll:{n:'トイレットペーパー',r:42,sp:0,pts:1200,fly:1},paku:{n:'ぱくぱく',r:46,sp:0,pts:1500,fly:1},shiki:{n:'式神',r:27,sp:0,pts:300,fly:1},kirie:{n:'切り絵のカミキリ',r:30,sp:0,pts:3000,fly:1},
   senba:{n:'千羽鶴',r:118,sp:0,pts:5000,fly:1},printer:{n:'プリンター',r:112,sp:0,pts:9000,fly:1},page:{n:'印刷した紙',r:33,sp:0,pts:15,fly:1},hang:{n:'つまった紙',r:36,sp:0,pts:0,fly:1},
 };
+const PLAIN=new Set(['sq','plane','frog','balloon','shuriken','yakko','kabuto','boat','boatS','tsuru','semi','kitsune','dan']);      // ふつうに出てくる紙(ボスと、その手下のほか)
 function spawn(type,x,y,o={}){
   const K=KIND[type],r=G.r,hue=G.mat.hue,a=hue[floor(r()*hue.length)],b=hue[(hue.indexOf(a)+1+floor(r()*(hue.length-1)))%hue.length];
   const e={type,K,x,y,r:K.r,sc:1,sx:1,sy:1,rot:0,z:0,vx:0,vy:0,vr:0,kx:0,ky:0,hp:K.hp||1,t:0,w:0,ph:r()*TAU,st:'drop',dt:.75,s:'',stun:0,pin:0,heat:0,fire:-1,inv:0,jolt:0,
@@ -35,13 +36,15 @@ function spawn(type,x,y,o={}){
   if(type==='shuriken')e.pal=pal2(a,b);
   if(type==='balloon'){e.pal=PAL_BALLOON;e.vr=(r()-.5)*1.2;e.onDie=D=>blast(e.x,e.y,88,D)}
   if(type==='kabuto'){e.pal=[...pal2(a,'#ffcf3a').slice(0,5),'#fff6d8'];e.hurt=cut=>{A.clang();e.kx=cut.dx*260;e.ky=cut.dy*260;e.stun=.35;
-    slice({...e,shape:HORN},cut,null,.9);e.shape=SHAPE.kabutoIn;e.r=22;confetti(e.x,e.y,5,['#ffcf3a',CREAM],150)}}
+    slice({...e,shape:HORN},cut,null,.9);e.shape=SHAPE.kabutoIn;e.r=22*(MD().big||1);confetti(e.x,e.y,5,['#ffcf3a',CREAM],150)}}
   if(type==='dan'){e.pal=PAL_DAN;e.hp=3+floor(max(0,paceOf(G.wave)-12)/3);e.hurt=cut=>{A.noise(520,.12,.7,{type:'lowpass'});A.noise(2400,.05,.25);e.kx=cut.dx*170;e.ky=cut.dy*170;confetti(e.x,e.y,5,PAL_DAN,150)}}
   if(type==='boat')e.onDie=(D,cut)=>{const c=cut||randCut(e);for(const g of[1,-1])spawn('boatS',clamp(e.x+c.nx*g*16,20,W-20),clamp(e.y+c.ny*g*16,20,H-20),{now:true,inv:.32,calm:.6,pal:e.pal,kx:c.nx*g*330,ky:c.ny*g*330,stun:.3,shape:SHAPE.boat})};
   if(type==='tsuru'||type==='bead')e.rot=r()*TAU;
   if(type==='gold'){e.pal=PAL_GOLD;e.shape=SHAPE.tsuru;e.free=true;e.onDie=()=>{A.chime([4,5,7,9]);confetti(e.x,e.y,22,['#ffd23c','#fff0a6','#fff'],220);if(P.hp<P.hpMax){P.hp++;say(e.x,e.y-34,'体力 +1',17,{c:'#c9ef5a'})}}}
   if(!o.free&&!o.now&&lv('fusen')&&r()<[0,.1,.16,.22][lv('fusen')])e.note=true;
-  Object.assign(e,o);if(o.now)e.st='live';E.push(e);return e;
+  if(MD().big&&PLAIN.has(type))e.r*=MD().big;Object.assign(e,o);if(o.now)e.st='live';
+  if(MD().boom&&PLAIN.has(type)&&type!=='balloon'&&!e.strand&&!e.boss&&!e.free&&G.run){const die=e.onDie;e.onDie=(D,cut)=>{die?.(D,cut);burst(e,MD().boom,D)}}      // 今週のお題「はじける紙」
+  E.push(e);return e;
 }
 function blast(x,y,r,D){                                    // 紙風船の破裂。となりの風船にも伝わる
   A.pop();bump(6);FX.push({k:'burst',x,y,r,t:0,life:.3});confetti(x,y,10,PAL_BALLOON,230);

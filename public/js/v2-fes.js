@@ -117,7 +117,8 @@
     var me = (view.members || []).filter(function (m) { return m.id === view.meId; })[0];
     // 今回のゲームに入らなかった人（準備OK を押さなかった・途中で入った）
     // 2026-11-01 F2：満員で「つぎの回」を待つ人（30秒をすぎて戻った）は、どの段階でも待つ画面
-    if (you.bench === 'hold' || ((f.phase === 'play' || f.phase === 'result') && me && me.role === 'waiting')) return { world: 'wait', html: waiting(view) };
+    // 指示79 束3：ふだんの部屋（f.plain）は、途中で入った人が解除中だけ待つ。結果はみんなで見る
+    if (f.plain ? (f.phase === 'play' && you.bench) : you.bench === 'hold' || ((f.phase === 'play' || f.phase === 'result') && me && me.role === 'waiting')) return { world: 'wait', html: waiting(view) };
     if (f.phase === 'play') return { world: view.info(f.played.mode).world, html: play(view) };
     switch (f.phase) {
       case 'vote': return { world: 'wait', html: vote(view) };
@@ -315,22 +316,36 @@
     var g = view.info(f.pick.mode);
     var ps = people(view), n = ps.length;
     var k = ps.filter(function (m) { return m.ready; }).length;
-    var me = meOf(view);
-    var btn = me.ready
+    var me = meOf(view), plain = !!f.plain, t = f.tally || { count: k, total: n };
+    var btn = plain ? plainReadyBtns(view, me) : me.ready
       // 取り消しは長押し（0.45秒・v2-kit.js の data-v2-lp）。触っただけでは取り消さない（2026-10-29 くまくん）
       ? '<button type="button" class="v2-btn is-done" data-v2-lp data-fes-unready aria-label="' + e(R.とりけす) + '">' + V.icon('check') + '<span>' + e(R.準備OK) + '</span></button>' +
         '<p class="v2-hint v2-c">' + e(R.長押しで) + '</p>'
       : '<button type="button" class="v2-btn is-pri" data-fes-act="ready">' + e(R.準備OK) + '</button>';
     return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
       '<div class="v2-in">' +
-        '<div class="v2-hd"><div class="v2-hd-ttl">' + gnameHtml(g, 'v2-hd-g') + '</div><div class="v2-arrow"></div></div>' +
+        // 指示79 束3：版の無い長い名前（のぞき見ワードウルフ・早押しトーナメント）は、1〜2字だけ次の行に落ちないように1行に縮める
+        '<div class="v2-hd"><div class="v2-hd-ttl">' + (plain && !g.edition ? '<span class="v2-hd-g v2-cut" data-v2-fit>' + e(g.name) + '</span>' : gnameHtml(g, 'v2-hd-g')) + '</div><div class="v2-arrow"></div></div>' +
         V.rulesHtml(g.rules) +
         '<button type="button" class="v2-rmore" data-v2-open="#v2Rules-' + e(g.id) + '">' + e(W().more || 'くわしく見る') + V.icon('chev') + '</button>' +
         '<div class="v2-spacer"></div>' + btn +
       '</div>' +
-      '<div class="v2-band"><div class="v2-band-what"><span class="v2-band-lab">' + e(R.準備OK帯) + ' <span class="v2-bump" data-fes-k="' + k + '">' + k + '</span>/' + n + e(UiText.V2.人) + '</span>' +
-        '<span class="v2-band-msg v2-cut">' + e(R.押した人で) + '</span></div><div class="v2-band-end">' + cdHtml(view, false) + '</div></div>' +
+      '<div class="v2-band"><div class="v2-band-what"><span class="v2-band-lab">' + e(R.準備OK帯) + ' <span class="v2-bump" data-fes-k="' + t.count + '">' + t.count + '</span>/' + t.total + e(UiText.V2.人) + '</span>' +
+        '<span class="v2-band-msg v2-cut">' + e(!plain ? R.押した人で : t.all && !f.block ? R.まもなく : R.みんなで) + '</span></div>' +
+        (plain ? '' : '<div class="v2-band-end">' + cdHtml(view, false) + '</div>') + '</div>' +
       V.scrimHtml() + rulesSheets(view, [g]);
+  }
+
+  /**
+   * 指示79 束3：ふだんの部屋の押す所。文化祭とちがい、締め切りが無く全員を待つので、
+   * 進行役は「ゲームをえらび直す」、ほかの人は「あとで押す」。もう押した人が待合から読み返した時は「待合にもどる」
+   */
+  function plainReadyBtns(view, me) {
+    var R = U().準備, f = view.fes || {};
+    var 押す = function (act, label, cls, id) { return '<button type="button" class="v2-btn ' + cls + '" data-rules-act="' + act + '"' + (id ? ' id="' + id + '"' : '') + '>' + e(label) + '</button>'; };
+    return (f.block ? '<p class="v2-hint v2-c" role="status">' + e(f.block) + '</p>' : '') +
+      (me.ready ? 押す('back', R.待合へ, 'is-pri') : 押す('ok', R.準備OK, 'is-pri', 'rtRulesOkBtn')) +
+      (view.host ? 押す('cancel', R.えらび直す, 'is-sec', 'rtRulesCancelBtn') : me.ready ? '' : 押す('cancel', R.あとで, 'is-sec', 'rtRulesCancelBtn'));
   }
 
   /** 今回は入らなかった人：つぎの回から（見本 F9「押さなかった人のスマホには「つぎの回から入れます」」） */
@@ -344,7 +359,8 @@
         V.meHtml(meOf(view)) +
         // 指示75 1-3（A04）：理由が分からない時（本人だけの知らせがまだ届いていない・つなぎ直しの途中）は、理由を言わない。
         // それまでは「ゲームの途中で入ったので」を出していて、ずっと部屋にいた人に、ちがう理由を見せていた
-        '<p class="v2-note">' + (R.理由[(view.you || {}).bench] ? e(R.理由[view.you.bench]) + '<br>' : '') + e(hold ? R.空いたら : R.見ていてね) + '</p>' +
+        (f.plain ? '<p class="v2-note">' + e(R.途中で) + '<br>' + e(R.終わったら) + '</p>' :
+        '<p class="v2-note">' + (R.理由[(view.you || {}).bench] ? e(R.理由[view.you.bench]) + '<br>' : '') + e(hold ? R.空いたら : R.見ていてね) + '</p>') +
       '</div>' +
       (hold ? V.bandHtml({ lab: '', msg: R.空くのを, end: '' }) : band(view, g ? g.name : '', R.遊んでいます));
   }
@@ -467,13 +483,18 @@
     var g = view.info(f.played.mode);
     var d = view.data || {};
     var body = '';
-    if (g.id === 'bomb-coop' && d.team) {
+    if (d.result && d.result.aborted) {
+      // 指示79 束3：始められなかった時（ふだんの部屋だけ）。理由だけを出す
+      body = V.hdHtml('', Rz.始められない) + '<p class="v2-note">' + e(d.result.message || '') + '</p>';
+    } else if (g.id === 'bomb-coop' && d.team) {
       var t = d.team, ok = t.solved >= t.total;
       var mine = (d.board || []).filter(function (c) { return c.solvedBy && c.solvedBy === meOf(view).name; }).length;
       body = V.hdHtml('', ok ? Rz.成功 : Rz.爆発) +
         '<div class="v2-team"><div class="v2-team-big"><b>' + V.digits(t.solved) + '</b><span>/' + V.digits(t.total) + e(Rz.本) + '</span></div>' +
           '<div class="v2-team-sub">' + e(ok ? Rz.全部 : Rz.あと + (t.total - t.solved) + Rz.だった) + livesHtml(t.lives, t.livesMax) + '</div></div>' +
-        '<div class="v2-minebox"><span>' + e(meOf(view).name + Rz.が切った) + '</span><b>' + V.digits(mine) + '<small>' + e(Rz.本) + '</small></b></div>';
+        // ふだんの部屋で途中から入った人には「自分が切った本数」を出さない（遊んでいない）
+        (f.plain && (f.played.ids || []).indexOf(view.meId) === -1 ? '' :
+        '<div class="v2-minebox"><span>' + e(meOf(view).name + Rz.が切った) + '</span><b>' + V.digits(mine) + '<small>' + e(Rz.本) + '</small></b></div>');
     } else if (gameMod(view) && d.result) {
       // 指示68-3・68-4：新しい見た目で作ったゲーム。結果の中身は遊んでいた画面と同じ物
       body = gameMod(view).resultBody(view, false);
@@ -486,6 +507,11 @@
             '<span class="v2-rk-nm v2-cut">' + e(r.name) + '</span><span class="v2-rk-x">' + (r.段絵 ? e(x) : x) + '</span></div>';
         }).join('') + '</div>';
     }
+    // 指示79 束3：ふだんの部屋は「つづけて遊ぶ？」のシートを出さない。ボタンの並びは「みんなと同じ」の結果と同じ物（V2Onaji.endButtons）
+    if (f.plain) return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
+      '<div class="v2-in is-scroll">' + body +
+        (view.review ? '<button type="button" class="v2-btn is-sec" data-fes-act="review">' + e(Rz.答え合わせ) + '</button>' : '') +
+        V2Onaji.endButtons({ host: view.host }) + '</div>';
     var cont = you.cont
       ? '<div class="v2-cont-done" role="status">' + V.icon('check') + e(Rz.つづけます) + '</div>'
       : '<div class="v2-btnrow"><button type="button" class="v2-btn is-pri" data-fes-act="continue">' + e(Rz.つづける) + '</button>' +
@@ -675,8 +701,10 @@
     var ps = people(view, true), n = ps.length;
     var ok = ps.filter(function (m) { return m.ready; });
     var wait = ps.filter(function (m) { return !m.ready; });
-    var そろった = n > 0 && !wait.length;
-    var 待ち = !wait.length ? (そろった ? R.まもなく : '') : wait.length + R.待っています;
+    // 指示79 束3：ふだんの部屋は、サーバーの数え方（つながっている人だけ）に合わせる。人数が多すぎる時は理由を出す（そろっても始まらない）
+    var t = f.tally || { count: ok.length, total: n, all: n > 0 && !wait.length }, 残り = Math.max(0, t.total - t.count);
+    var そろった = !!t.all && !f.block;
+    var 待ち = f.block || (!残り ? (そろった ? R.まもなく : '') : 残り + R.待っています);
     return tvc(view,
       '<div class="v2-tvB"><div class="v2-tvB-l">' +
         '<div class="v2-thd"><div class="v2-thd-ttl v2-tg">' + V.tile(g.world, 'v2-tg-tile', g.emb) + gnameHtml(g, 'v2-tg-n') + '</div><div class="v2-arrow"></div></div>' +
@@ -687,11 +715,11 @@
           return '<div class="v2-tmem is-sm ' + (m.ready ? 'is-ok' : 'is-wait') + '">' + V.avHtml(m.icon) + '<div class="v2-tmem-who"><div class="v2-tmem-nm v2-cut" data-v2-fit="42">' + e(m.name) + '</div></div>' +
             '<span class="v2-tmem-st">' + (m.ready ? V.icon('check') : '…') + '</span></div>';
         }).join('') + '</div></div>' +
-      '<div class="v2-qrside">' + qrHtml(view, 'is-sm', R.つぎの回に) + '</div></div>' +
+      '<div class="v2-qrside">' + qrHtml(view, 'is-sm', f.plain ? UiText.HOME.TV.QR : R.つぎの回に) + '</div></div>' +
       V.tbandHtml([
-        { lab: UiText.V2.準備OK, num: ok.length, small: '/' + n + UiText.V2.人 },
+        { lab: UiText.V2.準備OK, num: t.count, small: '/' + t.total + UiText.V2.人 },
         { lab: そろった ? R.そろった : R.準備中, val: 待ち, grow: true }
-      ], cdHtml(view, true)));
+      ].concat(f.plain ? [{ lab: UiText.HOME.TV.コード, val: view.code, valEn: true }] : []), cdHtml(view, true)));
   }
   /** F12 結果（TV）。成功は名前の壁が金色、爆発は暗く静かに。責めない言い方 */
   function tvResult(view) {
@@ -700,7 +728,10 @@
     var inner;
     var names = people(view, true).map(function (m) { return m.name; });
     var cls = '';
-    if (g.id === 'bomb-coop' && d.team) {
+    if (d.result && d.result.aborted) {
+      cls = 'is-dim';
+      inner = '<div class="v2-tend"><div class="v2-tbig is-dim">' + e(Rz.始められない) + '</div><div class="v2-tnote">' + e(d.result.message || '') + '</div></div>';
+    } else if (g.id === 'bomb-coop' && d.team) {
       var t = d.team, ok = t.solved >= t.total;
       var r = d.result || {};
       cls = ok ? 'is-gold' : 'is-dim';
@@ -720,7 +751,8 @@
     return tvc(view,
       '<div class="v2-thd"><div class="v2-thd-ttl">' + gnameHtml(g, 'v2-tg-n') + '</div><div class="v2-arrow"></div></div>' + inner +
       // 帯は右に「もどるまで ◯秒」だけ（見本 t12）
-      '<div class="v2-tband is-end"><div class="v2-band-end">' + (view.end ? V.cd({ end: view.end, tv: true, label: Rz.もどるまで }) : '') + '</div></div>', { cls: cls, names: names });
+      // ふだんの部屋は、もどる時刻が無いので帯を出さない（指示79 束3）
+      (f.plain ? '' : '<div class="v2-tband is-end"><div class="v2-band-end">' + (view.end ? V.cd({ end: view.end, tv: true, label: Rz.もどるまで }) : '') + '</div></div>'), { cls: cls, names: names });
   }
   /**
    * 指示71 追記2j：かかった時間を言葉で（「23秒で解除！」「1分23秒で解除！」）。「00:23」だと何の時間か分からなかった（C16 と同じ）

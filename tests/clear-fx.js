@@ -707,12 +707,13 @@ async function 決着した部屋に大画面で入る(t) {
     await r.test('⑥ ' + t.game + '：決着のあとで大画面になっても、終わった試合の祝いは流れない。次の決着では出る', async () => {
       const g = await 決着した部屋に大画面で入る(t);
       const { win, doc, fake } = g;
+      const TV = t.game === 'bomb' ? 'scr-v2-fes-tv' : 'scr-rt-big';   // 指示79 束3：クイズ解除（協力版）の TV は、新しい見た目の決着
       try {
         const 見張り = 見せ場を数える(win, doc);
         // (1) 決着のまま入る（読み込み直した大画面・決着のあとで大画面にした端末と同じ）
         fake.replies = { 'room:join': () => ({ ok: true, code: 'ABC234', memberId: 'tv', room: g.snap() }) };
         await require('./harness').joinRoomV2(win, doc, 'ABC234', 'テレビ');
-        await waitScreen(win, doc, 'scr-rt-big', 8000);
+        await waitScreen(win, doc, TV, 8000);
         // (2) 同じ決着のまま、知らせがもう2回届く（それまで爆発・解除成功は2回目で出ていた）
         for (let i = 0; i < 2; i++) { fake.fire('room:update', g.snap()); await sleep(win, 120); }
         await sleep(win, 2200);
@@ -721,10 +722,10 @@ async function 決着した部屋に大画面で入る(t) {
         // (3) 大画面 → プレイヤー → 大画面（同じページのまま。プレイヤーの間は「自分へ」が偽で札が消えていた）
         g.役を('player');
         fake.fire('room:update', g.snap());
-        await waitFor(win, () => activeScreen(doc) !== 'scr-rt-big', 6000, 'プレイヤーの画面へ');
+        await waitFor(win, () => activeScreen(doc) !== TV, 6000, 'プレイヤーの画面へ');
         g.役を('bigscreen');
         fake.fire('room:update', g.snap());
-        await waitScreen(win, doc, 'scr-rt-big', 6000);
+        await waitScreen(win, doc, TV, 6000);
         fake.fire('room:update', g.snap());
         await sleep(win, 2200);
         assertEqual(見張り.記録.join('・'), '', 'プレイヤーにもどってから大画面にもどっても、流れない');

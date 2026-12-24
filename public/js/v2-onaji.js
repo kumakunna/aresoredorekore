@@ -281,5 +281,5 @@
       }).join('') + '</div>';
   }
 
-  return { phone: phone, tv: tv, resultBody: resultBody, timeline: timeline, KEYS: KEYS };
+  return { phone: phone, tv: tv, resultBody: resultBody, endButtons: endButtons, timeline: timeline, KEYS: KEYS };
 });

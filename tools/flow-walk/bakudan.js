@@ -9,7 +9,8 @@ const path = require('path');
 // 解除中の画面（指示68-2 第5節から、ふだんの部屋も文化祭と同じ新しい見た目）。盤のマスと、問題のシート
 const 盤 = '#scr-v2-fes-lobby .v2-bcell';
 const 答えの札 = '#scr-v2-fes-lobby [data-fes-ans]';
-const 結果か = "((document.querySelector('.screen.active')||{}).id==='scr-rt-bomb' && /結果/.test((document.getElementById('rtBombPhase')||{}).textContent||''))";
+// 指示79 束3：結果も新しい見た目（解除中と同じ scr-v2-fes-lobby。結果の時だけ「つぎは？」「部屋を出る」のボタンがある）
+const 結果か = "!!document.querySelector('#scr-v2-fes-lobby.active [data-v2game-act]')";
 
 /** 1本解く（コードを押す→3択で正解を押す）。解けたら true、押せるコードが無ければ false */
 async function 一本解く(W, dev) {
@@ -99,10 +100,10 @@ module.exports = {
         if (!出た.確認あり) await W.参加者が戻る();
         // 指示64 D1：大画面の出口は ⚙ の中
         const 大出た = await W.大画面の歯車を試す(big, /部屋を出る/, { 名: '大画面：⚙ → 部屋を出る（確認が出たら やめる）' });
-        if (!大出た.確認あり && (await big.screen()) !== 'scr-rt-big') await W.大画面が戻る();
+        if (!大出た.確認あり && !/^scr-(rt-big|v2-fes-tv)$/.test(await big.screen())) await W.大画面が戻る();
       },
       async もう一回() {
-        await W.手順を('進行役', '結果：つぎは？', '押す', () => W.click(host, '#rtBombAgainBtn'),
+        await W.手順を('進行役', '結果：つぎは？', '押す', () => W.click(host, '#scr-v2-fes-lobby [data-v2game-act="again"]'),
           { 待ち: { 種類: '演出待ち', 何を: 'つぎは？の画面', until: () => W.画面は(host, 'scr-next') }, 間: 700 });
         W.終わり方を('つぎは？の選択肢', await W.ボタン一覧(host));
         await W.手順を('進行役', 'つぎは？：もう一度（さっきと同じ設定でそのまま）', '押す', () => W.press(host, /^もう一[度回]/), { 間: 1200 });

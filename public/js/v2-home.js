@@ -382,11 +382,11 @@
     return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
       '<div class="v2-in">' + V.hdHtml('', N.見出し) +
         (o.game ? '<div class="v2-card is-flat v2-epick v2-a-rise"><span class="v2-lbl">' + e(N.さっき) + '</span><div class="v2-row">' + V.tile(o.game.world, 'is-sm') +
-          '<b class="v2-epick-nm v2-cut">' + e(o.game.name) + '</b>' + (o.game.meta ? '<span class="v2-pill">' + e(o.game.meta) + '</span>' : '') + '</div></div>' : '') +
+          '<b class="v2-epick-nm"><span data-v2-fit>' + e(o.game.name) + '</span></b>' + (o.game.meta ? '<span class="v2-pill">' + e(o.game.meta) + '</span>' : '') + '</div></div>' : '') +
         '<div class="v2-spacer"></div>' +
         '<div class="v2-nextc" id="nextChoices">' + choices + '</div>' +
       '</div>' +
-      V.bandHtml({ lab: U().部屋.待合, msg: o.host ? (o.room ? o.wait + N.待っています : '') : N.えらんでいます }) +
+      V.bandHtml(o.room ? { lab: U().部屋.待合, msg: o.host ? o.wait + N.待っています : N.えらんでいます } : { lab: U().一覧.帯, msg: U().一覧.ひとりで }) +
       V.scrimHtml(true) +
       (o.room && o.host ? V.dlgHtml({ id: 'v2NextClose', title: N.とじますか, text: N.とじる説明, keep: true,
         btns: [{ label: N.とじる確定, pri: true, act: 'next-close-ok' }, { label: N.やめる }] }) : '');

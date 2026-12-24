@@ -1382,6 +1382,9 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
       push(fake, bigRoom({ state: { phase: 'play', game: 'bomb', data: bombView() } }));
       await waitScreen(win, doc, 'scr-v2-fes-tv', 4000);
       assertEqual(doc.querySelectorAll('#scr-v2-fes-tv .v2-tboard .v2-tbcell').length, 4, 'TV は盤が主役');
+      // 指示79 束2：QR の下の言葉。「つぎの回 あと約◯分」は文化祭だけ（ふだんの部屋では、解除中に入った人は、つぎのゲームから遊ぶ）
+      const 下 = doc.querySelector('#scr-v2-fes-tv .v2-tqr-cap').textContent.replace(/\s+/g, '');
+      assertEqual(下, 'つぎから入れます', 'ふだんの部屋の QR の下');
       assertNoErrors(errors, 'ふだんの部屋の TV');
       win.close();
     }

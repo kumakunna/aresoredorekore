@@ -425,7 +425,7 @@
         '<div class="v2-tmid is-row"><div class="v2-tpn is-sm"><b class="v2-num">' + V.digits(team.solved || 0) + '</b><b class="v2-num v2-tpn-of">/' + V.digits(team.total || board.length) + '</b><span>' + e(P.解除ずみ) + '</span></div>' +
           '<div class="v2-tprog"><i style="width:' + (team.total ? Math.round(team.solved / team.total * 100) : 0) + '%"></i></div>' +
           '<span class="v2-tcut' + (cut ? ' is-on' : '') + (cut && cut.fresh ? ' is-new' : '') + '" role="status">' + (cut && cut.name ? e(cut.name + P.が切った) : '') + '</span></div>' +
-        '<div class="v2-tbottom"><div class="v2-tboard is-c' + cols + '">' + cells + '</div>' + qrHtml(view, 'is-sm', P.つぎの回 + '\n' + P.あと約 + mins + P.分) + '</div></div>');
+        '<div class="v2-tbottom"><div class="v2-tboard is-c' + cols + '">' + cells + '</div>' + qrHtml(view, 'is-sm', f.plain ? P.つぎから.join('\n') : P.つぎの回 + '\n' + P.あと約 + mins + P.分) + '</div></div>');
   }
   /**
    * 指示68-2 第2節：終わったあとの「みんながいちばん迷った問題」。外した数がいちばん多いコード（同じなら、あとの物）。

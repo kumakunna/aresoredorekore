@@ -192,5 +192,120 @@ const 出ているボタン = (t) => ['modeNextBtn', 'modeAutoBtn'].map((id) => 
     t.win.close();
   });
 
+  // ===================== 束2：あれそれどれこれ（1台・時計はつけたまま＝何も変えない人の道） =====================
+  async function あれそれを遊ぶ(opts, names) {
+    const t = await launch(opts);
+    await H.setupPlayers(t.win, t.doc, names);
+    await waitScreen(t.win, t.doc, 'scr-mode', 3000);
+    click(t.doc, t.doc.querySelector('#modeCards [data-id="normal"]'));
+    await H.runWizardToPlay(t.win, t.doc);
+    await waitScreen(t.win, t.doc, 'scr-play', 8000);
+    return t;
+  }
+  async function 当てた(t, i) {
+    const 前 = t.doc.getElementById('topicName').textContent;
+    click(t.doc, 'btnCorrect');
+    await waitFor(t.win, () => t.doc.querySelectorAll('#pickerGrid button[data-id]').length, 2000, '当てた人の一覧');
+    t.doc.querySelectorAll('#pickerGrid button[data-id]')[i].click();
+    await waitFor(t.win, () => t.doc.getElementById('topicName').textContent !== 前, 3000, 'つぎのお題');
+  }
+  const 番を終える = async (t) => {
+    const stop = H.autoDialog(t.win, t.doc, true);
+    click(t.doc, 'endRoundBtn');
+    await waitScreen(t.win, t.doc, 'scr-score', 10000);
+    stop();
+  };
+
+  await r.test('束2-9：時計が動いていても 🏁 が出る。押すとたずねて、「続ける」なら時計がまた動き、「終える」ならスコアへ', async () => {
+    const t = await あれそれを遊ぶ({}, ['あき', 'びび']);
+    const 時計 = () => t.doc.getElementById('playTimer').textContent;
+    assert(t.doc.getElementById('endRoundBtn').style.display !== 'none' && t.doc.getElementById('pauseBtn').style.display !== 'none', '🏁 と ⏸ の両方が出る');
+    click(t.doc, 'endRoundBtn');
+    await waitFor(t.win, () => H.openDialog(t.doc), 1000, 'たずねる');
+    const 止 = 時計();
+    await sleep(t.win, 1300);
+    assertEqual(時計(), 止, 'たずねている間は、時計が止まる');
+    H.openDialog(t.doc).node.querySelector('[data-ui="cancel"]').click();
+    await waitFor(t.win, () => 時計() !== 止, 2500, '「続ける」で時計がまた動く');
+    assertEqual(activeScreen(t.doc), 'scr-play', 'まだ遊んでいる');
+    // ⏸ で止めてあった時は、「続ける」でも止まったまま
+    click(t.doc, 'pauseBtn'); const 止2 = 時計();
+    click(t.doc, 'endRoundBtn');
+    await waitFor(t.win, () => H.openDialog(t.doc), 1000, 'もう一度たずねる');
+    H.openDialog(t.doc).node.querySelector('[data-ui="cancel"]').click();
+    await sleep(t.win, 1300);
+    assertEqual(時計(), 止2, '⏸ で止めていたなら、止まったまま');
+    await 番を終える(t);
+    assertNoErrors(t.errors, '🏁'); t.win.close();
+  });
+
+  await r.test('束2-7：同じ点の人は同じ順位（👑・👑・3）。点が無い時は 👑 を付けない', async () => {
+    const t = await あれそれを遊ぶ({}, ['あき', 'びび', 'ちか']);
+    await 当てた(t, 0); await 当てた(t, 2);
+    await 番を終える(t);
+    const 並び = () => Array.from(t.doc.querySelectorAll('#scoreList .player-row')).map((x) => x.querySelector('.rank').textContent + ':' + x.querySelector('.p-score').textContent).join(' ');
+    assertEqual(並び(), '👑:1 👑:1 3:0', '同じ点は同じ順位');
+    assertNoErrors(t.errors, '順位'); t.win.close();
+    const u = await あれそれを遊ぶ({}, ['あき', 'びび']);
+    await 番を終える(u);
+    assertEqual(Array.from(u.doc.querySelectorAll('#scoreList .rank')).map((x) => x.textContent).join(' '), '1 1', '0点どうしは、1位が2人（👑 は無し）');
+    u.win.close();
+  });
+
+  await r.test('束2-19：2人組の一言は1行。同じ顔ぶれなら、2回目の番では出さない', async () => {
+    const t = await あれそれを遊ぶ({}, ['あき', 'びび']);
+    const 元 = t.win.fetch;
+    t.win.fetch = function (u, o) {
+      if (/\/api\/matches\/[^/]+\/round/.test(String(u))) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, rounds_count: 1,
+        pairNote: { fresh: [{ a: 'あき', b: 'びび' }, { a: 'びび', b: 'ちか' }], top: { a: 'あき', b: 'ちか', count: 7 } } }) });
+      return 元.apply(this, arguments);
+    };
+    await 番を終える(t);
+    const 箱 = t.doc.getElementById('scorePairNote');
+    assertEqual(箱.textContent, '✨ あき さんと びび さんは、はじめまして', '1行だけ');
+    assertEqual(箱.querySelectorAll('br').length, 0, '行を重ねない');
+    click(t.doc, 'toNextBtn'); await waitScreen(t.win, t.doc, 'scr-next', 3000);
+    // つぎは？：下の帯に、1台で遊んでいることを書く（もとは「待合」だけで中身が空）。名前は … で切らず、字を小さくして入れる
+    const 帯 = t.doc.querySelector('#scr-next .v2-band').textContent;
+    assert(/1台のスマホを回して遊びます/.test(帯) && !/待合/.test(帯), '下の帯（' + 帯 + '）');
+    assert(!/約\d+分/.test(t.doc.querySelector('#scr-next .v2-epick').textContent), '終わりの無い遊びに「約◯分」を付けない（1回3分なのに、全員ぶんの長さが出ていた）');
+    assert(!t.doc.querySelector('#scr-next .v2-epick-nm.v2-cut') && t.doc.querySelector('#scr-next .v2-epick-nm [data-v2-fit]'), 'さっきのゲームの名前を … で切らない');
+    await H.chooseNext(t.win, t.doc, 'again');
+    await waitScreen(t.win, t.doc, 'scr-ready', 4000);
+    t.doc.getElementById('holdBtn').dispatchEvent(new t.win.PointerEvent('pointerdown', { bubbles: true }));
+    await waitScreen(t.win, t.doc, 'scr-play', 8000);
+    await 番を終える(t);
+    assertEqual(箱.textContent, '', '2回目の番では出さない');
+    assertNoErrors(t.errors, '一言'); t.win.close();
+  });
+
+  await r.test('束2-4・5・13・15：無いボタンを案内しない・「1ラウンド」と書かない・言い落としを直した・見出しを左右に離さない', async () => {
+    const t = await launch();
+    await H.openCassette(t.win, t.doc, 'aresoredorekore');
+    await waitScreen(t.win, t.doc, 'scr-setup', 4000);
+    const 案内 = t.doc.querySelector('#scr-setup .mic-status').textContent;
+    const 入口 = (/「([^」]+)」から/.exec(案内) || [])[1];
+    assert(入口 && t.doc.getElementById('scr-v2-home').textContent.indexOf(入口) !== -1 || new RegExp("'" + 入口 + "'").test(fs.readFileSync(path.join(__dirname, '..', 'public/js/ui-text.js'), 'utf8')), '案内の「' + 入口 + '」は本当にあるボタン');
+    await H.fillPlayerForm(t.win, t.doc, ['あき', 'びび', 'ちか', 'でん']);
+    click(t.doc, t.doc.querySelector('#modeCards [data-id="normal"]'));
+    const 押す = t.doc.getElementById('holdBtn').dispatchEvent; t.doc.getElementById('holdBtn').dispatchEvent = () => true;   // 「準備はいい？」で止める
+    await H.runWizardToPlay(t.win, t.doc);
+    t.doc.getElementById('holdBtn').dispatchEvent = 押す;
+    assertEqual(t.doc.getElementById('readyEst').textContent.replace(/\s+/g, ' ').trim(), '⏳ 全員が1回ずつ説明して だいたい 13分', '13分が何の長さか');
+    assertEqual(t.doc.getElementById('pickerSkipBtn').textContent, 'だれが当てたかは記録しない', '意味が取れる');
+    assert(!/justify-content:\s*space-between/.test(/\.tp-label\{([^}]*)\}/.exec(HTML)[1]), '見出しの絵文字と字を、左右に離さない');
+    t.win.close();
+  });
+
+  await r.test('束2-12・15：並んだ名前は「・」のあとだけで折る。設定の本文は横に巻かない', async () => {
+    const t = await launch();
+    t.win.FxKit.celebrate({ text: 'くま・ゆい・そうた', sub: 'x', ms: 200 });
+    const 字 = t.doc.querySelector('.fx-cel-text');
+    assertEqual(字.innerHTML, 'くま・<wbr>ゆい・<wbr>そうた', '折ってよい所');
+    assertEqual(t.win.getComputedStyle(字).wordBreak, 'keep-all', '名前の途中では折らない');
+    assertEqual(t.win.getComputedStyle(t.doc.querySelector('#scr-set-playstyle .wiz-body')).overflowX, 'hidden', '下に横のつまみを出さない');
+    t.win.close();
+  });
+
   r.finish();
 })();

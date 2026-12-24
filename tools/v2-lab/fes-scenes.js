@@ -174,6 +174,8 @@ const BUILD = {
   'fes2-tv-result16': (o) => { const r = 部屋(16, o.long); クイズ解除を終える(r, true, { max: 16 }); のこり(r, 15); return lab(r, 'scr-v2-fes-tv', 'tv'); },
   'fes2-tv-play': (o) => { const r = 部屋(o.n || 8, o.long); クイズ解除の途中(r); return lab(r, 'scr-v2-fes-tv', 'tv'); },
   // 指示68-2 第2節：TV の盤。16人で50本・正しく切った瞬間（火花と「〇〇 が切った」）・のこり1本
+  // ふだんの部屋の TV（文化祭ではない）。箱の写真 public/img/box/bomb.jpg は、これを 1920×1080 で撮って 1120×630 に縮めた物（指示79 束2）
+  'fes2-tv-play-plain': (o) => { const r = 部屋(o.n || 8, o.long); r.members.forEach((m) => { m.name = { くまくん: 'あき', 'ふう②': 'ほし' }[m.name] || m.name; }); クイズ解除の途中(r); r.fes = null; return lab(r, 'scr-v2-fes-tv', 'tv'); },
   'fes2-tv-play16': (o) => { const r = 部屋(16, o.long); クイズ解除の途中(r, { max: 16 }); return lab(r, 'scr-v2-fes-tv', 'tv'); },
   'fes2-tv-play-cut': (o) => { const r = 部屋(o.n || 8, o.long); クイズ解除の途中(r); const c = r.bomb.entries[Object.keys(r.bomb.entries)[0]].order[14];
     return lab(r, 'scr-v2-fes-tv', 'tv', { cut: { uid: c, name: r.bomb.names[r.bomb.solvedBy[c]], fresh: true } }); },
@@ -236,7 +238,7 @@ const SCENES = [
   ['fes2-safety', 'phone', 'f1'], ['fes2-cd', 'phone', 'f10'], ['fes2-tv-cd', 'tv', 't10'],
   ['fes2-join', 'phone', 'f2a'], ['fes2-join-on', 'phone', null], ['fes2-join-bad', 'phone', 'f2b'],
   ['fes2-lobby', 'phone', 'f3'], ['fes2-fb', 'phone', 'f4'], ['fes2-fbmini', 'phone', null],
-  ['fes2-play', 'phone', 'f11'], ['fes2-play16', 'phone', null], ['fes2-result16', 'phone', null], ['fes2-tv-result16', 'tv', null], ['fes2-tv-play16', 'tv', null], ['fes2-tv-play-cut', 'tv', null], ['fes2-tv-play-last', 'tv', null], ['fes2-tv-play', 'tv', 't11'],
+  ['fes2-play', 'phone', 'f11'], ['fes2-play16', 'phone', null], ['fes2-result16', 'phone', null], ['fes2-tv-result16', 'tv', null], ['fes2-tv-play16', 'tv', null], ['fes2-tv-play-plain', 'tv', null], ['fes2-tv-play-cut', 'tv', null], ['fes2-tv-play-last', 'tv', null], ['fes2-tv-play', 'tv', 't11'],
   ['fes2-look', 'phone', 'f5a'], ['fes2-look-icon', 'phone', 'f5b'], ['fes2-look-name', 'phone', 'f5c'],
   ['fes2-vote', 'phone', 'f7'], ['fes2-vote-t', 'phone', null], ['fes2-voted', 'phone', null], ['fes2-decide', 'phone', 'f8'], ['fes2-decide-one', 'phone', null], ['fes2-ready', 'phone', 'f9'], ['fes2-readied', 'phone', null],
   ['fes2-wait', 'phone', null], ['fes2-result', 'phone', 'f12'], ['fes2-boom', 'phone', null], ['fes2-quit', 'phone', 'f13'], ['fes2-staff', 'phone', 'f14'],

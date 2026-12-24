@@ -6,20 +6,23 @@
 // 爆発の回は第3部（爆発演出）で撮るので、ここでは通さない。
 
 const path = require('path');
-// 問題文で問題バンクを引き、**いま画面に出ている3択に入っている**正解を返す
-const QB = "(function(q){var cs=Array.from(document.querySelectorAll('#rtBombChoices .pk-btn')).map(function(x){return x.textContent;});var all=[];Object.keys(QuizBank.QUESTIONS).forEach(function(k){all=all.concat(QuizBank.QUESTIONS[k]);});var h=all.find(function(x){return x.q===q&&cs.indexOf(x.choices[x.correct])!==-1;});return h?h.choices[h.correct]:null;})";
+// 解除中の画面（指示68-2 第5節から、ふだんの部屋も文化祭と同じ新しい見た目）。盤のマスと、問題のシート
+const 盤 = '#scr-v2-fes-lobby .v2-bcell';
+const 答えの札 = '#scr-v2-fes-lobby [data-fes-ans]';
+const 結果か = "((document.querySelector('.screen.active')||{}).id==='scr-rt-bomb' && /結果/.test((document.getElementById('rtBombPhase')||{}).textContent||''))";
 
 /** 1本解く（コードを押す→3択で正解を押す）。解けたら true、押せるコードが無ければ false */
 async function 一本解く(W, dev) {
-  const 開けた = await dev.ev("(function(){var b=Array.from(document.querySelectorAll('#rtBombBoard .bomb-wire-btn')).find(function(x){return !x.classList.contains('solved')&&!x.classList.contains('taken')&&!x.disabled;}); if(!b) return false; b.click(); return true;})()");
+  const 開けた = await dev.ev("(function(){var b=Array.from(document.querySelectorAll('" + 盤 + "')).find(function(x){return !x.classList.contains('is-solved')&&!x.classList.contains('is-try')&&!x.disabled;}); if(!b) return false; b.click(); return true;})()");
   if (!開けた) return false;
   await W.sleep(80);
-  const 出た = await dev.until("document.getElementById('rtBombOverlay').classList.contains('show') && document.querySelectorAll('#rtBombChoices .pk-btn').length===3", 4000, '3択').catch(() => false);
+  const 出た = await dev.until("document.querySelectorAll('" + 答えの札 + "').length===3", 4000, '3択').catch(() => false);
   if (!出た) return false;
   // 開けたタップを数える（W.click を通していないので、ここで足す）
   await W.sleep(1200);   // 人が問題を読む間
-  const 答え = await dev.ev(QB + "(document.getElementById('rtBombDescription').textContent)");
-  await dev.ev("(function(){var a=" + JSON.stringify(答え) + ";var b=Array.from(document.querySelectorAll('#rtBombChoices .pk-btn')).find(function(x){return a?x.textContent===a:true;}) || document.querySelector('#rtBombChoices .pk-btn'); b.click(); return true;})()");
+  await dev.ev("(function(){var bs=Array.from(document.querySelectorAll('" + 答えの札 + "')), t=bs.map(function(b){return b.dataset.fesAns;}), a=null, Q=QuizBank.QUESTIONS;" +
+    "Object.keys(Q).some(function(k){return Q[k].some(function(x){ if(x.choices&&t.every(function(c){return x.choices.indexOf(c)!==-1;})){a=x.choices[x.correct];return true;} });});" +
+    "var b=bs.find(function(x){return x.dataset.fesAns===a;})||bs[0]; if(b) b.click(); return true;})()");
   return true;
 }
 
@@ -53,7 +56,7 @@ module.exports = {
     W.メモ('カウントダウン中の吹き出し：' + JSON.stringify(cd));
     if (cd.吹き出し && cd.数字) W.気づいた('困る', 'カウントダウンの数字が出ている最中に、チュートリアルの吹き出しが出ている（1-3 再現）', 'scr-rt-bomb');
     await W.待つ('参加者', '盤が出る', '演出待ち',
-      () => part.until("document.querySelectorAll('#rtBombBoard .bomb-wire-btn').length>0 && !document.querySelector('.fx-countdown')", 15000), { 間: 800 });
+      () => part.until("document.querySelectorAll('" + 盤 + "').length>0 && !document.querySelector('.fx-countdown')", 15000), { 間: 800 });
 
     // ---- チュートリアル（見ると答えた人だけ）：吹き出しが出ていれば、1手順として撮る ----
     const 吹き出し = await part.ev("(function(){var t=document.querySelector('.tut-say');return !!t && t.getBoundingClientRect().width>0;})()");
@@ -64,7 +67,7 @@ module.exports = {
     // ---- 遊ぶ：人の役と進行役が、交互に1本ずつ解く（bot も裏で解く） ----
     let 回 = 0;
     for (let i = 0; i < 60; i++) {
-      const 終わった = await part.ev("/結果/.test((document.getElementById('rtBombPhase')||{}).textContent||'') || !!document.querySelector('.fx-cel,.fx-blackout')");
+      const 終わった = await part.ev(結果か + " || !!document.querySelector('.fx-cel,.fx-blackout')");
       if (終わった) break;
       const dev = (i % 2 === 0) ? part : host;
       const ok = await W.手順を(dev.name, 'コードを1本解く（コード→3択）', '押す', async () => {
@@ -77,8 +80,8 @@ module.exports = {
     }
 
     // ---- 決着 ----
-    await W.待つ('参加者', '解除の祝い', '演出待ち', () => part.until("!!document.querySelector('.fx-cel') || /結果/.test((document.getElementById('rtBombPhase')||{}).textContent||'')", 20000), { 間: 600 });
-    await W.待つ('参加者', '結果', '演出待ち', () => part.until("!document.querySelector('.fx-blackout,.fx-cel,.fx-shutter') && /結果/.test((document.getElementById('rtBombPhase')||{}).textContent||'')", 20000), { 間: 900 });
+    await W.待つ('参加者', '解除の祝い', '演出待ち', () => part.until("!!document.querySelector('.fx-cel') || " + 結果か, 20000), { 間: 600 });
+    await W.待つ('参加者', '結果', '演出待ち', () => part.until("!document.querySelector('.fx-blackout,.fx-cel,.fx-shutter') && " + 結果か, 20000), { 間: 900 });
     // 称号の幕が出ていれば、それも撮る（押さない＝放置で消えるかを見る）
     const 称号 = await part.ev("!!document.querySelector('#titleGotOverlay.show')");
     if (称号) W.メモ('参加者に称号の幕が出ている');
@@ -105,7 +108,7 @@ module.exports = {
         await W.手順を('進行役', 'つぎは？：もう一度（さっきと同じ設定でそのまま）', '押す', () => W.press(host, /^もう一[度回]/), { 間: 1200 });
         await W.準備OKまで(part);
         await W.準備OKまで(host);
-        await W.待つ('参加者', '2回目の3-2-1', '他の人待ち', () => part.until("!!document.querySelector('.fx-countdown') || (document.querySelector('.screen.active')||{}).id==='scr-rt-bomb'", 20000), { 間: 800 });
+        await W.待つ('参加者', '2回目の3-2-1', '他の人待ち', () => part.until("!!document.querySelector('.fx-countdown') || (document.querySelector('.screen.active')||{}).id==='scr-v2-fes-lobby'", 20000), { 間: 800 });
       }
     });
   }

@@ -44,7 +44,7 @@ async function 長押し(W, dev, sel, ms) {
 
 /** 2つの要素の重なり（CSS px の面積）。どちらかが見えていなければ 0 */
 async function 重なりを測る(dev, a, b) {
-  return dev.ev("(function(){function r(s){var e=document.querySelector(s);if(!e)return null;var q=e.getBoundingClientRect();if(q.width<1||q.height<1)return null;if(typeof e.checkVisibility==='function'&&!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return null;return q;}" +
+  return dev.ev("(function(){function r(s){var e=document.querySelector(s);if(!e)return null;var q=e.getBoundingClientRect();if(/scr-title/.test(e.className)){var g=document.createRange();g.selectNodeContents(e);q=g.getBoundingClientRect();}if(q.width<1||q.height<1)return null;if(typeof e.checkVisibility==='function'&&!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return null;return q;}" +
     "var A=r(" + JSON.stringify(a) + "),B=r(" + JSON.stringify(b) + ");if(!A||!B)return {面積:0};" +
     "var w=Math.min(A.right,B.right)-Math.max(A.left,B.left),h=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);" +
     "return {面積:(w>0&&h>0)?Math.round(w*h):0, A:[Math.round(A.left),Math.round(A.top),Math.round(A.width),Math.round(A.height)], B:[Math.round(B.left),Math.round(B.top),Math.round(B.width),Math.round(B.height)]};})()");
@@ -156,7 +156,7 @@ async function 結果まで(W, h, 何回目) {
   W.メモ('スコアの並び：' + 並び.join(' ／ '));
   // 同じ点なのに順位の数字が違う（👑 と 2 など）ことがあるので、数で確かめる
   const 点 = 並び.map((s) => +s.split(' ').pop());
-  if (点.length > 1 && 点[0] === 点[1] && 点[0] > 0) {
+  if (点.length > 1 && 点[0] === 点[1] && 点[0] > 0 && 並び[0].split(' ')[0] !== 並び[1].split(' ')[0]) {
     W.気づいた('気になる', 何回目 + '：同じ点（' + 点[0] + '点）なのに、スコアの順位が「' + 並び[0].split(' ')[0] + '」と「' + 並び[1].split(' ')[0] + '」に分かれている（直前の祝い：' + JSON.stringify(祝い) + '）', 'scr-score');
   }
 }
@@ -214,7 +214,7 @@ module.exports = {
     const 部屋の注意 = await h.ev("(function(){var s=document.getElementById('scr-setup');var t=Array.from(s.querySelectorAll('.mic-status')).map(function(e){return e.textContent.trim();}).find(function(x){return /部屋/.test(x);})||'';" +
       "var b=Array.from(s.querySelectorAll('button')).filter(function(x){return x.getBoundingClientRect().width>0;}).map(function(x){return (x.innerText||'').trim();});return {注意:t, ボタン:b};})()");
     W.メモ('プレイヤーの画面の注意書き：' + JSON.stringify(部屋の注意));
-    if (部屋の注意.注意 && !部屋の注意.ボタン.some((t) => /部屋/.test(t))) {
+    if (部屋の注意.注意 && !/最初の画面/.test(部屋の注意.注意) && !部屋の注意.ボタン.some((t) => /部屋/.test(t))) {
       W.気づいた('困る', 'プレイヤーの画面に「' + 部屋の注意.注意 + '」とあるが、この画面に「部屋」のボタンは無い（見えているボタン：' + 部屋の注意.ボタン.join('／') + '）。部屋の入口は入口の画面にしか無い', 'scr-setup');
     }
     await W.手順を('進行役', 'プレイヤー：人数を4人にする（＋を2回）', '押す', async () => {
@@ -258,7 +258,7 @@ module.exports = {
     const 分 = Math.round((Date.now() - 始まり) / 6000) / 10;
     W.メモ('1回目のラウンド：お題が出てから「ラウンド終了！」まで ' + 分 + '分');
     const 目安分 = +(String(目安).match(/(\d+)分/) || [])[1];
-    if (目安分 && 目安分 >= 分 * 2) {
+    if (目安分 && 目安分 >= 分 * 2 && /ラウンド/.test(目安)) {
       W.気づいた('気になる', '準備はいい？ は「' + 目安 + '」と出すが、1ラウンドはタイマーの3:00で「ラウンド終了！」になる（実測 ' + 分 + '分）。同じ「ラウンド」が別の長さを指している', 'scr-ready');
     }
     W.メモ('1回目の集計：' + JSON.stringify(一回目));
@@ -330,6 +330,10 @@ module.exports = {
       }
     }
     // ---- そのまま3回目へ（モード・設定は何も変えない） ----
+    // 「ルールを変える」の ← は「つぎは？」にもどる（指示79 束2 で確かめた）。そこからは「もう一回」で始まる
+    if ((await h.screen()) === 'scr-next') {
+      await W.手順を('進行役', 'つぎは？：もう一回', '押す', () => W.press(h, /^もう一[度回]/), { 間: 900 });
+    }
     if ((await h.screen()) !== 'scr-ready') {
       await W.設定を進める({ cassetteId: 'aresoredorekore', 名: 'あれそれどれこれ', 終わり: 'scr-ready' });
     }
@@ -343,6 +347,7 @@ module.exports = {
     await 結果まで(W, h, '3回目');
     await W.手順を('進行役', '3回目の結果：つぎは？', '押す', () => W.tap(h, '#toNextBtn'),
       { 待ち: { 種類: '演出待ち', 何を: 'つぎは？の画面', until: () => W.画面は(h, 'scr-next') }, 間: 700 });
+    // メンバーを入れなおすかは、次のゲームを選んだ時に聞く（指示79 束2）。ここでは出ない
     // ---- 一覧から えらぶ（もとの「別のカセットへ」・指示68-0b B10。試合を終える）。いちばん最後 ----
     const 別 = await W.ボタンを試す(h, /一覧から えらぶ|別のカセットへ/, { 名: 'つぎは？：一覧から えらぶ（いちばん最後）', 間: 1500, 確かめて進む: true });
     W.終わり方を('別のカセットへの行き先', 別.行き先 + '（後ろの画面：' + (await h.screen()) + '）');

@@ -583,7 +583,7 @@ function votesFrom(list) {
       await sleep(win, 200);
     }
     await waitScreen(win, doc, 'scr-score', 6000);
-    // 棚に戻る時、「つぎは、メンバーを入力しなおしますか？」を断って同じ人たちで続ける。
+    // 次のゲームを選んだ時の「メンバーを入力しなおしますか？」を断って同じ人たちで続ける。
     //
     // **ここは win.confirm を差し替えて `asked >= 1` を見ていた。**
     // 第39弾で標準ダイアログを全廃したので、差し替えても誰も呼ばない。
@@ -599,14 +599,15 @@ function votesFrom(list) {
     });
     await chooseNext(win, doc, 'shelf');
     await sleep(win, 300);
+    await waitScreen(win, doc, 'scr-v2-pick', 8000);
+    assert(!出た見出し.some((h) => /入力しなおし/.test(h)), '一覧にもどっただけでは、まだ聞かない（指示79 束2）');
+
+    // 同じ人たちで、1ターン版を始め直す。聞かれるのは、次のゲームを選んだ時
+    await startWordwolf(win, doc, 'wordwolf', players, 1);
     止める();
     assert(出た見出し.some((h) => /入力しなおし/.test(h)),
       'メンバーを入力しなおすか聞かれる（出たのは：' +
       (出た見出し.join('／') || '何も出なかった') + '）');
-    await waitScreen(win, doc, 'scr-v2-pick', 8000);
-
-    // 同じ人たちで、1ターン版を始め直す
-    await startWordwolf(win, doc, 'wordwolf', players, 1);
     const second = await revealTopics(win, doc);
     assertEqual(Object.keys(second.topics).length, players.length,
       '新しい試合では全員にお題が配られる');

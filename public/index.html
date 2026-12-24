@@ -328,7 +328,7 @@
   /* ---------- mode ----------
      指示66-3：モード画面は新しい見た目（.v2 の S4）になった。前の .scr-head-row・.gear-btn・.mode-score-preview は着る人がいないので消した */
   .timer-picker{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:4px;}
-  .tp-label{font-size:var(--fs-body);font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;}
+  .tp-label{display:block;font-size:var(--fs-body);font-weight:700;margin-bottom:8px;}   /* 指示79 束2：左右に離す並べ方だと、絵文字が左はし・字が右はしに分かれた */
   .tp-label span{font-family:'DotGothic16',monospace;color:var(--stamp-deep);font-size:16px;}
   #tpSlider{width:100%;accent-color:var(--stamp);}
   .handicap-picker{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;}
@@ -531,7 +531,7 @@
     0%,100%{transform:scale(1);box-shadow:none;}
     50%{transform:scale(1.06);box-shadow:0 0 0 4px rgba(210,74,60,.18);}
   }
-  .pause-btn{width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:15px;cursor:pointer;}
+  .pause-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:17px;line-height:1;cursor:pointer;}
   .pause-btn.on{background:var(--gold);border-color:var(--gold);color:#fff;} /* 7：peek表示中が分かるように */
   .describer-banner{
     background:var(--ink);color:var(--paper);text-align:center;font-weight:700;font-size:14px;
@@ -547,7 +547,7 @@
   .ng-chip{background:#fff;border:1px solid var(--stamp);color:var(--stamp-deep);font-size:12px;padding:5px 10px;border-radius:999px;text-decoration:line-through;}
   .one-word-badge{display:inline-block;margin-top:8px;background:var(--teal);color:#fff;font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:999px;}
   .result-row{display:flex;gap:8px;margin-top:14px;}
-  .result-btn{flex:1;border:none;border-radius:8px;padding:13px 6px;font-family:'Zen Maru Gothic';font-weight:700;font-size:13px;cursor:pointer;}
+  .result-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:48px;white-space:nowrap;border:none;border-radius:8px;padding:13px 6px;font-family:'Zen Maru Gothic';font-weight:700;font-size:13px;cursor:pointer;}
   .result-correct{background:var(--teal);color:#fff;}
   .result-wrong{background:#fff;border:1px solid var(--line);color:var(--ink-soft);}
   .result-foul{background:#fff;border:1px solid var(--stamp);color:var(--stamp-deep);}
@@ -1106,6 +1106,7 @@
   .fx-cel-hero{position:relative;line-height:1;margin-bottom:14px;}
   .fx-cel-icon{font-size:min(38vw,180px);line-height:1;}
   .fx-cel-text{
+    word-break:keep-all;overflow-wrap:anywhere;   /* 1行に入らない長い名前だけ、途中でも折る */
     position:relative;font-family:'Shippori Mincho',serif;font-weight:800;
     font-size:clamp(30px,11vw,52px);line-height:1.25;
     text-shadow:0 3px 18px rgba(0,0,0,0.30);
@@ -2471,7 +2472,7 @@
      「中身の高さ」で、これが `overflow` に勝ってしまうため（縦並びの定番の穴）。 */
   .screen:has(> .wiz-body){max-height:100vh;max-height:100dvh;}
   .wiz-body{
-    flex:1;overflow-y:auto;min-height:0;
+    flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;   /* 横は巻かない：つまみの押せる広さ（見えない枠）が右に出て、下に横のつまみが出ていた（指示79 束2） */
     /* **巻けることが、見て分かるようにする**（49-2）。
        中身が続いている端にだけ影が出る（`local` と `scroll` の組み合わせ）。
        いちばん上／いちばん下まで巻くと、その側の影は自然に消える */
@@ -8148,7 +8149,7 @@
     <!-- 第26弾-3-6：ここは1台をまわす遊び方。1人1台で遊びたい人が、
          気づかないまま進んでしまわないように控えめに置いておく（止めはしない） -->
     <div class="mic-status" style="margin-bottom:12px;line-height:1.7;">
-      みんなでスマホを使いたい時は、先に下の「部屋」から始めてください。
+      みんなのスマホで遊ぶ時は、いちばん最初の画面の「部屋をつくる」から始めてください。
     </div>
     <div class="stepper">
       <button id="playerMinusBtn">−</button>
@@ -10414,7 +10415,7 @@
       <button class="picker-back" id="pickerBackBtn">← もどる</button>
       <div class="picker-title">だれが正解した？</div>
       <div class="picker-grid" id="pickerGrid"></div>
-      <button class="btn btn-ghost" id="pickerSkipBtn" style="margin-top:16px;">誰か記録しない</button>
+      <button class="btn btn-ghost" id="pickerSkipBtn" style="margin-top:16px;">だれが当てたかは記録しない</button>
     </div>
   </div>
 
@@ -13375,7 +13376,7 @@
     selectGame(games[0]);
   }
   // ゲームが決まったら、プレイヤー設定 or モード選択へ進む（従来と同じ分岐）
-  function selectGame(gameId){
+  async function selectGame(gameId){
     state.selectedGameId = gameId;
     // モードが今のゲームのものでなければ、そのゲームの先頭モードに切り替える
     var list = visibleModes();
@@ -13397,6 +13398,15 @@
      */
     var チップと食い違う = !state.playersLive && state.players.length
       && shelfHeads && shelfHeads !== state.players.length;
+    // 指示79 束2：前と同じ顔ぶれかは、次のゲームが決まってから聞く（もとは、一覧にもどったとたん・次を決める前に聞いていた）
+    if(state.askPlayers && state.players.length && !チップと食い違う){
+      var ここ = el('scr-v2-pick').classList.contains('active') ? 'scr-v2-pick' : 'scr-game';
+      state.needPlayerSetup = !!await UiKit.confirm('メンバーを入力しなおしますか？',
+        '前は ' + state.players.map(function(p){ return p.name; }).join('・') + ' で遊びました',
+        { ok: '入力しなおす', cancel: 'このまま続ける', calm: true });
+      if(state.selectedGameId !== gameId || !el(ここ).classList.contains('active')) return;   // 聞いている間に、ほかの画面へ移った
+    }
+    state.askPlayers = false;
     if(state.players.length === 0 || state.needPlayerSetup || チップと食い違う){
       state.needPlayerSetup = false;
       goTo('scr-setup');
@@ -13767,6 +13777,7 @@
     shCfg: { ladder:ShinkaLogic.既定.はしご, throwSec:ShinkaLogic.既定.持ち時間,
              drawMax:ShinkaLogic.既定.あいこ上限, limitSec:ShinkaLogic.既定.打ち切り },
     opts: { describe:'human', seal:'none', survival:false, showSeal:true }, // 第10弾：あそびかたオプション
+    askPlayers: false,      // 次のゲームを選んだ時に、メンバーを入れなおすか聞く（指示79 束2）
     needPlayerSetup: false, // 第12弾：次にゲームを始める時にプレイヤー設定を出すか
     /**
      * 第52弾 52-1：**その名簿が、いま「何人いるか」の権威か。**
@@ -27433,7 +27444,7 @@
    * 正確である必要はない。目安として伝わればいい。
    *
    * @returns {{min:number, perRound:boolean}} perRound=true は
-   *   「終わりが決まっていない遊び（1ラウンドあたり）」という意味
+   *   「終わりが決まっていない遊び（全員が1回ずつ説明する長さ）」という意味。1人の番を「ラウンド」と呼ぶので、これをラウンドと書かない
    */
   /**
    * 遊びの目安時間。**モードと人数は外から渡せる**（第41弾）。
@@ -27520,7 +27531,7 @@
     var est = estimatePlayMinutes();
     el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b>　'+escapeHtml(names)+
       '<div class="ready-est" id="readyEst">⏳ ' +
-        (est.perRound ? '1ラウンド だいたい ' : 'だいたい ') + est.min + '分</div>' +
+        (est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分</div>' +
       (tags ? '<div class="opt-tag-row">'+tags+'</div>' : '');
     resetHoldRing();
     // 指示57：手渡しの「準備OKの前」はここ（2-4）。
@@ -30948,7 +30959,7 @@
     var on = state.timerEnabled;
     el('playTimer').style.display = on ? 'inline-block' : 'none';
     el('pauseBtn').style.display = on ? 'inline-flex' : 'none';
-    el('endRoundBtn').style.display = on ? 'none' : 'inline-flex';
+    el('endRoundBtn').style.display = 'inline-flex';   // 指示79 束2：時計がある時も出す（早く当て終わっても、3分待つしかなかった）
     el('pauseBtn').textContent = '⏸';
     // 第18弾-6：ワードウルフの話し合いは、時間を待たずに投票へ進めるようにする
     // （話がまとまったのに待たされるのはテンポが悪いため）
@@ -30971,7 +30982,17 @@
       startPlayTimer(); el('pauseBtn').textContent = '⏸';
     }
   });
-  el('endRoundBtn').addEventListener('click', finishPlayRound);
+  // 時計が動いている時は、となりの ⏸ との押しまちがいで番が終わらないように、たずねる（たずねている間は時計を止める）
+  el('endRoundBtn').addEventListener('click', async function(){
+    if(!state.timerEnabled) return finishPlayRound();
+    var gen = playGen, ran = play.running, T = UiText.V2.番を終える;
+    if(play.remaining <= 0) return;
+    if(ran){ clearInterval(play.interval); play.running = false; }
+    var yes = await UiKit.confirm(T.見出し, T.本文, { ok: T.はい, cancel: T.いいえ });
+    if(!playAlive(gen)) return;
+    if(yes) finishPlayRound();
+    else if(ran) startPlayTimer();
+  });
 
   function getStat(name){
     if(!state.topicStats[name]) state.topicStats[name] = {correct:0, wrong:0, foul:0};
@@ -31397,10 +31418,12 @@
   // ===================== 9. score =====================
   function enterScore(){
     var sorted = state.players.slice().sort(function(a,b){ return b.score - a.score; });
-    el('scoreList').innerHTML = sorted.map(function(p, i){
-      var rankMark = i === 0 && p.score > 0 ? '👑' : (i+1);
+    el('scoreList').innerHTML = sorted.map(function(p){
+      // 同じ点は同じ順位（指示79 束2。「みんなと同じ」の結果と同じ数え方）。直前の祝いは、同じ点の人をみんな「いちばん」と呼ぶ
+      var rank = sorted.filter(function(q){ return q.score > p.score; }).length + 1, top = rank === 1 && p.score > 0;
+      var rankMark = top ? '👑' : rank;
       return '<div class="player-row'+(p.eliminated ? '" style="opacity:.5;' : '')+'">'+
-        '<div class="rank'+(i===0 && p.score>0 ? ' gold':'')+'">'+rankMark+'</div>'+
+        '<div class="rank'+(top ? ' gold':'')+'">'+rankMark+'</div>'+
         '<div class="p-name">'+escapeHtml(p.name)+(p.eliminated ? ' 💀' : '')+
           // 第18弾（案B併記）：積み重ねが見えるよう、勝った回数も小さく出す
           (state.winCounts[p.id] ? '<div class="mic-status">🏅 '+state.winCounts[p.id]+'勝</div>' : '')+
@@ -31427,7 +31450,10 @@
       }
     }
     // 第32弾-E 第1部・第2部：2人組の一言（隅に静かに）
-    el('scorePairNote').innerHTML = pairNoteHtml(state.pairNote);
+    // 指示79 束2：同じ顔ぶれでは1回だけ・1行だけ（番ごとに同じ2行が、いつも出ていた）
+    var 顔ぶれ = state.players.map(function(p){ return p.name; }).slice().sort().join('／'), 出す = !!state.pairNote && state.pairSeen !== 顔ぶれ;
+    if(出す) state.pairSeen = 顔ぶれ;
+    el('scorePairNote').innerHTML = 出す ? '<div class="pair-note">' + (pairNoteLines(state.pairNote, true)[0] || '') + '</div>' : '';
     // 指示60 A-2：クリア演出（杏色の札）。祝う相手は enterReveal が決めてある
     if(play.clearNext){
       var 祝う = play.clearNext;
@@ -31454,9 +31480,14 @@
     return '<div class="pair-note">' + lines.join('<br>') + '</div>';
   }
   /** 2人組の記録の一言の行（字は esc 済み）。今までの待合と、新しい見た目の待合（指示66-3）が同じ文を出す */
-  function pairNoteLines(note){
+  function pairNoteLines(note, short){
     if(!note) return [];
     var lines = [];
+    if(short){
+      var f0 = (note.fresh || [])[0];
+      return f0 ? ['✨ ' + escapeHtml(f0.a) + ' さんと ' + escapeHtml(f0.b) + ' さんは、はじめまして']
+        : note.top ? ['🤝 ' + escapeHtml(note.top.a) + ' さんと ' + escapeHtml(note.top.b) + ' さんは、' + note.top.count + '回目'] : [];
+    }
     (note.fresh || []).slice(0, 2).forEach(function(f){
       lines.push('✨ ' + escapeHtml(f.a) + ' さんと ' + escapeHtml(f.b) +
         ' さんは、今日が初めての組み合わせです');
@@ -31527,7 +31558,7 @@
     var n = room ? currentPlayerCount() : state.players.length;
     // 指示68-0b B10：さっきのゲームに、人数と時間（見本 e5a：6人・8分）
     var est = pm ? estimatePlayMinutes(pm.id, n) : null;
-    var meta = [n ? n + UiText.V2.人 : '', est && est.min ? N.分前 + est.min + N.分後 : ''].filter(Boolean).join('・');
+    var meta = [n ? n + UiText.V2.人 : '', est && est.min && !est.perRound ? N.分前 + est.min + N.分後 : ''].filter(Boolean).join('・');
     var scr = el('scr-next');
     scr.innerHTML = V2Home.next({ host: host, room: !!room, choices: choices, wait: n,
       game: info ? { world: info.world, name: info.name, meta: meta } : null });
@@ -31604,15 +31635,8 @@
     home.pick.focus = state.selectedCassetteId || null; home.pick.open = false;
     goTo('scr-v2-pick');
   }
-  // 第12弾-7：毎回プレイヤーを入力させると煩わしいので、終わる時に一度だけ聞く
-  async function askPlayerChange(){
-    if(!state.players.length) return;
-    // 以前は「OK＝入力しなおす／キャンセル＝このまま」と、
-    // **ボタンの意味を本文で説明していた**。ボタン自身に意味を持たせる
-    state.needPlayerSetup = !!await UiKit.confirm('つぎは、メンバーを入力しなおしますか？',
-      'このまま続けることもできます',
-      { ok: '入力しなおす', cancel: 'このまま続ける' });
-  }
+  // 第12弾-7：毎回プレイヤーを入力させると煩わしいので、一度だけ聞く。聞くのは、次のゲームを選んだ時（selectGame・指示79 束2）
+  function askPlayerChange(){ state.askPlayers = !!state.players.length; }
 
   // ===================== settings overlay =====================
   // ===================== 第32弾-B 第1部：設定 =====================
@@ -33471,7 +33495,7 @@
   }
   /** 文化祭でない部屋を、文化祭の画面の部品（V2Fes）で描くための「解除中」の札 */
   function bombV2Fes(){
-    return { phase: 'play', round: 0, played: { mode: 'bomb-coop', round: 0, ids: [] }, max: 16, inset: 0, games: [], next: [] };
+    return { phase: 'play', plain: true, round: 0, played: { mode: 'bomb-coop', round: 0, ids: [] }, max: 16, inset: 0, games: [], next: [] };
   }
   function fesWantScreen(){
     var room = fesRoom(); if(!room) return null;
@@ -33626,7 +33650,7 @@
   function fesRender(cur, lab){
     var room = lab ? lab.room : (fesRoom() || bombV2Room()); if(!room) return;
     var scr = el(cur); if(!scr) return;
-    if(lab){ fes.fb = lab.fb || null; fes.sel = lab.sel || null; fes.selRound = room.fes.round + ':' + room.fes.phase; }
+    if(lab){ fes.fb = lab.fb || null; fes.sel = lab.sel || null; var lf = room.fes || bombV2Fes(); fes.selRound = lf.round + ':' + lf.phase; }
     var view = lab ? fesView(lab.room, lab.you, lab.meId) : fesView(room), f = room.fes || bombV2Fes();
     if(!lab && cur === 'scr-v2-fes-lobby') fesFeedbackCheck(view);
     view.fb = fes.fb;

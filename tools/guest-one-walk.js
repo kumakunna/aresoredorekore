@@ -2,6 +2,7 @@
 // tools/guest-one-walk.js — ログインしていない人が、1台で遊べるゲームを全部、結果の画面まで通す（指示80 1-4）
 //
 //   node tools/guest-one-walk.js [--jobs 6] [--only wordwolf,normal] [--port 3041] [--cdp 9341] [--out .cache/guest-one]
+//   node tools/guest-one-walk.js --only normal --laps 2 --clock   … 「つぎは？」まで2周（「もう一回」で続ける）。--clock は時計をつけたまま（🏁 の確かめの窓も通る）
 //
 // 通すモードは、画面から読む（「1台で遊ぶ」の一覧で主ボタンが押せるゲーム × 「どう遊ぶ？」に出る札）。名前の一覧は持たない。
 // 見る所：①ログインの画面が1度も出ない ②結果の画面（得点・爆弾の終わり）まで着く ③画面の例外0 ④サーバーに記録が増えていない。
@@ -12,7 +13,7 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 const { launch, sleep } = require('./cdp.js');
 const ROOT = path.join(__dirname, '..'), argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i === -1 ? d : argv[i + 1]; };
-const PORT = +arg('port', 3041), CDP = +arg('cdp', 9341), JOBS = +arg('jobs', 6), ONLY = arg('only', ''), OUT = path.resolve(ROOT, arg('out', '.cache/guest-one'));
+const PORT = +arg('port', 3041), CDP = +arg('cdp', 9341), JOBS = +arg('jobs', 6), ONLY = arg('only', ''), OUT = path.resolve(ROOT, arg('out', '.cache/guest-one')), LAPS = +arg('laps', 0), CLOCK = argv.includes('--clock');
 const H = 'http://127.0.0.1:' + PORT, 名前 = ['あき', 'びび', 'ちか', 'でん', 'えみ', 'ふう', 'げん', 'はな'], 終わり = ['scr-score', 'scr-bomb-end'];
 const 今 = "(document.querySelector('.screen.active')||{}).id", 限り = 110000;
 
@@ -21,7 +22,7 @@ const 進める = `(function(){
   var id = ${今}, d = document, vis = function(e){ return !!e && !e.disabled && e.offsetParent !== null; }, q = function(s){ return Array.prototype.filter.call(d.querySelectorAll('#' + id + ' ' + s), vis)[0]; }, any = function(s){ return Array.prototype.filter.call(d.querySelectorAll(s), vis)[0]; };   // any は、画面の外に置いてある重なり（3択・だれが正解）
   var tap = function(e){ if (e) e.click(); return !!e; }, hold = function(e){ if (e && Date.now() - (window.__held || 0) > 2500) { window.__held = Date.now(); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
   var ui = Array.prototype.filter.call(d.querySelectorAll('.ui-layer .ui-panel [data-ui="ok"]'), vis)[0]; if (ui) { tap(ui); return id; }
-  var clock = d.getElementById('timerEnableToggle'); if (id === 'scr-set-timer' && clock && clock.classList.contains('on')) { tap(clock); return id; }   // 時計なし（3分待たないため。終わりは 🏁）
+  var clock = d.getElementById('timerEnableToggle'); if (!window.__clock && id === 'scr-set-timer' && clock && clock.classList.contains('on')) { tap(clock); return id; }   // 時計なし（3分待たないため。終わりは 🏁）
   if (id === 'scr-mode-rules') tap(q('#rulesStartBtn'));
   else if (id === 'scr-ready') hold(q('#holdBtn'));
   else if (id === 'scr-nightfall') tap(q('#nfNextBtn'));
@@ -77,9 +78,17 @@ const 進める = `(function(){
     try {
       await どう遊ぶ(d, t.home, t.game);
       await d.ev('(document.querySelector(\'#modeCards [data-id="' + t.mode + '"]\').click(),1)'); await sleep(200); await d.click('#modeNextBtn');
-      let at = '';
-      while (Date.now() - t0 < 限り) {
+      let at = '', 周 = 0;
+      await d.ev('(window.__clock=' + CLOCK + ',1)');
+      while (Date.now() - t0 < 限り * Math.max(1, LAPS)) {
         at = await d.ev(進める); if (道[道.length - 1] !== at) 道.push(at);
+        if (LAPS && at === 'scr-score') {
+          周++; await sleep(1500); await d.shot(path.join(OUT, t.mode + '-' + 周 + '-score.jpg'));
+          await d.click('#toNextBtn'); await d.until(今 + "==='scr-next'", 5000, 'つぎは？'); await sleep(700); await d.shot(path.join(OUT, t.mode + '-' + 周 + '-next.jpg'));
+          道.push('scr-next');
+          if (周 >= LAPS) break;
+          await d.ev('(window.__ok=0,window.__held=0,1)'); await d.click('#scr-next [data-next="again"]'); await sleep(600); continue;
+        }
         if (at === 'scr-login' || 終わり.indexOf(at) !== -1) break;
         await sleep(300);
       }

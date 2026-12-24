@@ -870,7 +870,8 @@
     }
     n.innerHTML = '<div class="fx-cel-glow"></div><div class="fx-cel-pieces"></div>' +
       '<div class="fx-cel-hero">' + 主役 + '</div>' +
-      '<div class="fx-cel-text">' + esc(opt.text || '') + '</div>' +
+      // 並んだ名前（くま・ゆい・そうた）は「・」のあとだけで折る（指示79 束2。名前の途中で折れていた）
+      '<div class="fx-cel-text">' + esc(opt.text || '').replace(/・/g, '・<wbr>') + '</div>' +
       (opt.sub ? '<div class="fx-cel-sub">' + esc(opt.sub) + '</div>' : '') +
       '<div class="fx-banner-skip">タップでとばす</div>';
     舞わせる(n.querySelector('.fx-cel-pieces'), opt);

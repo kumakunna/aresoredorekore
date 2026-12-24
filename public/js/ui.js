@@ -193,6 +193,7 @@
 
   /**
    * @param o.kind  'confirm' | 'danger' | 'info' | 'ask'
+   * @param o.calm  「しない」の方がふつうの時：強いボタン（塗り）を、もう片方に付ける
    * @param o.title 見出し（1行）
    * @param o.body  本文（2〜3行）
    * @param o.ok    主ボタンの文言
@@ -218,8 +219,8 @@
              (o.min != null ? ' min="' + o.min + '"' : '') +
              (o.max != null ? ' max="' + o.max + '"' : '') + '>' : '') +
       '<div class="ui-acts">' +
-        '<button class="ui-btn ui-btn-main" data-ui="ok">' + esc(okWord) + '</button>' +
-        (one ? '' : '<button class="ui-btn ui-btn-quiet" data-ui="cancel">' + esc(cancelWord) + '</button>') +
+        '<button class="ui-btn ' + (o.calm ? 'ui-btn-quiet' : 'ui-btn-main') + '" data-ui="ok">' + esc(okWord) + '</button>' +
+        (one ? '' : '<button class="ui-btn ' + (o.calm ? 'ui-btn-main' : 'ui-btn-quiet') + '" data-ui="cancel">' + esc(cancelWord) + '</button>') +
       '</div>';
 
     // 取り返しがつかないものだけ、注意の振動を鳴らす

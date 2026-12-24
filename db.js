@@ -91,7 +91,12 @@ if (!列がある('users', 'display_name')) {
 }
 // 途中で足した行にも効くよう、起動のたびに空を埋める（入れ忘れの保険）
 db.exec("UPDATE users SET display_name = username WHERE display_name IS NULL OR display_name = ''");
+// 指示80：止めたアカウント（荒らした人）。止めた時刻が入っている間は、ログインできない・部屋を作れない（accounts.js・host-gate.js）
+if (!列がある('users', 'stopped_at')) db.exec('ALTER TABLE users ADD COLUMN stopped_at TEXT');
 
+// 指示80：2人組は「人数×人数」で増える。1000人の名前を1回送られると、サーバーが9秒止まった（手元で測った）。
+// だれでもアカウントを作れるので、ここで止める（部屋は20人まで、1台で遊ぶ時は index.html の PLAYER_HARD_CAP の30人まで）
+const 組の人数 = 30;
 // 第32弾-E 第1部：1ゲーム遊ぶごとに、その場の全部の2人組へ+1する。
 // 5人なら10組。新しい人が加わっても、既存の組の記録は減らない。
 const pairUpsert = db.prepare(
@@ -112,7 +117,7 @@ db.countPairs = function countPairs(userId, names) {
     (names || []).map((n) => String(n == null ? '' : n).trim()).filter(Boolean)
   ));
   if (uniq.length < 2) return;
-  countPairsTx(userId, uniq);
+  countPairsTx(userId, uniq.slice(0, 組の人数));
 };
 
 /**
@@ -127,6 +132,7 @@ db.pairInfo = function pairInfo(userId, names) {
     (names || []).map((n) => String(n == null ? '' : n).trim()).filter(Boolean)
   ));
   if (uniq.length < 2) return { top: null, fresh: [] };
+  if (uniq.length > 組の人数) uniq.length = 組の人数;
   const rows = db.prepare('SELECT a, b, count, first_at FROM pairs WHERE user_id = ?').all(userId);
   const here = {};
   uniq.forEach((n) => { here[n] = true; });

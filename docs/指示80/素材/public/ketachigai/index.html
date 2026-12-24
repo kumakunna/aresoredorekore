@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ケタちがい</title>
+<meta name="description" content="新聞の数字をはさみで切り抜いて、どこまでも長い数にする45秒のゲーム。ひまつぶしに遊べる、無料のブラウザゲーム。">
+<meta name="theme-color" content="#1c6a55">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="ケタちがい">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ケタちがい">
+<meta property="og:description" content="新聞の数字をはさみで切り抜いて、どこまでも長い数にする45秒のゲーム。ひまつぶしに遊べる、無料のブラウザゲーム。">
+<meta property="og:url" content="https://aresoredorekore.duckdns.org/ketachigai/">
+<meta property="og:image" content="https://aresoredorekore.duckdns.org/ketachigai/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え・画像の保存。ほかの script より前に置く（public/js/box-kit.js） -->
+<script src="/js/box-kit.js" data-game="ketachigai" data-keep="ketachigai.v1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:light;--paper:#e6e7e1;--ink:#1b1a18;--mat:#1c6a55;--red:#e2331b;--yellow:#ffd60a;--blue:#1748dc}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--mat);color:var(--ink);font:16px/1.6 KGo,"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#game{position:fixed;inset:0;display:block;touch-action:none;cursor:none}
+body[data-state=result] canvas#game{cursor:default}
+button{font:inherit;color:inherit;cursor:pointer}
+.lab{appearance:none;border:1.6px solid var(--ink);background:var(--paper);padding:0 .8em;min-height:44px;box-shadow:3px 4px 0 rgba(4,28,20,.5);line-height:1.15;white-space:nowrap}
+.lab:active{transform:translate(2px,3px);box-shadow:1px 1px 0 rgba(4,28,20,.5)}
+.lab b{font-weight:400;color:var(--red);margin-left:.4em}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+[hidden]{display:none!important}
+#boot{position:fixed;inset:0;display:grid;place-items:center;color:#e9f1b8;font-size:15px}
+.ready #boot{display:none}
+/* タイトルの右上 */
+#top{position:fixed;display:none;gap:8px;top:calc(var(--oy,0px) + 9px*var(--s,1));right:calc(var(--ox,0px) + 8px*var(--s,1));font-size:13px}
+body[data-state=title] #top{display:flex}
+/* 紙面が小さく映るとき、左のカウンターにかぶらないよう、数は2段目に置く */
+#top .lab{padding:0 .7em}#top .lab b{display:block;margin:3px 0 0;text-align:center}
+@media(max-width:400px),(max-height:720px){#top{gap:6px;font-size:12px}}
+/* スマホを横にしたときは、紙面の右どなりへ出す */
+.side #top{flex-direction:column;align-items:flex-start;gap:10px;right:auto;left:calc(var(--ox) + 382px*var(--s));top:14px;font-size:13px}
+/* 箱から来た人のもどり道（箱の外では出ない）。題の画面だけ */
+#boxhome{position:fixed;display:none;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px}
+.in-box body[data-state=title] #boxhome{display:block}
+#go{position:fixed;display:none;left:calc(var(--ox,0px) + 106px*var(--s,1));top:calc(var(--oy,0px) + 486px*var(--s,1));width:calc(160px*var(--s,1));height:calc(168px*var(--s,1));background:none;border:0;pointer-events:none;color:transparent;font-size:1px}
+body[data-state=title] #go{display:block}
+/* 結果の下 */
+#end{position:fixed;left:0;right:0;bottom:0;display:flex;visibility:hidden;justify-content:center;align-items:center;gap:10px;padding:8px 10px 14px;flex-wrap:wrap}
+body[data-state=result] #end{visibility:visible}
+#again{font:22px/1 KDela,"Dela Gothic One",sans-serif;background:var(--yellow);min-height:58px;padding:0 1em;flex:0 1 auto}
+#end .lab:not(#again){font-size:13px;padding:0 .8em}
+#end .lab:not(#again) b{margin-left:.35em}
+@media(max-width:620px){#again{flex:0 0 100%;max-width:330px;order:-1}#end{gap:9px;padding-bottom:12px}}
+@media(max-width:380px){#end{gap:7px}#end .lab:not(#again){font-size:12px;padding:0 .7em}#end .lab:not(#again) b{display:none}}
+#news{position:fixed;left:50%;bottom:calc(var(--bar,86px) + 2px);transform:translateX(-50%) rotate(-1.2deg);margin:0;background:var(--blue);color:#fff;padding:.5em 1em;font-size:15px;box-shadow:3px 4px 0 rgba(4,28,20,.5);width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.4}
+#pause{position:fixed;inset:0;border:0;background:rgba(12,34,27,.78);color:#fff;font-size:22px;width:100%}
+/* 両わき（横に広い画面だけ） */
+aside{position:fixed;top:0;bottom:0;display:none;width:min(calc(var(--ox) - 24px),300px)}
+.wide aside{display:flex;flex-direction:column;justify-content:center}
+#left{left:calc((var(--ox) - min(calc(var(--ox) - 24px),300px))/2)}
+#right{right:calc((var(--ox) - min(calc(var(--ox) - 24px),300px))/2);align-items:center}
+.slip{background:var(--paper);border:1.6px solid var(--ink);box-shadow:4px 5px 0 rgba(4,28,20,.5);padding:14px 18px}
+#left .slip{transform:rotate(-1.4deg)}
+#left h2{font:25px/1.2 KDela,"Dela Gothic One",sans-serif;margin:0 0 8px}
+#left dl{margin:0;font-size:14px;line-height:1.55}
+#left dt{font-size:16px;margin-top:9px}
+#left dd{margin:0;font-family:KBody,"Shippori Mincho B1",serif}
+#sidefound{color:#e9f1b8;font-size:14px;margin:14px 0 0;min-height:1.6em}
+#ladder{list-style:none;margin:0;padding:8px 14px;width:190px;font-size:13px;line-height:1.5}
+#ladder li{display:flex;justify-content:space-between;align-items:baseline;color:#8b8a82;padding:0 6px}
+#ladder b{font:17px/1.42 KMin,"Shippori Mincho B1",serif}
+#ladder .done{color:var(--ink)}#ladder .goal{border-block:1.4px dashed var(--red)}
+#ladder .on{background:var(--red);color:#fff}
+@media(max-height:760px){#ladder{line-height:1.18;font-size:11.5px}#ladder b{font-size:14px;line-height:1.24}}
+/* スクラップ帳 */
+dialog{border:0;padding:0;background:#c9b48a;color:var(--ink);width:min(680px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);box-shadow:6px 8px 0 rgba(4,28,20,.55);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(12,34,27,.72)}
+#book header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:8px 10px 8px 18px}
+#book .lab{color:var(--ink)}
+#book h2{font:24px/1.2 KDela,"Dela Gothic One",sans-serif;margin:0}
+#book h3{font-size:16px;margin:18px 18px 4px}
+#book p{margin:12px 18px 0;font:15px/1.6 KBody,"Shippori Mincho B1",serif}
+#opts{display:flex;gap:10px;margin:12px 18px 0;font-size:14px}
+#words{list-style:none;margin:10px 14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(97px,1fr));gap:7px}
+#words li{background:var(--paper);box-shadow:1.6px 2.4px 0 rgba(60,40,10,.42);padding:5px 8px 4px;font:17px/1.35 KMin,"Shippori Mincho B1",serif;display:flex;flex-wrap:wrap;align-items:baseline}
+#words li:nth-child(3n){transform:rotate(-.9deg)}#words li:nth-child(4n+1){transform:rotate(.8deg)}
+#words b{font-weight:400;color:var(--red)}
+#words i{font:12px/1 KGo,sans-serif;margin-left:auto;color:#55534d}
+#words .no{background:none;box-shadow:none;border:1.4px dashed #7d6a42;color:#7d6a42;font-size:12px;align-items:center}
+#words .no i{color:#5f4f2d}
+#skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 14px 20px}
+#skins button{background:var(--paper);border:1.6px solid transparent;padding:4px 2px 7px;display:grid;justify-items:center;font-size:12px;line-height:1.3;box-shadow:1.6px 2.4px 0 rgba(60,40,10,.42)}
+#skins canvas{width:66px;height:75px}
+#skins button[aria-pressed=true]{border-color:var(--ink);background:var(--yellow)}
+#skins button:disabled{background:none;box-shadow:none;border:1.4px dashed #7d6a42;color:#5f4f2d;cursor:default}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-state="boot">
+<canvas id="game" aria-label="新聞紙の上ではさみを動かし、数字を切り抜くゲームの画面"></canvas>
+<div id="boot">印刷しています</div>
+<!-- 書体は約1MBあるので、「印刷しています」を先に出してから読みこむ -->
+<link rel="stylesheet" href="fonts.css">
+
+<div id="top">
+  <button class="lab" id="openbook" type="button">スクラップ帳<b id="bookcount">0</b></button>
+  <button class="lab" id="mute" type="button">音 あり</button>
+</div>
+<button class="lab" id="boxhome" type="button" data-box-home>あつまれへ</button>
+<button id="go" type="button">ゲームを始める</button>
+
+<div id="end">
+  <button class="lab" id="openbook2" type="button">スクラップ帳<b id="bookcount2">0</b></button>
+  <button class="lab" id="again" type="button">もう一回切る</button>
+  <button class="lab" id="save" type="button" hidden>号外を保存</button>
+  <claude-share hidden><button class="lab" type="button">友だちにくばる</button></claude-share>
+</div>
+<p id="news" role="status" hidden></p>
+<button id="pause" type="button" hidden>休憩中。押すと続きから</button>
+
+<aside id="left">
+  <div class="slip">
+    <h2>手口のまとめ</h2>
+    <dl>
+      <dt>なぞって切る</dt><dd>押したまま動かすと、ふれた数字がぜんぶ切れる。1回だけ押すと1つだけ切れる。</dd>
+      <dt>同じ数字を続ける</dt><dd>3つ続くと、その数だけ桁が増える。7なら7桁。4つ目は2倍、5つ目は3倍。</dd>
+      <dt>かくれた数の字</dt><dd>東京の「京」は0が16個。ほかのことばにも入っている。</dd>
+      <dt>赤鉛筆</dt><dd>数の列を横切られると、後ろが落ちる。はさみで受けると折れて、はさみが巨大になる。</dd>
+      <dt>左下のめくり</dt><dd>残りの数を切ると、次の面へ。</dd>
+      <dt>締切直前</dt><dd>最後の10秒は、増える桁が2倍。</dd>
+    </dl>
+  </div>
+  <p id="sidefound"></p>
+</aside>
+<aside id="right"><ol class="slip" id="ladder"></ol></aside>
+
+<dialog id="book" aria-labelledby="bookh">
+  <header><h2 id="bookh">スクラップ帳</h2><button class="lab" id="closebook" type="button">とじる</button></header>
+  <p id="booklead"></p>
+  <div id="opts"><button class="lab" id="mute2" type="button">音 あり</button><button class="lab" id="buzz" type="button">ふるえ あり</button></div>
+  <h3>はさみ</h3>
+  <div id="skins"></div>
+  <h3>数の字がかくれていることば</h3>
+  <ul id="words"></ul>
+  <p style="margin-bottom:20px">曲: オッフェンバック「天国と地獄」、モーツァルト「トルコ行進曲」、グリーグ「山の魔王の宮殿にて」、ベートーヴェン「エリーゼのために」「歓喜の歌」、リムスキー＝コルサコフ「熊蜂の飛行」。新聞に出てくる人・店・会社・記事はすべて架空です。</p>
+</dialog>
+
+<script src="js/text.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/art.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

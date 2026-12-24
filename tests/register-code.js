@@ -1,19 +1,20 @@
-// tests/register-code.js — 新規登録の合言葉（登録コード）
+// tests/register-code.js — 登録の合言葉（指示80 から、ふだんはいらない）
 //
 // 見るのは3つ：
-//   ・`.env` の REGISTER_CODE に**カンマ区切りで複数**書けて、そのどれでも登録できる
 //   ・空白・大文字小文字のゆれで弾かれない（スマホのキーボードが勝手に直してしまうため）
-//   ・合言葉の入力欄が、他の認証欄と同じく自動大文字化を切ってある
-//     （認証欄の並びで1つだけ設定が漏れる、という型の再発防止）
+//   ・登録の画面は、合言葉の欄をはじめは出さない。文字の欄は、全部が自動大文字化を切ってある
+//   ・公開のファイルに、合言葉の例が残っていない（使い回されると、だれでも通れる）
+// 「いる／いらない」の切りかえは tests/accounts.js と tests/kanri.js が見る。
 //
 // 注意：期待値は実装側の定数を持ってこず、**具体の文字列**で書く（落とし穴10-a）。
 
 const fs = require('fs');
 const path = require('path');
-const { parseRegisterCodes, matchesRegisterCode } = require('../register-code');
+const { matchesRegisterCode } = require('../register-code');
 const { createRunner, assert, assertEqual } = require('./harness');
 
-const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+const ROOT = path.join(__dirname, '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 
 // ログイン画面（scr-login）の中身だけを切り出す
 function loginScreenHtml() {
@@ -27,46 +28,19 @@ function loginScreenHtml() {
 (async function main() {
   const r = createRunner('register-code：登録の合言葉');
 
-  await r.test('カンマ区切りで複数の合言葉になる', () => {
-    const codes = parseRegisterCodes('kumakunn,claude,test');
-    assertEqual(codes.length, 3, '3つに分かれる');
-    assertEqual(codes.join('|'), 'kumakunn|claude|test', '並びも中身もそのまま');
+  await r.test('空白・大文字小文字のゆれは受け入れる。ちがう言葉・空は通らない', () => {
+    const codes = ['7KQ2MNPX'];
+    ['7KQ2MNPX', '7kq2mnpx', ' 7KQ2MNPX ', '7Kq2mNpX'].forEach((c) => assert(matchesRegisterCode(c, codes), JSON.stringify(c) + ' は通る'));
+    ['7KQ2MNP', '7KQ2MNPXX', '', '   ', null, undefined].forEach((c) => assert(!matchesRegisterCode(c, codes), JSON.stringify(c) + ' は通らない'));
+    assert(!matchesRegisterCode('7KQ2MNPX', []), '合言葉が1つも無ければ、だれも通らない');
   });
 
-  await r.test('前後の空白と空の要素は落ちる', () => {
-    assertEqual(parseRegisterCodes('  あ , , い ,').join('|'), 'あ|い', '空白と空要素を落とす');
-    assertEqual(parseRegisterCodes('').length, 0, '空文字なら0個');
-    assertEqual(parseRegisterCodes(null).length, 0, 'null でも落ちない');
-  });
-
-  await r.test('複数のとき、そのどれでも通る', () => {
-    const codes = ['kumakunn', 'claude', 'test'];
-    ['kumakunn', 'claude', 'test'].forEach((c) => {
-      assert(matchesRegisterCode(c, codes), c + ' は通る');
-    });
-  });
-
-  await r.test('1つだけのときも、これまで通り動く（分岐の反対側）', () => {
-    const one = parseRegisterCodes('onlyone');
-    assertEqual(one.length, 1, '1つ');
-    assert(matchesRegisterCode('onlyone', one), '書いた合言葉は通る');
-    assert(!matchesRegisterCode('claude', one), '書いていない合言葉は通らない');
-  });
-
-  await r.test('違う言葉・空は通らない', () => {
-    const codes = ['kumakunn', 'claude', 'test'];
-    ['kumakun', 'claudee', 'tes', 'change-me-in-env', '', '   ', null, undefined]
-      .forEach((c) => {
-        assert(!matchesRegisterCode(c, codes), JSON.stringify(c) + ' は通らない');
-      });
-    assert(!matchesRegisterCode('claude', []), '合言葉が1つも無ければ誰も通らない');
-  });
-
-  await r.test('空白・大文字小文字のゆれは受け入れる', () => {
-    const codes = ['kumakunn', 'claude', 'test'];
-    ['Claude', 'CLAUDE', ' claude ', 'KumaKunn', ' TEST '].forEach((c) => {
-      assert(matchesRegisterCode(c, codes), JSON.stringify(c) + ' は通る');
-    });
+  await r.test('登録の画面は、合言葉の欄をはじめは出さない（ユーザー名とパスワードだけ）', () => {
+    const box = loginScreenHtml().match(/<div id="registerFields"[\s\S]*?<\/div>/)[0];
+    assert(/id="regUsername"/.test(box) && /id="regPassword"/.test(box), 'ユーザー名とパスワードの欄がある');
+    const code = box.match(/<input[^>]*id="regCode"[^>]*>/)[0];
+    assert(/display:none/.test(code), '合言葉の欄は、隠れて始まる');
+    assertEqual((box.match(/<input/g) || []).length, 3, '欄は3つだけ');
   });
 
   await r.test('ログイン画面の文字入力欄は、全部が自動大文字化を切っている', () => {
@@ -78,10 +52,10 @@ function loginScreenHtml() {
     });
   });
 
-  await r.test('.env のひな形が、複数書けることを説明している', () => {
-    const example = fs.readFileSync(path.join(__dirname, '..', '.env.example'), 'utf8');
-    assert(/REGISTER_CODE=/.test(example), 'REGISTER_CODE の行がある');
-    assert(/カンマ/.test(example), '複数書けること（カンマ区切り）が書いてある');
+  await r.test('公開のファイルに、合言葉の置き場も例も残っていない', () => {
+    ['.env.example', 'register-code.js', 'accounts.js', 'server.js'].forEach((f) => {
+      assert(!/REGISTER_CODE\s*=/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' に REGISTER_CODE= が残っている');
+    });
   });
 
   r.finish();

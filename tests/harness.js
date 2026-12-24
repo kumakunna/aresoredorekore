@@ -73,7 +73,8 @@ function makeApi(opts, titlePuts) {
    * その嘘のサーバーのせいで `tests/shelf.js` が赤くなって気づいた。
    * 旗を可変にして、本物のサーバーと同じ振る舞いにする
    */
-  let ログイン中 = !opts.loggedOut;
+  // 指示80：1台で遊ぶのにログインはいらない。`AA_LOGGED_OUT=1` で、いまある検査をまるごと「ログインしていない人」で回せる
+  let ログイン中 = !(opts.loggedOut === undefined ? process.env.AA_LOGGED_OUT === '1' : opts.loggedOut);
 
   return async function fakeFetch(url, init) {
     init = init || {};
@@ -106,6 +107,8 @@ function makeApi(opts, titlePuts) {
       if (body.hint) return json(200, { description: 'ヒント' + ((body.avoid || []).length + 1) });
       return json(200, { description: 'テスト用の説明文（' + (body.name || '') + '）' });
     }
+    // 本物の server.js と同じ（requireAuth）。ここが 200 を返すと、記録を残せない時の道を1度も通らない
+    if (!ログイン中 && /^\/api\/matches/.test(p)) return json(401, { error: 'ログインが必要です' });
     if (p === '/api/matches' && (init.method || 'GET') === 'GET') return json(200, matches.slice().reverse());
     if (p === '/api/matches') { const m = { id: nextId++, player_names: body.player_names || [], rounds: [], final_scores: null, started_at: new Date().toISOString(), ended_at: null }; matches.push(m); return json(201, { id: m.id }); }
     let mm;

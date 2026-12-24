@@ -1,0 +1,10 @@
+[
+ { "name": "80-1a ログインしていなくても部屋を作れる", "file": "host-gate.js", "suite": "tests/host-gate.js", "from": "if (!userId) return { ok: false, why: 'login' };", "to": "if (!userId) return { ok: true, userId: 0 };", "expect": "ログインなしは断る" },
+ { "name": "80-1b 止めた人を見ない", "file": "host-gate.js", "suite": "tests/host-gate.js", "from": "if (stopped(userId)) return { ok: false, why: 'stopped' };", "to": "", "expect": "止めた人は作れない" },
+ { "name": "80-1c 係の名前を取っておかない", "file": "accounts.js", "suite": "tests/accounts.js", "from": "if (q.byName.get(name) || reserved(name))", "to": "if (q.byName.get(name))", "expect": "係の名前" },
+ { "name": "80-1d 閉めても合言葉を聞かない", "file": "accounts.js", "suite": "tests/accounts.js", "from": "if (code() && !matchesRegisterCode(b.code, [code()]))", "to": "if (false)", "expect": "合言葉がいる形" },
+ { "name": "80-1e /kanri をだれでも押せる", "file": "kanri-routes.js", "suite": "tests/kanri.js", "from": "roleOf(id) === 'owner' ? 0 : 403", "to": "0", "expect": "くまくんだけが見られる" },
+ { "name": "80-1f AI の上限が効かない", "file": "ai-quota.js", "suite": "tests/ai-quota.js", "from": "count(mine) >= max", "to": "false", "expect": "合わせて150回" },
+ { "name": "80-1g 1台で遊ぶのに、またログインを頼む", "file": "public/index.html", "suite": "tests/home-screens.js", "only": "S5", "from": "cta: { kind: 'go', label: P.このゲームにする, note: loggedIn() ? '' : UiText.TITLES.未ログイン } };", "to": "cta: { kind: loggedIn() ? 'go' : 'why', label: P.このゲームにする } };", "expect": "S5" },
+ { "name": "80-1h 2人組の人数の上限を外す", "file": "db.js", "suite": "tests/pairs.js", "from": "countPairsTx(userId, uniq.slice(0, 組の人数));", "to": "countPairsTx(userId, uniq.slice(0, 200));", "expect": "30人分まで" }
+]

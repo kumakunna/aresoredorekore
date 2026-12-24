@@ -80,7 +80,7 @@ node tools/dev-server.js
 | 項目 | 何か |
 |---|---|
 | `SESSION_SECRET` | ログインを保つための鍵（ランダムな長い字） |
-| `REGISTER_CODE` | アカウントを作る時の登録コード（カンマ区切り） |
+| `REGISTER_CODE` | もう読まない（残っていても害は無い）。登録は、だれでも（2026-12-24 本人の決め）。無料枠は `ai-quota.js` が守る。閉めるのは `/kanri` |
 | `GEMINI_API_KEY` | AI の機能（Google の Gemini）。無いと AI の機能だけ使えない |
 | `NODE_ENV` | `production` |
 | `TVS_ASOBI_URL` | TV の切りかえで出す、あそびまちのモニターの URL（合い言葉入り） |

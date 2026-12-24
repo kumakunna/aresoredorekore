@@ -25,6 +25,7 @@ const RcardRoom = require('./rcard-room.js');
 // 指示66-2：文化祭の部屋（人がいなくても回るサーバーの進行役）と、名前の決まり
 const FesRoom = require('./fes-room.js');
 const NameFilter = require('./public/js/name-filter.js');
+const { createHostGate } = require('./host-gate');
 const { createFesStore } = require('./fes-store.js');
 const ShinkaRoom = require('./shinka-room.js');
 const OnajiRoom = require('./onaji-room.js');
@@ -386,6 +387,15 @@ function buildAlbumHtml(room) {
 const HEARTBEAT_INTERVAL_MS = 10000;
 const HEARTBEAT_TIMEOUT_MS = 25000;
 const SWEEP_INTERVAL_MS = 5000;
+// 指示80：部屋を作れない時の返事（わけは host-gate.js）
+const HOST_NO = {
+  login: ['auth_required', '部屋を作るにはログインが必要です'],
+  stopped: ['host_stopped', 'このアカウントは、いま使えません'],
+  many: ['host_many', '開いている部屋が多すぎます。使っていない部屋をとじてね'],
+  busy: ['host_busy', 'いま部屋がいっぱいです。少し待ってから、もう一度ためしてください']
+};
+// 指示80：写真（アルバム）は、とじるまでメモリに置く。だれでもホストできるので、ぜんぶの部屋で合わせた大きさに上限を付ける
+const ALBUM_TOTAL = 100 * 1024 * 1024;
 // 空になった部屋を片付けるまでの猶予（全員が一時的に切れただけ、というケースを守る）
 const EMPTY_ROOM_TTL_MS = 10 * 60 * 1000;
 
@@ -1440,6 +1450,14 @@ function attachRealtime(httpServer, sessionMiddleware, options) {
     }
     return best;
   }
+  // 指示80：部屋を作ってよい人の決まり（host-gate.js）。部屋のあるほかのゲームも、同じ物を使う（io.hostGate）
+  io.hostGate = opts.hostGate || createHostGate({ db });
+  const hostDoor = io.hostGate.game('atsumare', {
+    rooms: () => Array.from(store.rooms.values()).filter((r) => !r.fes),   // 文化祭の部屋は係が作る。数に入れない
+    owner: (r) => r.ownerUserId,
+    empty: (r) => !connectedMembers(r).length,
+    close: (r) => { io.to('room:' + r.code).emit('room:closed', { by: null }); store.delete(r.code); }
+  });
   io.fesCurrentCode = () => { const r = currentFesRoom(); return r ? r.code : null; };
   io.fesStore = fesStore;
   io.fesRoleOf = fesRoleOf;
@@ -1572,12 +1590,14 @@ function attachRealtime(httpServer, sessionMiddleware, options) {
 
     // ---- 第2部-1：部屋を作る（ログイン済みのアカウントだけ） ----
     socket.on('room:create', (payload, cb) => {
-      const sess = sessionOf(socket);
-      if (!sess.userId) return fail(cb, 'auth_required', '部屋を作るにはログインが必要です');
-      const name = String((payload && payload.name) || '').trim();
+      // 指示80：先に名前を見る（だれでもホストできるので、TV に大きく出る名前をサーバーでも見る。長さは今までどおり端末が切る）
+      const h = hostDoor.check(sessionOf(socket));
+      if (!h.ok) return fail(cb, HOST_NO[h.why][0], HOST_NO[h.why][1]);
+      const name = String((payload && payload.name) || '').trim().slice(0, 40);
       if (!name) return fail(cb, 'name_required', '名前を入力してください');
+      if (NameFilter.check(name).reason === 'blocked') return fail(cb, 'name_blocked', 'いまの名前では部屋を作れません。設定で名前を変えてね');
 
-      const room = store.create({ ownerUserId: sess.userId, ownerUsername: payload && payload.username });
+      const room = store.create({ ownerUserId: h.userId, ownerUsername: payload && String(payload.username || '').slice(0, 40) });
       const member = {
         id: newId('m'),
         name,
@@ -1587,7 +1607,7 @@ function attachRealtime(httpServer, sessionMiddleware, options) {
         joinedAt: Date.now(),
         lastSeen: Date.now(),
         readyGame: null,  // 第37弾：ルールを読んで「準備OK」を押したゲームid
-        userId: sess.userId  // 作った本人だけはアカウントが紐づく
+        userId: h.userId  // 作った本人だけはアカウントが紐づく
       };
       applyLook(member, payload && payload.look);
       room.members.set(member.id, member);
@@ -2377,6 +2397,9 @@ function attachRealtime(httpServer, sessionMiddleware, options) {
       if (photo.length > 1.6 * 1024 * 1024) {
         return fail(cb, 'too_large', '写真が大きすぎて、送れませんでした');
       }
+      let held = photo.length;
+      for (const r of store.rooms.values()) if (r.album) r.album.photos.forEach((p) => { held += p.photo.length; });
+      if (held > (opts.albumTotal || ALBUM_TOTAL)) return fail(cb, 'album_full', 'いまは写真をあずかれません。少し待ってから、もう一度ためしてください');
       room.album = room.album || { photos: new Map(), updatedAt: Date.now() };
       room.album.photos.set(me.id, { name: me.name, photo, at: Date.now() });
       room.album.updatedAt = Date.now();

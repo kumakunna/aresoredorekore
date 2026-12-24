@@ -1,0 +1,28 @@
+{
+  "id": "/gakon/",
+  "name": "ガコン",
+  "short_name": "ガコン",
+  "description": "自販機になって、放っておいてもかせぐ放置ゲーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5c518",
+  "theme_color": "#f5c518",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

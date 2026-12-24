@@ -1001,8 +1001,7 @@ async function run() {
     const cp = require('child_process');
     const srv = cp.spawn(process.execPath, ['server.js'], {
       cwd: require('path').join(__dirname, '..'),
-      // 合言葉の環境変数は REGISTER_CODE（複数形ではない）
-      env: Object.assign({}, process.env, { PORT: String(PORT), REGISTER_CODE: 'テスト48' }),
+      env: Object.assign({}, process.env, { PORT: String(PORT) }),
       stdio: ['ignore', 'pipe', 'pipe']
     });
     const 待つ = (ms) => new Promise((r2) => setTimeout(r2, ms));
@@ -1030,8 +1029,9 @@ async function run() {
         return { status: res.status, body: j };
       }
 
+      // 指示80：合言葉はいらない（ユーザー名とパスワードだけ）
       const 登録 = await 呼ぶ('/api/auth/register', { method: 'POST',
-        body: { username: ログインID, password: 'pass1234', code: 'テスト48' } });
+        body: { username: ログインID, password: 'pass1234' } });
       assertEqual(登録.status, 200, '登録できる（' + JSON.stringify(登録.body) + '）');
       assertEqual(登録.body.username, ログインID, '登録直後のログインIDは、入れたもの');
       assertEqual(登録.body.displayName, ログインID, '登録直後は、見せる名前＝ログインID');
@@ -1065,7 +1065,7 @@ async function run() {
       // 表示名の重なりは許す（指示48 §秘密情報・境界）
       クッキー.length = 0;
       const 二人目 = await 呼ぶ('/api/auth/register', { method: 'POST',
-        body: { username: ログインID + 'b', password: 'pass1234', code: 'テスト48' } });
+        body: { username: ログインID + 'b', password: 'pass1234' } });
       assertEqual(二人目.status, 200, '2人目を登録できる');
       const 同じ名前 = await 呼ぶ('/api/auth/name', { method: 'PUT',
         body: { displayName: 'くまさん' } });

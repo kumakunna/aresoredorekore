@@ -1,0 +1,46 @@
+diff --git a/tests/version.js b/tests/version.js
+index 0da8f37..55a4843 100644
+--- a/tests/version.js
++++ b/tests/version.js
+@@ -13,4 +13,5 @@ const { createFesStore } = require('../fes-store');
+ const FesScenes = require('../tools/v2-lab/fes-scenes');
+ const HomeScenes = require('../tools/v2-lab/home-scenes');
++const { quiet, boxIds } = require('../tools/deploy-quiet');
+ 
+ const ROOT = path.join(__dirname, '..');
+@@ -96,4 +97,5 @@ const ROOT = path.join(__dirname, '..');
+     } catch (e) { console.log('  （git か origin/main が無いので見ない）'); return; }
+     if (!差.length) return;   // origin と同じ：押すものが無い
++    if (quiet(差, boxIds())) return;   // 箱のゲームの中身や docs だけ：サーバーを止めない更新なので、版も上げない（tools/deploy-quiet.js・指示80 束2）
+     assert(上(AppVersion.VERSION, 前の版), 'origin とちがう所がある（' + 差.slice(0, 3).join('・') + (差.length > 3 ? ' ほか' + (差.length - 3) + '件' : '') +
+       '）のに、版が origin の v' + 前の版 + ' から上がっていない（いま v' + AppVersion.VERSION + '）。public/js/version.js を 0.01 上げる');
+diff --git a/tools/deploy.sh b/tools/deploy.sh
+index cb11502..737f37f 100755
+--- a/tools/deploy.sh
++++ b/tools/deploy.sh
+@@ -13,4 +13,6 @@
+ #   ・**変更が無い時は何もしない**。毎回 restart すると、その度に全部屋が消える（運用メモ参照）
+ #   ・pm2 restart は、遊んでいる人の部屋を消す。だから「本当に更新がある時だけ」
++#   ・**箱のゲームの中身や docs だけの更新なら、入れ替えるだけで restart しない**（指示80 束2・決まりは tools/deploy-quiet.js）。
++#     くらべる相手は「最後に動かし直したコミット」（.cache/deploy-running）。前の回が途中で失敗していたら、必ず動かし直す
+ 
+ set -uo pipefail
+@@ -19,5 +21,6 @@ APP_DIR="${APP_DIR:-/root/backend}"
+ APP_NAME="${APP_NAME:-aresoredorekore-backend}"
+ BRANCH="${BRANCH:-main}"
+-LOCK="/tmp/aresoredorekore-deploy.lock"
++LOCK="${LOCK:-/tmp/aresoredorekore-deploy.lock}"
++RUNNING="$APP_DIR/.cache/deploy-running"   # いま動いているサーバーのコミット（restart に成功した時だけ書く）
+ 
+ exec 9>"$LOCK"
+@@ -40,5 +43,10 @@ node "$APP_DIR/tools/backup-db.js" || echo "[deploy] バックアップに失敗
+ 
+ git reset --hard "origin/$BRANCH" --quiet || { echo "[deploy] git reset に失敗"; exit 1; }
++if node "$APP_DIR/tools/deploy-quiet.js" "$(cat "$RUNNING" 2>/dev/null)" "$REMOTE"; then
++  echo "[deploy] $(date '+%F %T') 画面の物だけなので、サーバーは止めない（$(git rev-parse --short HEAD)）"
++  exit 0
++fi
+ npm install --omit=dev --no-audit --no-fund || { echo "[deploy] npm install に失敗。restartは見送る"; exit 1; }
+ pm2 restart "$APP_NAME" --update-env || { echo "[deploy] pm2 restart に失敗"; exit 1; }
++mkdir -p "$APP_DIR/.cache" && echo "$REMOTE" > "$RUNNING"
+ echo "[deploy] $(date '+%F %T') 反映しました（$(git rev-parse --short HEAD)）"

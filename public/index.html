@@ -6696,6 +6696,7 @@
   .v2 .v2-oscroll.is-more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent);}
   .v2 .v2-olink{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:6px 0;font-weight:900;font-size:14px;color:var(--wi);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
   .v2 .v2-olink:active{transform:scale(.97);}
+  .v2 .v2-scta .v2-olink{align-self:center;min-height:32px;padding:4px 8px;margin:-2px 0 -6px;font-size:13px;font-weight:800;color:var(--ws);}
   .v2 .v2-olink .v2-ic{width:16px;height:16px;}
   .v2 .v2-plinks{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;}
   /* 何人で遊ぶ？（1台の一覧だけ。答えなくても一覧は動く） */
@@ -8032,14 +8033,16 @@
       <input type="password" id="loginPassword" placeholder="パスワード" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div id="registerFields" style="display:none;">
-      <input type="text" id="regUsername" placeholder="ユーザー名" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="regUsername" placeholder="ユーザー名（本名は書かないでね）" maxlength="20" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
       <input type="password" id="regPassword" placeholder="パスワード（6文字以上）" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <input type="text" id="regCode" placeholder="登録コード（合言葉）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <!-- 指示80：合言葉は、ふだんはいらない。サーバーが「いる」と返した時だけ出す（くまくんが /kanri で閉めた時） -->
+      <input type="text" id="regCode" placeholder="合言葉" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="display:none;">
+      <p class="scr-sub" id="regNote">パスワードは、わすれると元にもどせません。メモしておいてね</p>
     </div>
 
     <div class="serial-error" id="loginError"></div>
     <button class="btn btn-main" id="loginSubmitBtn" style="margin-top:8px;">ログイン</button>
-    <button class="btn btn-ghost" id="loginToggleBtn">はじめて使う方はこちら</button>
+    <button class="btn btn-outline" id="loginToggleBtn">はじめての人は、アカウントを作る</button>
     <!-- 第22弾-1：呼ばれて参加するだけの人は、ログインも棚も要らない -->
     <div class="join-divider"><span>または</span></div>
     <button class="btn btn-outline" id="loginJoinRoomBtn">🚪 部屋に入る（ログイン不要）</button>
@@ -11350,8 +11353,7 @@
       startCassette(id);
       return;
     }
-    // 手渡しは遊んだ記録を残すので、ここでログインを頼む
-    if(!loggedIn() && !(await requireLogin('遊んだ記録を残すので、ログインしてください', 'scr-shelf'))) return;
+    // 指示80：手渡し（1台で遊ぶ）は、ログインなしで始まる。ログインしていない人の記録は残らない
     startCassette(id);
   }
 
@@ -14254,6 +14256,7 @@
       }
       var err = new Error((data && data.error) || MSG.通信できない(res.status));
       err.status = res.status;
+      err.why = data && data.why;
       throw err;
     }
     return data;
@@ -16182,6 +16185,8 @@
    * 未ログインに見える時だけ、サーバーに聞き直す。
    * ログインしている人は今までどおり通信しないので、待たされない。
    */
+  // 指示80：箱のゲーム（カミキリなど）の「ログインする」から来た人の、帰る所。行き先は、箱の表にあるゲームだけ（よそのサイトへ飛ばさない）
+  var boxLogin = (function(){ var m = /[?&]login=([a-z0-9]+)/.exec(location.search || ''); return m && ['kamikiri'].indexOf(m[1]) !== -1 ? '/' + m[1] + '/?vs=1' : ''; })();
   async function requireLogin(why, backTo){
     if(loggedIn()) return true;
     if(await checkAuth()) return true; // 思い込みかもしれないので、一度だけ確かめる
@@ -16203,9 +16208,9 @@
     el('loginFields').style.display = authMode === 'login' ? 'block' : 'none';
     el('registerFields').style.display = authMode === 'register' ? 'block' : 'none';
     el('loginTitle').textContent = authMode === 'login' ? 'ログイン' : '新規登録';
-    el('loginSub').textContent = authMode === 'login' ? LOGIN_SUB_DEFAULT : '登録コード（合言葉）が必要です';
+    el('loginSub').textContent = authMode === 'login' ? LOGIN_SUB_DEFAULT : 'ユーザー名とパスワードを決めるだけ。メールはいりません';
     el('loginSubmitBtn').textContent = authMode === 'login' ? 'ログイン' : '登録する';
-    el('loginToggleBtn').textContent = authMode === 'login' ? 'はじめて使う方はこちら' : 'ログインにもどる';
+    el('loginToggleBtn').textContent = authMode === 'login' ? 'はじめての人は、アカウントを作る' : 'ログインにもどる';
     el('loginError').textContent = '';
   });
   async function submitAuth(){
@@ -16223,6 +16228,7 @@
         }});
       }
       setUser(res);
+      if(boxLogin){ location.href = boxLogin; return; }   // 指示80：箱のゲームから、ログインだけしに来た人は、そのゲームへ帰す
       // 第32弾-C（実機の不具合）：サーバーは「つないだ時」のセッションを見る。
       // ログイン前につないだソケットは、あとでログインしても
       // サーバーからはずっと未ログインに見えたままで、部屋を立てると弾かれていた。
@@ -16234,6 +16240,7 @@
       goTo(back);
     } catch(e){
       el('loginError').textContent = e.message || MSG.うまくいかない;
+      if(e.why === 'code') el('regCode').style.display = 'block';   // 指示80：登録に合言葉がいる時だけ、欄を出す
       var card = el('scr-login');
       card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
     } finally {
@@ -33086,6 +33093,7 @@
       try{
         await checkAuth();
       }catch(e){}
+      if(boxLogin){ if(loggedIn()){ location.href = boxLogin; return null; } await requireLogin('友だちと遊ぶ部屋を作るには、ログインがいります', 'scr-v2-home'); return null; }
       return 'scr-v2-home';
     })();
     var next = await nextPromise;
@@ -34775,8 +34783,8 @@
     }
     if(n && hi && n > hi) return { why: hi + P.まで + いま, cta: { kind: 'why', label: hi + P.人までのゲーム + いま } };
     if(n && lo && n < lo) return { why: lo + P.から + いま, cta: { kind: 'why', label: lo + P.人からのゲーム + いま } };
-    if(!loggedIn()) return { why: null, cta: { kind: 'login', label: P.ログインすると, btn: { act: 'pick-login', label: P.ログイン } } };
-    return { why: null, cta: { kind: 'go', label: P.このゲームにする } };
+    // 指示80：1台で遊ぶのは、部屋を作らない（ホストではない）ので、ログインはいらない。記録だけが残らないので、小さく添える
+    return { why: null, cta: { kind: 'go', label: P.このゲームにする, note: loggedIn() ? '' : UiText.TITLES.未ログイン } };
   }
   function homePickView(){
     var P = homeT().一覧, ctx = homePickCtx(), room = rt && rt.state.room;

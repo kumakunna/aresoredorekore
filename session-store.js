@@ -56,6 +56,7 @@ class SqliteSessionStore extends session.Store {
       触る: db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?'),
       消す: db.prepare('DELETE FROM sessions WHERE sid = ?'),
       掃く: db.prepare('DELETE FROM sessions WHERE expires <= ?'),
+      忘れる: db.prepare("DELETE FROM sessions WHERE json_extract(data, '$.userId') = ?"),
       数える: db.prepare('SELECT COUNT(*) AS n FROM sessions')
     };
     this.掃除();
@@ -105,6 +106,9 @@ class SqliteSessionStore extends session.Store {
     try { this.文.消す.run(sid); return cb(null); }
     catch (e) { return cb(e); }
   }
+
+  /** 指示80：その人のログインを、全部の端末で切る（アカウントを止めた時・パスワードを作り直した時） */
+  forget(userId) { this.文.忘れる.run(userId); }
 
   掃除() {
     try { this.文.掃く.run(Date.now()); }

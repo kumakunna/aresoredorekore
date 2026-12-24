@@ -2,23 +2,16 @@
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
-const bcrypt = require('bcryptjs');
 const cors = require('cors');
 const path = require('path');
 const crypto = require('crypto');
 const db = require('./db');
-const { parseRegisterCodes, matchesRegisterCode } = require('./register-code');
 const { SqliteSessionStore } = require('./session-store');
+const { createAccounts } = require('./accounts');
+const aiQuota = require('./ai-quota').shared;
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-// 予備値は「.envが無いときに動かないための無意味な値」。実際の登録コードは必ず .env に置くこと。
-// 合言葉は複数置ける（REGISTER_CODE にカンマ区切り）。照合の決まりは register-code.js を見ること
-const REGISTER_CODES = parseRegisterCodes(process.env.REGISTER_CODE || '');
-if (!REGISTER_CODES.length) {
-  console.warn('[server] REGISTER_CODE が .env にありません。予備値のままなので、新規登録は事実上できません。');
-  REGISTER_CODES.push('change-me-in-env');
-}
 // セッション署名鍵。公開リポジトリに固定値を置くとcookieを偽造されるため、
 // .env に無い場合は起動ごとにランダム生成する（=推測不能。ただし再起動でログアウトされる）。
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -52,9 +45,10 @@ app.use(express.json());
  * 遊ぶ人には「ログインしているのに『要ログイン』と出る」としか見えない
  *（本人の実機報告。名前変更の画面で出た）
  */
+const sessionStore = new SqliteSessionStore({ db });
 const sessionMiddleware = session({
   secret: SESSION_SECRET,
-  store: new SqliteSessionStore({ db }),
+  store: sessionStore,
   resave: false,
   saveUninitialized: false,
   proxy: true,
@@ -74,25 +68,18 @@ function requireAuth(req, res, next) {
   next();
 }
 
-app.post('/api/auth/register', (req, res) => {
-  const { username, password, code } = req.body || {};
-  if (!matchesRegisterCode(code, REGISTER_CODES)) {
-    return res.status(403).json({ error: '登録コード（合言葉）がちがうようです。係の人にたずねてね' });
-  }
-  if (!username || !password || password.length < 6) {
-    return res.status(400).json({ error: 'ユーザー名と、6文字以上のパスワードを入れてね' });
-  }
-  const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
-  if (exists) return res.status(409).json({ error: 'そのユーザー名は、もう使われています。ほかの名前にしてね' });
+// 指示80：アカウントの決まり（だれでも作れる・上限・止める）は accounts.js。ここは受け渡しだけ
+const envNames = (k) => String(process.env[k] || '').split(',').map((x) => x.trim()).filter(Boolean);
+const accounts = createAccounts({ db, forget: (id) => sessionStore.forget(id),
+  reserved: () => envNames('FES_OWNER').concat(envNames('FES_STAFF')) });
 
-  const hash = bcrypt.hashSync(password, 10);
+app.post('/api/auth/register', async (req, res) => {
+  const r = await accounts.register(req.body, req.ip);
+  if (!r.ok) return res.status(r.status).json({ error: r.error, why: r.why });
+  req.session.userId = r.user.id;
   // 第48弾 48-8：**登録の時は、見せる名前＝ログインID**から始める。
   // そのあと「名前を変える」で見せる名前だけを変えられる
-  const info = db.prepare(
-    'INSERT INTO users (username, password_hash, display_name) VALUES (?, ?, ?)'
-  ).run(username, hash, username);
-  req.session.userId = info.lastInsertRowid;
-  res.json({ id: info.lastInsertRowid, username, displayName: username });
+  res.json(r.user);
 });
 
 /**
@@ -103,15 +90,11 @@ function isTester(username) {
   return String(process.env.FES_OWNER || '').split(',').map((x) => x.trim()).filter(Boolean).indexOf(username) !== -1;
 }
 
-app.post('/api/auth/login', (req, res) => {
-  const { username, password } = req.body || {};
-  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-  if (!user || !bcrypt.compareSync(password || '', user.password_hash)) {
-    return res.status(401).json({ error: 'ユーザー名かパスワードがちがうようです。もう一度たしかめてね' });
-  }
-  req.session.userId = user.id;
-  res.json({ id: user.id, username: user.username,
-             displayName: user.display_name || user.username, tester: isTester(user.username) });
+app.post('/api/auth/login', async (req, res) => {
+  const r = await accounts.login(req.body, req.ip);
+  if (!r.ok) return res.status(r.status).json({ error: r.error, why: r.why });
+  req.session.userId = r.user.id;
+  res.json(Object.assign({}, r.user, { tester: isTester(r.user.username) }));
 });
 
 app.post('/api/auth/logout', (req, res) => {
@@ -171,10 +154,13 @@ const AiDescribe = require('./ai-describe');
 // エラーの種類ごとのHTTPステータス。返す本文は今までとまったく同じ
 const AI_STATUS = { bad_request: 400, no_key: 503 };
 
-app.post('/api/ai-describe', requireAuth, async (req, res) => {
-  const { name, ng_words, hint, avoid } = req.body || {};
+// 指示80：ログインなしでも使える（1台で遊ぶのに、ログインがいらなくなった）。無料枠はみんなで1つなので、回数はこちらで止める（ai-quota.js）
+app.post('/api/ai-describe', async (req, res) => {
+  const body = aiQuota.shape(req.body);
+  if (!body) return res.status(400).json({ error: AiDescribe.playerMessage({ kind: 'bad_request' }) });
+  if (!aiQuota.take({ userId: req.session.userId, ip: req.ip })) return res.status(429).json({ error: AiDescribe.playerMessage({ kind: 'busy' }) });
   try {
-    const out = await AiDescribe.describe({ name, ng_words, hint, avoid });
+    const out = await AiDescribe.describe(body);
     res.json(out);
   } catch (e) {
     // 第35弾B：運用者向けの詳細（.env・APIキー等）はサーバーログにだけ残す。
@@ -189,10 +175,17 @@ app.post('/api/ai-describe', requireAuth, async (req, res) => {
 
 // -------------------- 対戦履歴・スコアAPI（②） --------------------
 
+// 指示80：だれでもアカウントを作れるので、記録の大きさに上限を付ける（こえたら、記録だけが残らない。遊びは続く）
+const RECORD = { day: 200, names: 4000, match: 300 * 1024 };   // 1人が1日に残せる試合の数・名前の並びの長さ・1試合の大きさ（字の数）
+
 app.post('/api/matches', requireAuth, (req, res) => {
   const { player_names } = req.body || {};
   if (!Array.isArray(player_names) || player_names.length === 0) {
     return res.status(400).json({ error: 'player_names が必要です' });
+  }
+  if (JSON.stringify(player_names).length > RECORD.names) return res.status(413).json({ error: '記録が大きすぎます' });
+  if (db.prepare("SELECT COUNT(*) AS n FROM matches WHERE user_id = ? AND started_at >= datetime('now', '-1 day')").get(req.session.userId).n >= RECORD.day) {
+    return res.status(429).json({ error: '今日は、もう記録を残せません' });
   }
   const info = db.prepare(
     'INSERT INTO matches (user_id, player_names) VALUES (?, ?)'
@@ -212,7 +205,9 @@ app.patch('/api/matches/:id/round', requireAuth, (req, res) => {
   if (opts && typeof opts === 'object') round.opts = opts;
   if (detail && typeof detail === 'object') round.detail = detail;
   rounds.push(round);
-  db.prepare('UPDATE matches SET rounds = ? WHERE id = ?').run(JSON.stringify(rounds), match.id);
+  const kept = JSON.stringify(rounds);
+  if (kept.length > RECORD.match) return res.status(413).json({ error: '記録が大きすぎます' });
+  db.prepare('UPDATE matches SET rounds = ? WHERE id = ?').run(kept, match.id);
   // 第32弾-E 第1部：1ゲーム遊ぶごとに、その場の全部の2人組へ+1。
   // players はそのラウンドに居た全員（点が入らなかった人も含む）。
   // 送ってこない古いクライアントは、試合の登録メンバーで数える
@@ -358,6 +353,8 @@ require('./tvs-routes').mountTvs(app, io, { db });
 require('./kamikiri-room').mountKamikiri(app, io);
 // カミキリの記録を預かる。ログインは要らない（端末の見分けは専用の cookie だけ）。あつまれの記録とは別（kamikiri-save.js）
 require('./kamikiri-save').mountKamikiriSave(app, { db });
+// 指示80：くまくんだけの画面（/kanri）。登録を閉める・荒らした人を止める・パスワードを作り直す
+require('./kanri-routes').mountKanri(app, io, { accounts });
 
 // 指示68-1：落ちた時の記録に、その時の版を残す（落ちる振る舞いは今のまま：記録してから終わる）
 const APP_VERSION = require('./public/js/version.js');
@@ -367,11 +364,11 @@ process.on('unhandledRejection', (e) => { console.error('[server] ' + APP_VERSIO
 httpServer.listen(PORT, () => {
   console.log(`[server] あれそれどれこれ backend running on port ${PORT}（${APP_VERSION.label}）`);
   // 起動時に「.env が効いているか」を1行で出す（第37弾）。
-  // 予備値のまま静かに動いてしまう値が3つある（登録コード・署名鍵・NODE_ENV）。
+  // 予備値のまま静かに動いてしまう値が2つある（署名鍵・NODE_ENV）。
   // 立ち上げ直後にここを見れば、入れ忘れがその場で分かる。
   // **合言葉そのものは絶対に出さない**（ログは残るし、人にも見せる）。数だけ
   console.log('[server] .env: NODE_ENV=' + (process.env.NODE_ENV || '(未設定→secure cookieが無効)')
-    + ' / 合言葉 ' + REGISTER_CODES.length + '個'
+    + ' / 登録 ' + (accounts.code() ? '合言葉がいる' : 'だれでも')
     + ' / SESSION_SECRET=' + (process.env.SESSION_SECRET ? '.envの値' : '起動ごとに生成')
     + ' / GEMINI_API_KEY=' + (process.env.GEMINI_API_KEY ? 'あり' : 'なし（AI機能は使えない）'));
 });

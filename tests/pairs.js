@@ -51,6 +51,14 @@ function cleanup() {
       assertEqual(af.count, 1, '新しい組が0から静かに始まる');
     });
 
+    await r.test('指示80：とても多い名前を1回で送られても、30人分まで（組は「人数×人数」で増えて、サーバーが止まるため）', async () => {
+      const 前 = rows().length, t0 = Date.now();
+      db.countPairs(TEST_USER, Array.from({ length: 3000 }, (_, i) => '大勢' + i));
+      assertEqual(rows().length - 前, 435, '30人なら435組'); assert(Date.now() - t0 < 1000, 'すぐ終わる（' + (Date.now() - t0) + 'ms）');
+      assert(db.pairInfo(TEST_USER, Array.from({ length: 3000 }, (_, i) => '大勢' + i)).fresh.length <= 435, '返す一言のもとも、30人分まで');
+      db.prepare("DELETE FROM pairs WHERE user_id = ? AND a LIKE '大勢%'").run(TEST_USER);
+    });
+
     await r.test('一言のもとは「一番長い付き合い」と「今日はじめて」だけ', async () => {
       const info = db.pairInfo(TEST_USER, ['あき', 'びび', 'ふゆ']);
       // このテストで数えた組は全部「今日はじめて」なので、初めての組として出る。

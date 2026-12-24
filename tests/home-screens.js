@@ -317,16 +317,27 @@ const 一覧の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [dat
     t.win.close();
   });
 
-  await r.test('S5：ログインしていない時は、ページの主ボタンに「ログインすると はじめられます」と「ログイン」', async () => {
-    const t = await launch({ fakeSocket: true, loggedOut: true });
-    const 札 = 一覧の札(t.doc).filter((c) => c.dataset.homeId === 'jinro')[0];
-    click(t.doc, 札);
-    await sleep(t.win, 40);
-    const cta = t.doc.querySelector('#scr-v2-pick [data-home-cta]');
-    assert(/ログインすると はじめられます/.test(cta.textContent), 'できることを言う');
-    click(t.doc, cta.querySelector('[data-home-act="pick-login"]'));
-    await waitScreen(t.win, t.doc, 'scr-login', 3000);
-    t.win.close();
+  await r.test('S5（指示80）：ログインしていない時も、1台で遊ぶゲームはそのまま始まる。下に小さく「ログインすると記録が残ります」', async () => {
+    const 開く = async (o) => {
+      const t = await launch(Object.assign({ fakeSocket: true }, o));
+      click(t.doc, 一覧の札(t.doc).filter((c) => c.dataset.homeId === 'jinro')[0]);
+      await sleep(t.win, 40);
+      return Object.assign(t, { cta: t.doc.querySelector('#scr-v2-pick [data-home-cta]') });
+    };
+    const g = await 開く({ loggedOut: true });
+    assertEqual(g.cta.querySelector('[data-home-act="pick-go"]').textContent, 'このゲームにする', '主ボタンは、ログインしている人と同じ');
+    assertEqual(g.cta.querySelector('[data-home-act="pick-login"]').textContent, 'ログインすると記録が残ります', '小さい一言');
+    click(g.doc, g.cta.querySelector('[data-home-act="pick-go"]'));
+    await waitFor(g.win, () => H.activeScreen(g.doc) !== 'scr-v2-pick', 4000, 'ゲームへ進む');
+    assert(H.activeScreen(g.doc) !== 'scr-login', 'ログインの画面には行かない（いまの画面: ' + H.activeScreen(g.doc) + '）');
+    g.win.close();
+    const l = await 開く({ loggedOut: true });
+    click(l.doc, l.cta.querySelector('[data-home-act="pick-login"]'));
+    await waitScreen(l.win, l.doc, 'scr-login', 3000);   // 一言を押すと、ログインの画面
+    l.win.close();
+    const m = await 開く({});
+    assert(!m.cta.querySelector('[data-home-act="pick-login"]'), 'ログインしている人には出ない');
+    m.win.close();
   });
 
   await r.test('S5：部屋にいるのに1台で遊ぶゲーム（あれそれどれこれ）は、部屋をとじれば遊べると伝える', async () => {

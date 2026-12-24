@@ -214,7 +214,7 @@
   /**
    * p：{ ctx:'room'|'one', code, n, faces:[icon], groups:[{id,label,cards:[card]}], soon:[label],
    *      cards:[card]（ページの順＝一覧の順）, cur（開いているページ）, open }
-   * card：{ i, id, world, name, blurb, gl, ppl, min, ways, why, rules:[[絵,文]], paused:[文], cta:{ kind, label, sub, btn } }
+   * card：{ i, id, world, name, blurb, gl, ppl, min, ways, why, rules:[[絵,文]], paused:[文], cta:{ kind, label, sub, btn, note } }
    */
   function meta(c, short) {
     var P = U().一覧, V = K();
@@ -235,7 +235,9 @@
   }
   function ctaHtml(c) {
     var V = K(), t = c.cta || {};
-    if (t.kind === 'go') return '<button type="button" class="v2-btn is-pri" data-home-act="pick-go">' + e(t.label) + '</button>';
+    // 指示80：note は、ログインしていない人への小さい一言（押すとログインの画面。押さなくても遊べる）
+    if (t.kind === 'go') return '<button type="button" class="v2-btn is-pri" data-home-act="pick-go">' + e(t.label) + '</button>' +
+      (t.note ? '<button type="button" class="v2-olink" data-home-act="pick-login">' + e(t.note) + '</button>' : '');
     var h = '<button type="button" class="v2-btn" disabled data-home-why>' + e(t.label) + '</button>';
     if (t.sub) h += '<div class="v2-whyoff">' + e(t.sub) + '</div>';
     if (t.btn) h += '<button type="button" class="v2-btn is-sec" data-home-act="' + e(t.btn.act) + '">' + e(t.btn.label) + '</button>';

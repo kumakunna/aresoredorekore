@@ -1,20 +1,11 @@
-// register-code.js — 新規登録の合言葉（登録コード）の照合。
+// register-code.js — 登録の合言葉の照合
 //
-// 合言葉は**複数持てる**。`.env` の REGISTER_CODE にカンマ区切りで並べる。
-//   REGISTER_CODE=kumakunn,claude,test
-// 1つだけ書けば、これまで通り1つだけが通る。
+// 指示80（2026-12-24）から、登録に合言葉は**いらない**。荒らされた時に、くまくんが /kanri で「いる」にした間だけ使う（accounts.js）。
 //
 // 照合は「前後の空白を落とす」「大文字小文字を区別しない」。
 // スマホのキーボードは先頭を勝手に大文字にしたり、貼り付けに空白を混ぜたりする。
 // そこで弾かれても、遊ぶ人には「合っているのに違うと言われる」としか見えず、
 // 自分では直しようがない（プレイヤーファースト）。
-
-function parseRegisterCodes(raw) {
-  return String(raw == null ? '' : raw)
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 function normalizeCode(s) {
   return String(s == null ? '' : s).trim().toLowerCase();
@@ -26,4 +17,4 @@ function matchesRegisterCode(input, codes) {
   return (codes || []).some((c) => normalizeCode(c) === typed);
 }
 
-module.exports = { parseRegisterCodes, normalizeCode, matchesRegisterCode };
+module.exports = { normalizeCode, matchesRegisterCode };

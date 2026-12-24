@@ -8,7 +8,8 @@ const { createRunner, assert, assertEqual, launch, waitFor, sleep } = require('.
 
 const ROOT = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')
+  + fs.readFileSync(path.join(__dirname, '..', 'accounts.js'), 'utf8');   // 指示80：登録とログインの言葉は accounts.js
 
 (async function main() {
   const r = createRunner('oldscr：ログイン・称号・名前を変えるを新しい見た目に（指示71-7）');
@@ -29,7 +30,7 @@ const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
   await r.test('まちがえた時は、赤い字で責めず、何をすればいいかを言う（空の時は札を出さない）', async () => {
     assert(/\.v2\.v2-oldscr \.serial-error\{[^}]*color:var\(--wi\)/.test(HTML), 'まちがえた時の札は、ふつうの字の色（赤で責めない）');
     assert(/\.v2\.v2-oldscr \.serial-error:empty\{display:none;\}/.test(HTML), '空の時は札を出さない');
-    const 言葉 = ['登録コード（合言葉）がちがうようです。係の人にたずねてね', 'ユーザー名と、6文字以上のパスワードを入れてね',
+    const 言葉 = ['合言葉がちがうようです。もう一度たしかめてね', 'いまは、登録に合言葉がいります。知っている人にたずねてね', 'ユーザー名と、6文字以上のパスワードを入れてね',
       'そのユーザー名は、もう使われています。ほかの名前にしてね', 'ユーザー名かパスワードがちがうようです。もう一度たしかめてね'];
     言葉.forEach((x) => assert(SERVER.indexOf("'" + x + "'") !== -1, 'サーバーの言葉：' + x));
     assert(!/違います'/.test(SERVER), '「違います」で終わる言葉が残っていない');

@@ -3466,7 +3466,7 @@ async function startModeWithTimerOff(win, doc, id) {
     // 画面が孤立した。説明を読む手段が消えるのは機能の後退なので、
     // 2-7 のとおり長押し／i の popup に移し、画面は使わなくなった。
     // 中身は増えている（ゲームごとの人数・もう一方の分類）
-    const { win, doc, errors } = await launch();
+    const { win, doc, errors } = await launch({ size: [390, 844] });
     win.shelfShowProbe.showAll(true);   // 指示68-1：棚に出していない物も並べて、全部のカセットを見る
     await sleep(win, 20);
     const CASES = [

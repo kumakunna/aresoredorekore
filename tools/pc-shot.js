@@ -14,7 +14,7 @@ const 場面 = [
   ['box', 'home-e1', {}],
   ['pick', 'pick-list', {}], ['page', 'pick-page', {}], ['page-no', 'pick-page-no', {}], ['pick-one', 'pick-one', {}], ['pick-heads', 'pick-one-heads', {}],
   ['room', 'home-e3', {}], ['room-1', 'home-e3', { n: 1 }], ['room-16', 'home-e3-16', { long: true }], ['room-qr', 'home-e3-qr', {}], ['room-tv', 'home-e3-tv', {}], ['room-mem', 'home-e3-mem', {}], ['room-menu', 'home-e3-menu', {}], ['room-picked', 'home-e3-picked', {}],
-  ['guest', 'home-e4', {}], ['guest-look', 'home-e4-look', {}], ['join-code', 'home-e2a', {}], ['join-name', 'home-e2b', {}], ['next', 'home-e5a', {}], ['next-guest', 'home-e5b', {}], ['next-close', 'home-e5-close', {}]
+  ['guest', 'home-e4', {}], ['guest-look', 'home-e4-look', {}], ['join-code', 'home-e2a', {}], ['join-name', 'home-e2b', {}], ['next', 'home-e5a', {}], ['next-guest', 'home-e5b', {}], ['next-close', 'home-e5-close', {}], ['login', 'home-e1', { go: 'scr-login' }]
 ];
 const MEASURE = (id) => `(function(){ var out=[], scr=document.getElementById(${JSON.stringify(id)}), W=innerWidth, H=innerHeight, top=V2.topLayer(scr), root=top||scr;
   var name=function(n){ return (n.getAttribute('aria-label')||n.textContent||n.className||'').trim().slice(0,18); };
@@ -38,9 +38,9 @@ const MEASURE = (id) => `(function(){ var out=[], scr=document.getElementById(${
     const d = await b.newDevice(size, { width: w, height: h, mobile, deviceScaleFactor: 1 });
     for (const [name, id, st] of 場面.concat(play)) {
       if (ONLY && !ONLY.some((o) => name.indexOf(o) === 0)) continue;
-      const sc = SCENES.filter((s) => s.id === id)[0]; if (!sc) { bad++; lines.push('❌ 場面が無い ' + id); continue; }
+      const sc = Object.assign({}, SCENES.filter((s) => s.id === id)[0], st.go ? { go: st.go } : {}); if (!sc.id) { bad++; lines.push('❌ 場面が無い ' + id); continue; }
       try {
-        await 開く(d, PORT, sc, Object.assign({ fx: 'skip' }, st)); await sleep(350); await d.shot(path.join(OUT, name + '_' + size + '.jpg'));
+        await 開く(d, PORT, sc, Object.assign({ fx: 'skip' }, st)); if (sc.go) { await d.ev(`goToScreen('${sc.go}')||1`); sc.screen = sc.go; } await sleep(350); await d.shot(path.join(OUT, name + '_' + size + '.jpg'));
         const pc = await d.ev(`document.getElementById(${JSON.stringify(sc.screen)}).classList.contains('is-pc')`), m = PUB ? [] : pc ? await d.ev(MEASURE(sc.screen)) : [];
         // 5-4：柱のまわりが、柱（ページが開いていればそのページ）と同じ色
         if (!PUB && sc.kind === 'phone') { const c = await d.ev(`(function(){ var s=document.getElementById('${sc.screen}'), o=s.querySelector('.v2-ov.is-open')||s, f=function(n){ var c=getComputedStyle(n); return c.getPropertyValue('--wt').trim()+c.getPropertyValue('--wb').trim(); }; return [f(o), f(document.body)]; })()`); if (c[0] !== c[1] || !c[0]) m.push('まわりの色がちがう ' + c.join(' と ')); }

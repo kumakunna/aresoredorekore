@@ -4893,7 +4893,7 @@
   /* 指示80 5-4：まん中の柱のまわりも、出ている画面の色で塗る（ベージュの空き地にしない）。色は、上の「世界の色」が body にも渡す。
      TV の画面と文化祭には当てない（v2-around が付いた画面だけ） */
   body:has(.v2.v2-around.active){background:linear-gradient(180deg,var(--wt),var(--wb));}
-  @media (min-width:461px){.v2.v2-around .v2-circles{display:none;}}   /* 柱のふちで、丸い光が切れて見えるため */
+  @media (min-width:461px){.v2.v2-around:not(.is-tvjoin) .v2-circles{display:none;}}   /* 柱のふちで、丸い光が切れて見えるため。TV として入る画面は柱でないので、そのまま */
 
   /* ---- スマホの画面 ---- */
   .screen.v2.v2-scr{position:relative;padding:0;min-height:0;height:100vh;height:100dvh;overflow:hidden;
@@ -35366,7 +35366,7 @@
     var r = BoxGames.find(cards, { q: f.q, cat: f.cat, sort: f.sort, ok: f.who === 'now' ? function(c){ return !c.why; } : null }, groups);
     var show = r.list.length ? r.list : cards;   // 1本も無い時も、開いていたページ（PC は右の画面）はそのまま
     show.forEach(function(c, i){ c.i = i; });
-    var cur = home.pick.id == null ? home.pick.cur : show.findIndex(function(c){ return c.id === home.pick.id; });
+    var cur = home.pick.id == null ? Math.min(home.pick.cur, show.length - 1) : show.findIndex(function(c){ return c.id === home.pick.id; });
     return { ctx: ctx, code: room ? room.code : null, n: ctx === 'room' ? n : (n || null), wait: ps.length,
       faces: ps.map(function(m){ return m.icon || '🙂'; }), soon: narrow ? [] : soon, cards: show, found: r.list.length, all: cards.length,
       groups: r.groups.map(function(g){ return { id: g.id, label: g.label, cards: g.list }; }),

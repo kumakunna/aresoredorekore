@@ -105,6 +105,8 @@ async function launch(opt) {
     await s('Emulation.setDeviceMetricsOverride', {
       width: vp.width, height: vp.height, deviceScaleFactor: vp.deviceScaleFactor || 1, mobile: !!vp.mobile });
     if (vp.mobile) await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    // 指示80 束4：開いた時のタイトルは出さない（どの道具も、箱の中から始まる手順で書いてある）。タイトルを撮る道具だけ viewport に title: true
+    if (!vp.title) await s('Page.addScriptToEvaluateOnNewDocument', { source: "try{ sessionStorage.setItem('acac-no-title', '1'); }catch(e){}" });
     const logs = [];
     listeners.push((m) => {
       if (m.sessionId !== sessionId) return;

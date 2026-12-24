@@ -136,24 +136,48 @@
   }
   function count(v) { return v.n + T().本を見る; }
 
+  // ---------- タイトル（箱の中の上にかぶせる1枚・指示80 束4） ----------
+  /** 絵の置き場 [左, 上, 大きさ, かたむき]。はじめの3つが大きい（箱のゲームが先に来る）。見本の SPOT */
+  var SPOT = {
+    pc: [[92, 58, 206, -6], [550, 84, 222, 6], [118, 502, 212, -5], [342, 30, 158, 5], [40, 304, 164, 5], [240, 238, 188, -4], [464, 338, 152, -8], [364, 488, 172, 5], [572, 512, 186, 7]],
+    sp: [[6, 14, 104, -7], [226, 16, 116, 6], [28, 238, 106, -6], [128, 2, 78, 5], [18, 138, 82, 6], [118, 102, 96, -4], [234, 148, 80, -8], [146, 222, 88, 5], [246, 244, 94, 7]]
+  };
+  function title(v) {
+    var t = T(), V = K(), L = H().ロゴ;
+    var logo = '<h1 class="v2-bt-logo" data-box-logo>' + e(L[0]) + '<br>' + e(L[1]) + '</h1>';
+    var ga = '<div class="v2-bt-room"><div class="v2-bt-gather" data-box-gather>' + v.nine.map(function (g, i) {
+      var p = SPOT[v.pc ? 'pc' : 'sp'][i];
+      return '<button type="button" class="v2-bt-pic' + world(g) + '" data-box-pick="' + e(g.id) + '" aria-label="' + e(g.name) + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px;width:' + p[2] + 'px;height:' + p[2] + 'px;transform:rotate(' + p[3] + 'deg)">' +
+        tile(g) + (v.pc ? '<span class="v2-bt-lb">' + e(g.name) + '</span>' : '') + '</button>';
+    }).join('') + '</div></div>';
+    var go = '<div class="v2-bt-go"><div class="v2-bx-backs" data-box-back data-box-soft>' + back(v) + '</div>' +
+      '<button type="button" class="v2-bt-start" data-box-start>' + e(t.スタート) + '</button>' +
+      '<button type="button" class="v2-bt-code" data-home-act="join" data-box-soft>' + V.icon('door') + '<span>' + e(t.コードで入る) + '</span></button></div>';
+    var mail = '<div data-box-soft>' + V.contactHtml() + '</div>';
+    return '<div class="v2-bt" data-box-title>' + (v.pc ? '' : V.brandHtml()) + '<div data-box-soft>' + V.cornerHtml({}) + '</div>' + (v.pc
+      ? '<div class="v2-in v2-bx-pc v2-bt-pc" data-box-stage><div class="v2-bt-l">' + logo + go + mail + '</div>' + ga + '</div>'
+      : '<div class="v2-in is-noband v2-bt-sp" data-box-stage>' + logo + ga + go + mail + '</div>') + '</div>';
+  }
+
   // ---------- 画面ぜんぶ ----------
   function shell(v) {
-    var t = T(), V = K(), hd = V.hdHtml('', t.見出し);
+    var t = T(), V = K(), hd = '<div class="v2-hd is-back"><div class="v2-hd-ttl">' + e(t.見出し) + '</div><div class="v2-arrow"></div></div>';
+    var toTitle = '<div class="v2-corner is-l"><button type="button" class="v2-cbtn" data-box-act="title" aria-label="' + e(t.タイトルへ) + '"><span class="v2-ring">' + V.icon('back') + '</span></button></div>';
     var ls = '<div class="v2-bx-list" data-box-list' + (v.pc ? ' role="listbox" aria-label="' + e(t.見出し) + '"' : '') + '>' + list(v) + '</div>';
     var st = '<div class="v2-bx-strip" data-box-strip role="tablist" aria-label="' + e(t.種類) + '">' + strip(v) + '</div>';
     var whoP = '<p class="v2-hint" data-box-who' + (v.who ? '' : ' hidden') + '>' + who(v) + '</p>';
     var body = v.pc
-      ? '<div class="v2-in v2-bx-pc" data-box-form="pc"><div class="v2-bx-side"><div class="v2-bx-top">' + hd + V.cornerHtml({}) + '</div>' + find(v) + st + ls +
+      ? '<div class="v2-in v2-bx-pc" data-box-form="pc"><div class="v2-bx-side"><div class="v2-bx-top">' + toTitle + hd + V.cornerHtml({}) + '</div>' + find(v) + st + ls +
           '<p class="v2-bx-keys">' + [['↑', '↓', t.キー.えらぶ], ['←', '→', t.種類], ['/', '', t.キー.さがす], ['Enter', '', t.キー.決める]].map(function (k) {
             return '<span><kbd>' + k[0] + '</kbd>' + (k[1] ? '<kbd>' + k[1] + '</kbd>' : '') + e(k[2]) + '</span>';
           }).join('') + '</p>' +
-          '</div><div class="v2-bx-view" data-box-det>' + det(v) + '</div><div class="v2-bx-foot">' + whoP + V.contactHtml() + '</div></div>'
-      : V.brandHtml() + V.cornerHtml({}) + '<div class="v2-in is-noband v2-bx-sp" data-box-form="sp">' + hd + '<div class="v2-bx-backs" data-box-back>' + back(v) + '</div>' + find(v) + st +
-          '<div class="v2-bx-scroll" data-box-scroll>' + ls + '<div class="v2-bx-foot">' + whoP + V.contactHtml() + '</div></div></div>';
+          '</div><div class="v2-bx-view" data-box-det>' + det(v) + '</div><div class="v2-bx-foot">' + whoP + '</div></div>'
+      : V.brandHtml() + toTitle + V.cornerHtml({}) + '<div class="v2-in is-noband v2-bx-sp" data-box-form="sp">' + hd + '<div class="v2-bx-backs" data-box-back>' + back(v) + '</div>' + find(v) + st +
+          '<div class="v2-bx-scroll" data-box-scroll>' + ls + '<div class="v2-bx-foot">' + whoP + '</div></div></div>';
     return V.bgHtml() + body + V.scrimHtml() +
       V.sheetHtml({ id: 'v2BoxF', cls: 'v2-bx-sheet', title: t.絞り込み, body: '<div data-box-panel>' + panel(v) + '</div>',
         foot: '<button type="button" class="v2-btn is-sec" data-box-act="reset">' + e(t.もとに) + '</button><button type="button" class="v2-btn is-pri" data-box-n data-v2-close>' + e(count(v)) + '</button>' }) +
       V.scrimHtml(true);
   }
-  return { shell: shell, list: list, strip: strip, back: back, who: who, det: det, panel: panel, count: count, narrowed: narrowed };
+  return { shell: shell, title: title, list: list, strip: strip, back: back, who: who, det: det, panel: panel, count: count, narrowed: narrowed };
 });

@@ -304,6 +304,12 @@ async function launch(opts) {
   }
   // 複数ゲームを持つカセットは本番にまだ無いので、テスト時だけ差し込む。
   // 本番のカセット構成は変えずに「ゲーム選択画面を通る経路」を確認するため。
+  // 指示80 束4：タイトルと、画面がつながる動きは、それを見る検査（opts.move）だけで出す
+  {
+    const src = 'var MOVE_OFF = false;';
+    if (html.split(src).length !== 2) throw new Error('MOVE_OFF が見つかりません（タイトルの実装が変わった可能性があります）');
+    if (!opts.move) html = html.replace(src, 'var MOVE_OFF = true;');
+  }
   if (opts.testCassettes && opts.testCassettes.length) {
     const marker = '  var CASSETTES = [';
     if (html.indexOf(marker) < 0) throw new Error('CASSETTES が見つかりません（書式が変わった可能性があります）');

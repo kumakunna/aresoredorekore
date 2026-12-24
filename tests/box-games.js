@@ -64,5 +64,11 @@ const names = (r) => r.list.map((g) => g.name);
     });
   });
 
+  await r.test('7 タイトルの絵：9つまで。多い時は開くたびに変えて、いちばん新しい物はかならず入る', async () => {
+    const G = (n, a) => ({ id: n, added: a }), solo = ['a', 'b', 'c', 'd', 'e', 'f'].map((x, i) => G(x, '2026-01-0' + (i === 3 ? 9 : i + 1))), inner = ['u', 'v', 'w', 'x', 'y', 'z'].map((x) => G(x)), ids = (L) => L.map((g) => g.id).join('');
+    assertEqual(ids(B.nine(solo.slice(0, 3), inner)), 'abcuvwxyz', '9つなら全部、箱のゲームが先'); const 出た = new Set();
+    for (let i = 0; i < 60; i++) { const L = B.nine(solo, inner); assertEqual(new Set(L).size, 9, '同じ物が2回出ない'); assert(ids(L).indexOf('d') !== -1, 'いちばん新しい物'); 出た.add(ids(L)); }
+    assert(出た.size > 5, '開くたびに変わる');
+  });
   r.finish();
 })();

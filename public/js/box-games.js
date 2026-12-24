@@ -77,5 +77,17 @@
       : function (a, b) { return norm(a.yomi || a.name).localeCompare(norm(b.yomi || b.name), 'ja'); });
     return { list: L, groups: L.length ? [{ label: sort === 'new' ? '新しい順' : '名前順', list: L }] : [] };
   }
-  return { CATS: CATS, PARTY: PARTY, GAMES: GAMES, path: path, icon: icon, byId: byId, catLabel: catLabel, norm: norm, find: find };
+  /**
+   * タイトルに集まる絵（9つまで）。箱のゲーム（大きい絵）が先、そのあとに、みんなであれこれの中のゲーム。
+   * 9つより多い時は、開くたびに変える。**いちばん新しい物は、かならず入れる**（rnd：0〜1。検査が置きかえる）
+   */
+  function nine(solo, inner, rnd) {
+    var all = solo.concat(inner), rest = all.slice(), out = [];
+    if (all.length <= 9) return all;
+    var newest = solo.slice().sort(function (a, b) { return a.added < b.added ? 1 : a.added > b.added ? -1 : 0; })[0] || all[0];
+    out.push(newest); rest.splice(rest.indexOf(newest), 1);
+    while (out.length < 9) out.push(rest.splice(Math.floor((rnd || Math.random)() * rest.length) % rest.length, 1)[0]);
+    return all.filter(function (g) { return out.indexOf(g) !== -1; });
+  }
+  return { nine: nine, CATS: CATS, PARTY: PARTY, GAMES: GAMES, path: path, icon: icon, byId: byId, catLabel: catLabel, norm: norm, find: find };
 });

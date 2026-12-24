@@ -32,7 +32,7 @@ async function 開く(o, w, h) {
     assertEqual(名前(t).join(), 'みんなであれこれ,カミキリ,ガコン,ケタちがい', '一覧');
     assertEqual(選んだ(t), 'party', 'はじめに選んでいる物');
     ['make', 'join', 'one'].forEach((a) => assert(見える($(t, '[data-home-act="' + a + '"]')), a + ' が見える'));
-    assert($(t, '[data-v2-act="gear"]') && $(t, '.v2-contact'), '⚙とお問い合わせ');
+    assert($(t, '[data-v2-act="gear"]') && $(t, '[data-box-act="title"]'), '⚙と、はじめの画面へもどる ‹'); assert(!$(t, '.v2-contact'), 'お問い合わせはタイトルへ移した（16 で見る）');
     assert(/ さんでログインしています/.test($(t, '[data-box-who]').textContent), '◯◯ さんでログインしています');
     assert(/みんなのスマホで遊ぶ（TVがあれば映せる）/.test($(t, '[data-home-act="make"]').textContent) && /コードかQR/.test($(t, '[data-home-act="join"]').textContent) && /スマホを回す/.test($(t, '[data-home-act="one"]').textContent), 'ボタンの説明の字も残っている');
     assertNoErrors(t.errors, 'PC の形'); t.win.close();
@@ -44,7 +44,7 @@ async function 開く(o, w, h) {
     assertEqual(名前(t).join(), 'みんなであれこれ,カミキリ,ガコン,ケタちがい', '一覧');
     const p = $(t, '[data-box-id="party"]');
     assertEqual(Array.from(p.querySelectorAll('[data-home-act]')).map((b) => b.dataset.homeAct).join(), 'make,join,one', '大きい札の中の3つ');
-    assert($(t, '[data-v2-act="gear"]') && $(t, '.v2-contact') && /ログインしています/.test($(t, '[data-box-who]').textContent), '⚙・お問い合わせ・ログイン中');
+    assert($(t, '[data-v2-act="gear"]') && $(t, '[data-box-act="title"]') && /ログインしています/.test($(t, '[data-box-who]').textContent), '⚙・お問い合わせ・ログイン中');
     click(t.doc, $(t, '[data-box-id="gakon"] [data-box-play]'));
     assertEqual(t.行き先.join(), '/gakon/', '押したら、すぐ始まる'); assertEqual(t.win.location.search, '?box=gakon', 'もどった時に、そのゲームの所へ着く');
     assert($(t, '[data-box-id="gakon"] [data-box-share]') && !p.querySelector('[data-box-share]'), '共有の印');
@@ -138,7 +138,7 @@ async function 開く(o, w, h) {
   await r.test('11 /?box=<id> で開いた時：ロゴを出さず、そのゲームを選んだ形で出す', async () => {
     const t = await 開く({ url: 'http://localhost/?box=gakon', fx: true }); assertEqual(activeScreen(t.doc), 'scr-v2-home', '箱の中'); assertEqual(選んだ(t), 'gakon', '選んでいる'); assertEqual(t.win.localStorage.getItem('acac-logo-day'), null, 'ロゴは出していない'); t.win.close();
     const x = await 開く({ url: 'http://localhost/?box=zzz' }); assertEqual(選んだ(x), 'party', '知らない名前なら、ふつうの形'); x.win.close();
-    const 決まり = HTML.match(/\/\[\?&\]\(fes\|room\|tv[a-z|]*\)=\//g) || []; assertEqual(決まり.length, 2, 'ロゴを出さない決まりは2か所'); 決まり.forEach((s) => assert(/\bbox\b/.test(s) && /\blogin\b/.test(s), '両方に box と login：' + s));
+    const 決まり = HTML.match(/\/\[\?&\]\(fes\|room\|tv[a-z|]*\)=\//g) || []; assertEqual(決まり.length, 3, 'ロゴとタイトルを出さない決まりは3か所'); 決まり.forEach((s) => assert(/\bbox\b/.test(s) && /\blogin\b/.test(s), '両方に box と login：' + s));
     assert(!/\['kamikiri'\]\.indexOf/.test(HTML), '/?login= の行き先は、箱の表から引く');
   });
 
@@ -167,6 +167,71 @@ async function 開く(o, w, h) {
     BoxGames.GAMES.forEach((g) => assert(fs.existsSync(path.join(PUB, 'img', 'box', g.id + '.jpg')), '「' + g.name + '」の写真')); t.win.close();
     const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), js = code(fs.readFileSync(path.join(PUB, 'js', 'v2-box.js'), 'utf8')); BoxGames.GAMES.concat([BoxGames.PARTY]).forEach((g) => { assert(js.indexOf(g.name) === -1, 'v2-box.js に「' + g.name + '」'); assert(code(fs.readFileSync(path.join(PUB, 'js', 'ui-text.js'), 'utf8')).split('BOX = {')[1].split('\n  };')[0].indexOf(g.name) === -1, 'ui-text.js の BOX に「' + g.name + '」'); });
     assert(!/\b(alert|confirm|prompt)\(/.test(js), 'ブラウザの枠を使わない'); assert(!/rel="manifest"|serviceWorker/.test(HTML), '本体に manifest と service worker を置かない');
+  });
+// ===================== 束4：タイトルと動き =====================
+  const 動 = (o) => Object.assign({ move: true }, o || {}), タイトル = (t) => $(t, '[data-box-title]'), 幕 = (t) => t.doc.querySelectorAll('[data-box-veil]').length;
+  const 出る = (t) => waitFor(t.win, () => !!タイトル(t), 3000, 'タイトル'), 終わる = (t) => waitFor(t.win, () => !タイトル(t) && !t.win.V2Move.live(), 3000, 'タイトルが終わる');
+
+  await r.test('16 タイトル：アプリを開いた時の1回だけ。題・絵9つ・スタート・コードで部屋に入る・⚙・お問い合わせ', async () => {
+    for (const [w, h] of [[1024, 768], [390, 844]]) {
+      const t = await 開く(動()); await 出る(t); if (w !== 1024) 窓(t, w, h); const T = タイトル(t);
+      assertEqual(T.querySelector('[data-box-logo]').textContent, 'あつまれ、あれこれ', '題'); assertEqual(T.querySelectorAll('[data-box-pick]').length, 9, '絵');
+      assertEqual(T.querySelector('[data-box-start]').textContent, 'スタート', 'スタート'); assert(T.querySelector('[data-home-act="join"]') && T.querySelector('[data-v2-act="gear"]') && T.querySelector('.v2-contact a'), 'コードで入る・⚙・お問い合わせ');
+      assert(!見える(T.querySelector('[data-home-act="back"]')), '部屋にいない人には、もどるを出さない'); assert($(t, '[data-box-form]').inert, '下の箱の中は、まだ押せない');
+      click(t.doc, T.querySelector('[data-box-start]')); await 終わる(t); assert(!$(t, '[data-box-form]').inert, '入ったら押せる');
+      click(t.doc, $(t, '[data-home-act="join"]')); await waitScreen(t.win, t.doc, 'scr-v2-join', 3000); click(t.doc, t.doc.querySelector('#scr-v2-join [data-home-act="join-back"]')); await waitScreen(t.win, t.doc, 'scr-v2-home', 3000);
+      assert(!タイトル(t), 'もどって来た時は、もう出さない'); assertNoErrors(t.errors, 'タイトル'); t.win.close();
+    }
+  });
+
+  await r.test('17 タイトルを出さない道：?box=・?login=・?room=・?tv=・文化祭・新しい版への自動の読み直し。演出「なし」では、動かないタイトルが出る', async () => {
+    for (const q of ['/?box=gakon', '/?login=kamikiri', '/?room=ABC234', '/?tv=1', '/?fes=1']) { const t = await 開く(動({ url: 'http://localhost' + q, noDoorWait: true, loggedOut: q.indexOf('login') !== -1 })); await sleep(t.win, 500); assert(!t.doc.querySelector('[data-box-title]'), q); t.win.close(); }
+    const a = await 開く(動()); await 出る(a); a.win.sessionStorage.setItem('acac-no-title', '1'); assert(/acac-no-title', '1'\)/.test(HTML.slice(HTML.indexOf('function appReloadIfIdle'), HTML.indexOf('window.__appReload ='))), '読み直す所が印を残す'); a.win.close();
+    const s = await 開く(動({ fxSkip: true })); await 出る(s); const 動いた = []; s.win.Element.prototype.animate = function () { 動いた.push(this); }; click(s.doc, $(s, '[data-box-start]')); assert(!タイトル(s), '演出なし：押したら、その場で中へ'); assertEqual(動いた.length, 0, '動かさない'); s.win.close();
+  });
+
+  await r.test('18 いる部屋がある人には、スタートの上に「部屋 ◯◯ にもどる」', async () => {
+    const t = await 開く(動()); await 出る(t); t.win.boxProbe.back({ back: 'ABC234' }); const b = タイトル(t).querySelector('[data-home-act="back"]');
+    assert(b && /ABC234/.test(b.textContent), '出る'); assert(b.compareDocumentPosition(タイトル(t).querySelector('[data-box-start]')) & 4, 'スタートより上'); t.win.close();
+  });
+
+  await r.test('19 絵を押すと、そのゲームを選んだ形で中へ。Enter でスタート・押しっぱなしでは先へ行かない・‹ と Esc でもどる', async () => {
+    const t = await 開く(動()); await 出る(t); click(t.doc, $(t, '[data-box-pick="gakon"]')); await 終わる(t); assertEqual(選んだ(t), 'gakon', '選んだ形');
+    キー(t, 'Escape'); assert(タイトル(t), 'Esc でタイトルへ'); const 作った = []; t.win.homeProbe && 0; キー(t, 'Enter'); キー(t, 'Enter', { repeat: true }); キー(t, 'Enter', { repeat: true }); await 終わる(t); キー(t, 'Enter', { repeat: true });
+    assertEqual(t.行き先.length, 0, '押しっぱなしの Enter で、ゲームが始まらない'); assertEqual(activeScreen(t.doc), 'scr-v2-home', '部屋もできない');
+    click(t.doc, $(t, '[data-box-act="title"]')); assert(タイトル(t), '‹ でタイトルへ'); await waitFor(t.win, () => !t.win.V2Move.live(), 3000, '集まり終わる'); click(t.doc, $(t, '[data-box-pick^="in-"]')); await 終わる(t); assertEqual(選んだ(t), 'party', '中のゲームの絵は、みんなであれこれを選んだ形'); t.win.close();
+  });
+
+  await r.test('20 始まる時：1回だけ進む・連打すると早く進む・その1回を下の札に当てない・演出「なし」と動きを減らす設定ではすぐ', async () => {
+    const t = await 開く(動()); await 出る(t); 窓(t, 390, 844); const 押 = () => click(t.doc, $(t, '[data-box-start]')); 押(); assert(t.win.V2Move.live(), '動いている'); click(t.doc, $(t, '[data-box-play="gakon"]'));
+    assert(!タイトル(t), '2回目で、すぐ中へ'); assertEqual(t.行き先.length, 0, '2回目の1回で、下の札のゲームが始まらない');
+    click(t.doc, $(t, '[data-box-play="gakon"]')); assertEqual(t.行き先.length, 0, 'まだ動いている'); assertEqual(幕(t), 1, '幕'); assertEqual(t.win.location.search, '?box=gakon', 'もどる所の印は、もう付いている');
+    click(t.doc, $(t, '[data-box-play="ketachigai"]')); assertEqual(t.行き先.join(), '/gakon/', '押したら、すぐ進む'); assertEqual(幕(t), 1, '次のページが出るまで、幕はそのまま'); click(t.doc, $(t, '[data-box-play="gakon"]')); await sleep(t.win, 1100); assertEqual(t.行き先.join(), '/gakon/', '1回だけ'); t.win.close();
+    const s = await 開く(動({ fxSkip: true, url: 'http://localhost/?box=gakon' }), 390, 844); click(s.doc, $(s, '[data-box-play="gakon"]')); assertEqual(s.行き先.join() + 幕(s), '/gakon/0', '演出なし'); s.win.close();
+    const m = await 開く(動({ url: 'http://localhost/?box=gakon' }), 390, 844); m.win.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} }); click(m.doc, $(m, '[data-box-play="gakon"]')); assertEqual(m.行き先.join() + 幕(m), '/gakon/0', '動きを減らす設定'); m.win.close();
+  });
+
+  await r.test('21 部屋をつくる・1台で遊ぶ：つぎの画面へ1回だけ。途中で窓の大きさが変わる・隠れる・押されても、止まらず、幕が残らない', async () => {
+    const する = { 大きさ: (t) => 窓(t, 900, 700), 隠れる: (t) => { Object.defineProperty(t.doc, 'hidden', { value: true, configurable: true }); t.doc.dispatchEvent(new t.win.Event('visibilitychange')); }, 押す: (t) => t.win.dispatchEvent(new t.win.Event('pointerdown', { bubbles: true })), 待つ: (t) => sleep(t.win, 900) };
+    for (const n of Object.keys(する)) {
+      const t = await 開く(動({ url: 'http://localhost/?box=gakon' })); click(t.doc, $(t, '[data-box-id="party"]')); click(t.doc, $(t, '[data-home-act="one"]')); await waitFor(t.win, () => 幕(t) === 1, 2000, n + '：幕'); assertEqual(activeScreen(t.doc), 'scr-v2-home', n + '：広がっている間は、前の画面');
+      await する[n](t); await waitFor(t.win, () => activeScreen(t.doc) === 'scr-v2-pick', 1500, n + '：つぎの画面'); await waitFor(t.win, () => 幕(t) === 0, 1500, n + '：幕が外れる'); assertNoErrors(t.errors, n); t.win.close();
+    }
+  });
+
+  await r.test('22 幕：ゲームへ移った時・ブラウザの「もどる」で生き返った時に、残っていない。また行ける', async () => {
+    const t = await 開く(動({ url: 'http://localhost/?box=gakon' }), 390, 844); click(t.doc, $(t, '[data-box-play="gakon"]')); assertEqual(幕(t), 1, '幕'); t.win.dispatchEvent(new t.win.Event('pagehide')); assertEqual(幕(t), 0, '移る時に外す');
+    const e = new t.win.Event('pageshow'); Object.defineProperty(e, 'persisted', { value: true }); t.win.dispatchEvent(e); await sleep(t.win, 30); assertEqual(幕(t), 0, '生き返った時'); t.行き先.length = 0;
+    await waitFor(t.win, () => !t.win.V2Move.live(), 2000, 'おさまる'); click(t.doc, $(t, '[data-box-play="gakon"]')); await waitFor(t.win, () => t.行き先.length === 1, 2000, 'また行ける'); t.win.close();
+  });
+
+  await r.test('23 動かすのは transform と opacity だけ・曲線は正本の3つ。ゲームが決まった時は、押した所からカードへ', async () => {
+    const t = await 開く(動()); await 出る(t); const 使った = new Set(), 曲線 = new Set(); let 回 = 0; const 本 = t.win.Element.prototype.animate;
+    t.win.Element.prototype.animate = function (kf, o) { 回++; kf.forEach((k) => Object.keys(k).forEach((x) => 使った.add(x))); 曲線.add(o.easing); return 本.call(this, kf, o); };
+    click(t.doc, $(t, '[data-box-start]')); await 終わる(t); click(t.doc, $(t, '[data-box-id="kamikiri"]')); assert(回 > 20, 'スタートと、札を選ぶ'); await waitFor(t.win, () => !t.win.V2Move.live(), 2000, '選び終わる'); assertEqual(t.doc.querySelectorAll('.v2-mv-disc,.v2-mv-base').length, 0, '円が残らない');
+    click(t.doc, $(t, '[data-box-play="kamikiri"]')); await waitFor(t.win, () => t.行き先.length, 2000, '始まる'); t.win.dispatchEvent(new t.win.Event('pagehide')); 窓(t, 390, 844); t.win.V2Move.arrive({ tile: $(t, '.v2-tile') }); t.win.V2Move.finish(); const 前 = 回; t.win.V2Move.fly($(t, '.v2-tile'), { x: 10, y: 10, w: 40 }); assertEqual(回, 前 + 1, 'カードへ飛ぶ');
+    assertEqual(Array.from(使った).filter((k) => ['transform', 'translate', 'scale', 'opacity', 'offset', 'easing'].indexOf(k) === -1).join(), '', '動かしてよい物だけ'); assertEqual(Array.from(曲線).filter((c) => ['cubic-bezier(.32,.72,0,1)', 'cubic-bezier(.2,1.6,.4,1)', 'cubic-bezier(.2,1.5,.4,1)'].indexOf(c) === -1).join(), '', '正本に無い曲線');
+    assert(/rt\.isHost\(\) && !rtIsBigScreen\(\) && home\.press/.test(HTML), '決めた人の画面だけ'); t.win.close();
   });
   r.finish();
 })();

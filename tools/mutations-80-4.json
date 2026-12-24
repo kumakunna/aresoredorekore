@@ -1,0 +1,10 @@
+[
+ {"name": "80-4a 部屋から出た時も、タイトルが出る", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "  function boxTitleEnd(){\n    home.title = false;", "to": "  function boxTitleEnd(){\n    home.title = true;", "expect": "16 タイトル"},
+ {"name": "80-4b ?box= で開いた時も、タイトルが出る", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "    if(MOVE_OFF || /[?&](fes|room|tv|box|login)=/", "to": "    if(MOVE_OFF || /[?&](fes|room|tv|login)=/", "expect": "17 タイトルを出さない道"},
+ {"name": "80-4c 押して飛ばした1回が、下の札に当たる", "file": "public/js/v2-move.js", "suite": "tests/box-screens.js", "from": "if (blocking()) { finishAll(); stop(e); }", "to": "if (blocking()) { finishAll(); }", "expect": "20 始まる時"},
+ {"name": "80-4d ほかのページへ移っても、幕が残る", "file": "public/js/v2-move.js", "suite": "tests/box-screens.js", "from": "    w.addEventListener('pagehide', drop);\n", "to": "", "expect": "22 幕"},
+ {"name": "80-4e 動きを減らす設定でも、動く", "file": "public/js/v2-move.js", "suite": "tests/box-screens.js", "from": "cfg.ms(100) > 0 && !reduced()", "to": "cfg.ms(100) > 0", "expect": "20 始まる時"},
+ {"name": "80-4f 押しっぱなしの Enter で、先へ行く", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "    if(e.key === 'Enter' && e.repeat){ e.preventDefault(); return; }", "to": "    if(false){ return; }", "expect": "19 絵を押すと"},
+ {"name": "80-4g 選んだあと、円が残る", "file": "public/js/v2-move.js", "suite": "tests/box-screens.js", "from": "c.remove(); base.remove();", "to": "", "expect": "23 動かすのは"},
+ {"name": "80-4h 窓の大きさが変わっても、途中のまま", "file": "public/js/v2-move.js", "suite": "tests/box-screens.js", "from": "    w.addEventListener('resize', finishAll, true);\n", "to": "    w.addEventListener('resize', drop, true);\n", "expect": "21 部屋をつくる"}
+]

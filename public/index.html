@@ -6581,7 +6581,7 @@
   .v2 .v2-bx-side{min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px;padding:28px 0 56px 34px;}
   .v2 .v2-bx-top{position:relative;flex:none;width:366px;}
   .v2 .v2-bx-top .v2-corner{top:-10px;right:0;}
-  .v2 .v2-bx-top .v2-hd-ttl{font-size:38px;margin-top:0;}
+  .v2 .v2-bx-top .v2-hd-ttl{font-size:36px;margin-top:0;white-space:nowrap;}
   .v2 .v2-bx-pc .v2-bx-find,.v2 .v2-bx-pc .v2-bx-strip{width:366px;}
   .v2 .v2-bx-pc .v2-bx-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;gap:10px;margin-left:-10px;padding:4px 0 16px 10px;
     -webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent);}
@@ -6642,6 +6642,52 @@
   .v2.is-pc .v2-bx-sheet .v2-grab{display:none;}
   .v2.is-pc .v2-bx-sheet .v2-bx-c{min-height:44px;font-size:16px;padding:0 16px;}
   .v2.is-pc .v2-dlg{left:50%;right:auto;width:560px;margin-left:-280px;}
+  /* 指示80 4-3：箱のゲームと行き来する時、前の画面から新しい画面へ溶けて変わる（ゲームの側は box-kit.js）。使えないブラウザでは、ふつうに変わる */
+  @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto;}}
+  /* ===== 指示80 束4：タイトルと動き。組み立ては v2-box.js の title、動かすのは public/js/v2-move.js（transform と opacity だけ） ===== */
+  .v2 .v2-bt{position:absolute;inset:0;z-index:20;overflow:hidden;background:linear-gradient(180deg,#FFF0C4,#FFD782);}
+  .v2 .v2-bt-sp{display:flex;flex-direction:column;}
+  .v2 .v2-bt-logo{flex:none;margin:44px 0 0;font-weight:900;font-size:50px;line-height:1.2;letter-spacing:-.02em;white-space:nowrap;}
+  .v2 .v2-bt-room{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;}
+  .v2 .v2-bt-gather{position:relative;flex:none;width:354px;height:345px;margin:-100px;transform:scale(var(--bg,1));}
+  .v2 .v2-bt-pic{position:absolute;border:0;padding:0;background:none;border-radius:22%;cursor:pointer;}
+  .v2 .v2-bt-pic > .v2-tile{width:100%;height:100%;background-size:cover;box-shadow:0 8px 0 rgba(120,70,0,.16);}
+  .v2 .v2-bt-pic .v2-bx-fg .v2-tile{width:100%;height:auto;}
+  .v2 .v2-bt-pic:active{opacity:.8;}
+  .v2 .v2-bt-go{flex:none;position:relative;display:flex;flex-direction:column;gap:12px;margin-top:10px;}
+  .v2 .v2-bt-start{position:relative;width:100%;min-height:78px;border:0;border-radius:999px;background:#1A1A1A;color:#FFFFFF;font-weight:900;font-size:30px;cursor:pointer;}
+  .v2 .v2-bt-start::before{content:"";position:absolute;inset:0;border-radius:inherit;border:4px solid #1A1A1A;animation:v2-bt-ring calc(2.2s * var(--fx-scale)) ease-out infinite;}
+  :root.fx-skip .v2 .v2-bt-start::before{animation:none;opacity:0;}
+  @media (prefers-reduced-motion:reduce){ .v2 .v2-bt-start::before{animation:none;opacity:0;} }
+  @keyframes v2-bt-ring{0%{transform:none;opacity:.55;}70%,100%{transform:scale(1.07,1.28);opacity:0;}}
+  .v2 .v2-bt-start:active{transform:scale(.95);}
+  .v2 .v2-bt-code{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;background:none;color:inherit;font-weight:900;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+  .v2 .v2-bt-code .v2-ic{width:21px;height:21px;}
+  .v2 .v2-bt-code:active{transform:scale(.95);}
+  .v2 .v2-bt-lb{position:absolute;left:50%;top:calc(100% + 10px);transform:translate(-50%,-6px);z-index:2;background:#1A1A1A;color:#FFFFFF;border-radius:999px;padding:9px 14px;font-weight:900;font-size:16px;line-height:1;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity calc(.18s * var(--fx-scale)),transform calc(.18s * var(--fx-scale));}
+  .v2 .v2-bt-pic:hover .v2-bt-lb,.v2 .v2-bt-pic:focus-visible .v2-bt-lb{opacity:1;transform:translate(-50%,0);}
+  .v2 .v2-bt-pic:hover,.v2 .v2-bt-pic:focus-visible{z-index:3;}
+  .v2 .v2-bt-pic > .v2-tile{transition:transform calc(.25s * var(--fx-scale)) cubic-bezier(.2,1.5,.4,1);}
+  .v2.is-pc .v2-bt-pic:hover > .v2-tile,.v2 .v2-bt-pic:focus-visible > .v2-tile{transform:scale(1.09);}
+  .v2 .v2-in.v2-bt-pc{grid-template:100% / 600px 1fr;}
+  .v2 .v2-bt-l{display:flex;flex-direction:column;align-items:flex-start;padding:96px 0 26px 72px;}
+  .v2 .v2-bt-pc .v2-bt-logo{margin:0;font-size:128px;line-height:1.14;letter-spacing:-.03em;}
+  .v2 .v2-bt-pc .v2-bt-go{width:440px;margin:52px 0 auto;gap:18px;}
+  .v2 .v2-bt-pc .v2-bt-start{min-height:122px;font-size:50px;}
+  .v2 .v2-bt-pc .v2-bt-code{font-size:19px;}
+  .v2 .v2-bt-pc .v2-bt-code .v2-ic{width:26px;height:26px;}
+  .v2 .v2-bt-pc .v2-bt-room{display:block;}
+  .v2 .v2-bt-pc .v2-bt-gather{width:800px;height:760px;margin:0;transform:none;}
+  .v2 .v2-bx-top .v2-corner.is-l{left:-8px;right:auto;}
+  .v2 .v2-bx-top .v2-hd.is-back{padding-left:46px;}
+  .v2 .v2-bx-top .v2-hd.is-back .v2-arrow{margin-left:-46px;}
+  /* 動きの間だけ出る物（v2-move.js が作って、かならず消す） */
+  .v2.v2-mv{position:fixed;inset:0;z-index:9400;overflow:hidden;font-family:var(--v2-jp);}
+  .v2 .v2-mv-disc{position:absolute;border-radius:50%;pointer-events:none;}
+  .v2 .v2-mv-base{position:absolute;inset:0;pointer-events:none;}
+  .v2 .v2-mv-shot{position:absolute;inset:0;background-size:cover;background-position:center;}
+  .v2 .v2-mv-fly{position:absolute;background-size:cover;}
+  .v2 .v2-mv-name{position:absolute;left:0;right:0;text-align:center;font-weight:900;line-height:1.2;white-space:nowrap;}
   /* E2 部屋に入る：6つの箱（本物の入力欄は上に重ねて透明にする。打つと箱に字が入る） */
   .v2 .v2-code6{position:relative;display:flex;gap:6px;}
   .v2 .v2-code6 b{flex:1;height:58px;border:3px solid var(--wl);border-radius:12px;background:#fff;color:#141414;display:flex;align-items:center;justify-content:center;
@@ -7984,6 +8030,8 @@
   // はじめての端末（安全の案内が本体から出る）も同じ：読みこみの間に見せ終わり、案内の「はじめる」のあとは待たずに入口へ。
   // 検査（tests/harness.js）はふだん LOGO_OFF を true にする
   var LOGO_OFF = false;
+  // 指示80 束4：タイトルと、画面がつながる動き。検査（tests/harness.js）はふだん true にする（opts.move の時だけ本物）
+  var MOVE_OFF = false;
   (function(){
     var sc = document.getElementById('doorScene'), play = false;
     try{
@@ -10675,6 +10723,7 @@
 <!-- 指示80 束3：箱の中（表とさがし方・画面の組み立て） -->
 <script src="js/box-games.js"></script>
 <script src="js/v2-box.js"></script>
+<script src="js/v2-move.js"></script>
 <!-- 指示57：初プレイのチュートリアル。置き場は UiKit と同じ #uiLayerRoot -->
 <script src="js/tutorial.js"></script>
 <script src="js/emoji.js"></script>
@@ -16258,7 +16307,8 @@
     if(id === 'scr-rt-lobby') enterRtLobby();
     if(id === 'scr-rt-rules') enterRtRules();
     // 指示66-3：ふだんの画面（入口・部屋に入る・ゲームをえらぶ・待合・TV の待合）
-    if(id === 'scr-v2-home') enterV2Home();
+    if(prevScreen && prevScreen.id === 'scr-v2-home' && id !== 'scr-v2-home') boxTitleEnd();
+    if(id === 'scr-v2-home'){ enterV2Home(); boxEntered(next, prevScreen ? prevScreen.id : ''); }
     if(id === 'scr-v2-join') renderV2Join();
     if(id === 'scr-v2-pick'){ stopAllPlayTimers(); enterV2Pick(); }
     // ほかの画面（ゲーム中など）から戻った時は、その間に入った人をまとめてポンと出さない（指示64 E1 と同じ考え）
@@ -32637,7 +32687,7 @@
   function appReloadIfIdle(){
     if(!appStale || !appIdleForReload()) return false;
     // 読み込み直しても古いままの時（届くファイルがまだ古い）に、くり返さない
-    try{ if(sessionStorage.getItem('acac-reloaded-for') === appStale) return false; sessionStorage.setItem('acac-reloaded-for', appStale); }catch(e){}
+    try{ if(sessionStorage.getItem('acac-reloaded-for') === appStale) return false; sessionStorage.setItem('acac-reloaded-for', appStale); sessionStorage.setItem('acac-no-title', '1'); }catch(e){}
     window.__appReload();
     return true;
   }
@@ -33238,6 +33288,7 @@
         await checkAuth();
       }catch(e){}
       if(boxLogin){ if(loggedIn()){ location.href = boxLogin; return null; } await requireLogin('友だちと遊ぶ部屋を作るには、ログインがいります', 'scr-v2-home'); return null; }
+      home.title = boxTitleWanted();   // 指示80 4-1：タイトルを出すのは、ここ（アプリを開いた時）だけ
       return 'scr-v2-home';
     })();
     var next = await nextPromise;
@@ -33352,6 +33403,7 @@
     }
     // 指示66-1：新しい見た目（v2）の部品。演出の長さは同じ fxMs を通す（3・2・1 と長押しは部品の側で通さない）
     if(typeof V2 !== 'undefined') V2.init({ doc: document, ms: fxMs });
+    V2Move.init({ ms: fxMs, off: function(){ return MOVE_OFF; } });
     // 指示66-3：markup に置いた新しい見た目の画面（S4 のゲーム・モード）のアイコンは、印だけ置いてここで入れる
     if(typeof V2 !== 'undefined') Array.prototype.forEach.call(document.querySelectorAll('#scr-game i[data-ic], #scr-mode i[data-ic]'), function(i){ i.outerHTML = V2.icon(i.getAttribute('data-ic')); });
   }
@@ -34731,6 +34783,44 @@
     if(boxS.pc && w === boxS.w && boxTyping()) return true;
     return w >= 1000 && h >= 600 && w > h && !rtIsBigScreen();
   }
+  // ---- タイトル（指示80 束4）：アプリを開いた時の1回だけ。箱の中の上にかぶせる1枚で、下には箱の中がもう描いてある ----
+  function boxTitleWanted(){
+    if(MOVE_OFF || /[?&](fes|room|tv|box|login)=/.test(location.search || '')) return false;
+    try{ if(sessionStorage.getItem('acac-no-title')){ sessionStorage.removeItem('acac-no-title'); return false; } }catch(e){}   // 新しい版への自動の読み直し
+    return true;
+  }
+  function boxTitleEl(){ return document.querySelector('#scr-v2-home [data-box-title]'); }
+  /** タイトルをのせる（move：絵が集まる動きを付ける。back：箱の中から ‹ でもどった時） */
+  function boxTitlePut(v, move, back){
+    var scr = el('scr-v2-home'), old = boxTitleEl(); if(old) old.remove();
+    home.nine = home.nine || BoxGames.nine(BoxGames.GAMES, boxInner());
+    v.nine = home.nine;
+    scr.insertAdjacentHTML('beforeend', V2Box.title(v));
+    Array.prototype.forEach.call(scr.children, function(c){ if(!c.hasAttribute('data-box-title')) c.inert = true; });
+    boxTitleFit();
+    if(move) V2Move.gather(boxTitleEl(), back);
+  }
+  /** スマホ：題とボタンのあいだに、絵の集まりが入る大きさにする（見本は 354×345） */
+  function boxTitleFit(){
+    var t = boxTitleEl(), room = t && !boxS.pc && t.querySelector('.v2-bt-room');
+    if(room && room.clientHeight) t.style.setProperty('--bg', Math.min(1.25, room.clientHeight / 352, (room.clientWidth + 24) / 354).toFixed(3));
+  }
+  function boxTitleEnd(){
+    home.title = false;
+    var t = boxTitleEl(); if(!t) return;
+    t.remove();
+    Array.prototype.forEach.call(el('scr-v2-home').children, function(c){ c.inert = false; });
+  }
+  /** スタート：箱の中へ（id：タイトルの絵を押した時は、そのゲームを選んだ形で入る） */
+  function boxStart(from, id){
+    var scr = el('scr-v2-home'), t = boxTitleEl(); if(!t || !home.title) return;
+    home.title = false;
+    if(id){
+      boxS.sel = BoxGames.byId(id) ? id : BoxGames.PARTY.id;   // 中のゲームは、みんなであれこれを選んだ形
+      renderV2Home(); boxFindSel(scr);
+    }
+    V2Move.enter({ title: t, from: from, pc: boxS.pc, list: scr.querySelector('[data-box-list]'), view: boxS.pc ? scr.querySelector('[data-box-det]') : null, done: boxTitleEnd });
+  }
   function boxQ(){ return document.querySelector('#scr-v2-home [data-box-q]'); }
   function boxTyping(){ var i = boxQ(); return !!i && document.activeElement === i; }
   /** みんなであれこれの中のゲーム（一覧に出している物だけ）。さがした時に、箱のゲームといっしょに出る */
@@ -34761,6 +34851,7 @@
       boxS.pc = v.pc; boxS.det = boxDetKey(v);
       scr.classList.toggle('is-pc', v.pc);
       scr.innerHTML = V2Box.shell(v);
+      if(home.title) boxTitlePut(v, !inp);
       if(typing){ inp = boxQ(); inp.focus(); try{ inp.setSelectionRange(at, at); }catch(e){} }
       if(sheet) V2.open(scr.querySelector('[data-v2-id="v2BoxF"]'));
       boxS.find = boxS.find || v.sel.id !== v.party.id;
@@ -34770,7 +34861,7 @@
       boxRelist(v);
     }
     boxS.w = window.innerWidth;
-    boxFit(scr);
+    boxFit(scr); boxTitleFit();
     V2.mount(scr);
     if(boxS.find){
       boxS.find = false; boxFindSel(scr);
@@ -34785,7 +34876,8 @@
   function boxRelist(v, top){
     var scr = el('scr-v2-home'), list = scr.querySelector('[data-box-list]'), roll = scr.querySelector('[data-box-scroll]') || list, y = roll.scrollTop;
     v = v || boxView();
-    list.innerHTML = V2Box.list(v);
+    var html = V2Box.list(v);
+    if(list.__html !== html){ list.innerHTML = html; list.__html = html; }   // 同じ中身なら描き直さない（出てくる途中の札が、とんで見えないように）
     roll.scrollTop = top ? 0 : y;
     var strip = scr.querySelector('[data-box-strip]'), x = strip.scrollLeft; strip.innerHTML = V2Box.strip(v); strip.scrollLeft = x;
     if(top){ var on = strip.querySelector('[aria-selected="true"]'); if(on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - 60); }
@@ -34799,7 +34891,9 @@
   function boxDet(v){
     var d = document.querySelector('#scr-v2-home [data-box-det]'), k = boxDetKey(v);
     if(!d || boxS.det === k) return;
-    boxS.det = k; d.innerHTML = V2Box.det(v); V2.mount(d);
+    var other = boxS.det.split('|')[0] !== v.sel.id, row = document.querySelector('#scr-v2-home [data-box-list] [data-box-id="' + v.sel.id + '"]');
+    boxS.det = k;
+    V2Move.select(d, other && !home.title ? row : null, function(){ d.innerHTML = V2Box.det(v); V2.mount(d); });
   }
   /** PC：1440×810 の台を、窓に入るいちばん大きい倍率で、まん中に（V2.fitTv と同じ考え）。絞り込みの枠も同じ倍率で台に付いていく（CSS の --bk・--bx・--by） */
   function boxFit(scr){
@@ -34841,7 +34935,10 @@
     boxS.going = true; boxS.sel = id;
     // ブラウザの「もどる」で、箱の中のそのゲームの所へもどる
     try{ history.replaceState(null, '', '/?box=' + id); }catch(e){}
-    boxGo(BoxGames.path(g));
+    var scr = el('scr-v2-home'), view = scr.querySelector('[data-box-det]'), card = scr.querySelector('[data-box-id="' + id + '"]');
+    var shot = boxS.pc && view && g.shot !== 'ph' && view.querySelector('.v2-bx-d:not([hidden]) .v2-bx-shot'), tile = (card || scr).querySelector('.v2-tile');
+    V2Move.launch({ shot: shot, view: view, tile: tile, name: g.name, color: g.color.join(), ink: g.light ? '#1A1A1A' : '#FFFFFF',
+      go: function(){ boxGo(BoxGames.path(g)); setTimeout(function(){ boxS.going = false; }, 5000); } });   // 電波が無くて進めなかった時も、また押せる
   }
   /** ほかのページへ行く所は、ここ1か所（検査は window.__boxGo を置いて、行き先だけを見る） */
   function boxGo(url){ if(window.__boxGo) window.__boxGo(url); else location.href = url; }
@@ -34852,13 +34949,33 @@
     if(navigator.share && !boxS.pc){ navigator.share({ title: g.name, url: url }).catch(function(){}); return; }
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ showFlash(UiText.BOX.写しました); }, function(){});
   }
+  /** 箱の中に着いた時の動き：タイトルの日はタイトルの絵、ゲームから帰った時はその絵、ほかは札が順に出る */
+  function boxEntered(scr, from){
+    if(home.title){ scr.classList.remove('scr-in-fwd'); return; }   // 画面ごと横に動かさない（絵が集まる動きと重なる）
+    if(!from || from === scr.id) return;
+    if(from === 'scr-door' && /[?&]box=/.test(location.search || '')) boxArrive();
+    else V2Move.stagger(scr.querySelector('[data-box-list]'), boxS.pc);
+  }
+  /** ゲームからもどって来た時：そのゲームの絵が、もとの所へおさまる */
+  function boxArrive(){
+    var g = BoxGames.byId(boxS.sel); if(!g) return;
+    var scr = el('scr-v2-home'), card = scr.querySelector('[data-box-id="' + g.id + '"]');
+    V2Move.arrive({ shot: boxS.pc ? scr.querySelector('[data-box-det] .v2-bx-d:not([hidden]) .v2-bx-shot') : null, tile: card && card.querySelector('.v2-tile') });
+  }
   window.addEventListener('resize', function(){ if(homeCur() === 'scr-v2-home') renderV2Home(); });
+  // 演出「なし」の人には、ページのあいだの溶ける動きも出さない
+  ['pageswap', 'pagereveal'].forEach(function(n){ window.addEventListener(n, function(e){
+    var t = e.viewTransition; if(!t || V2Move.on()) return;
+    [t.ready, t.finished].forEach(function(p){ if(p && p.catch) p.catch(function(){}); });   // 飛ばすと「飛ばした」という知らせがエラーの形で来る
+    t.skipTransition();
+  }); });
   // ブラウザの「もどる」で、前の画面がそのまま生き返った時：行く途中の形を残さず、いる部屋・ログインも見直す
   window.addEventListener('pageshow', function(e){
     if(!e.persisted) return;
     boxS.going = false;
     if(homeCur() !== 'scr-v2-home') return;
     boxFindSel(el('scr-v2-home'), true);
+    boxArrive();
     checkAuth().catch(function(){}).then(function(){ if(homeCur() === 'scr-v2-home') enterV2Home(); });
   });
   document.addEventListener('input', function(e){
@@ -34867,7 +34984,10 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#scr-v2-home button'); if(!b) return;
     var A = function(n){ return b.getAttribute('data-box-' + n); }, act = A('act');
-    if(act === 'clear'){ boxQ().value = ''; boxSet({ q: '' }); boxQ().focus(); }
+    if(b.hasAttribute('data-box-start')) boxStart(b);
+    else if(A('pick')) boxStart(b, A('pick'));
+    else if(act === 'title') boxToTitle();
+    else if(act === 'clear'){ boxQ().value = ''; boxSet({ q: '' }); boxQ().focus(); }
     else if(act) boxClear();
     else if(A('cat')) boxSet({ cat: A('cat') });
     else if(A('set')){ var o = {}; o[A('set')] = b.getAttribute('data-v'); boxSet(o); }
@@ -34875,12 +34995,17 @@
     else if(A('share')) boxShare(A('share'));
     else if(A('id')){ if(A('id') !== boxS.sel) boxSelect(A('id')); else if(A('id') !== BoxGames.PARTY.id) boxPlay(A('id')); }
   });
+  /** 箱の中の ‹：はじめの画面へもどる */
+  function boxToTitle(){ home.title = true; boxTitlePut(boxView(), true, true); }
   // PC のキー。**先に見る**（capture）：重なりを閉じる Esc を、同じ1回で検索の Esc にも使わない
   document.addEventListener('keydown', function(e){
-    if(homeCur() !== 'scr-v2-home' || !boxS.pc || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(homeCur() !== 'scr-v2-home' || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
     if((typeof UiKit !== 'undefined' && UiKit.anyOpen()) || el('settingsOverlay').classList.contains('show') || V2.topLayer(el('scr-v2-home'))) return;
+    if(e.key === 'Enter' && e.repeat){ e.preventDefault(); return; }   // 押しっぱなしの Enter で、つぎの画面のボタンまで決めない
+    if(home.title){ if(e.key === 'Enter' && !(e.target.closest && e.target.closest('button,a'))){ e.preventDefault(); boxStart(boxTitleEl().querySelector('[data-box-start]')); } return; }
+    if(!boxS.pc) return;
     var q = boxQ(), inQ = e.target === q, k = e.key;
-    if(k === 'Escape'){ if(inQ && !boxS.q) q.blur(); else if(boxS.q){ q.value = ''; boxSet({ q: '' }); } return; }
+    if(k === 'Escape'){ if(boxS.q){ q.value = ''; boxSet({ q: '' }); } else if(inQ) q.blur(); else boxToTitle(); return; }
     if(k === '/' && !inQ){ e.preventDefault(); q.focus(); return; }
     if((k === 'ArrowLeft' || k === 'ArrowRight') && !inQ){ e.preventDefault(); boxStep(k === 'ArrowRight' ? 1 : -1); return; }
     var L = boxView().list.map(function(g){ return g.id; }), i = L.indexOf(boxS.sel), n = L.length;
@@ -34962,13 +35087,19 @@
       showFlash(res.error === 'auth_required' ? UiText.HOME.部屋の知らせ.ログインして作る : (res.message || UiText.HOME.部屋の知らせ.作れない), 'hit');
       return;
     }
-    goTo(rtWantScreen());
+    homeSweep(function(){ goTo(rtWantScreen()); });
+  }
+  /** 指示80 4-2：押したボタンの所から、つぎの画面が丸く広がる（箱の中のボタンから来た時だけ。ログインをはさんだ時は、ふつうに変わる） */
+  function homeSweep(go){
+    var p = home.from;
+    if(!p || homeCur() !== 'scr-v2-home'){ go(); return; }
+    V2Move.sweep({ x: p.x, y: p.y, color: BoxGames.PARTY.color.join(), go: go, next: function(){ return document.querySelector('.screen.active .v2-in'); } });
   }
   /** focus：開いておくゲーム（箱の中で、みんなであれこれの中のゲームを押した時） */
   async function homeOne(focus){
     if(await homeRoomStillOpen('one')) return;
     home.pick.open = false; home.pick.focus = focus || null;
-    goTo('scr-v2-pick');
+    homeSweep(function(){ goTo('scr-v2-pick'); });
   }
 
   // ===================== E2 部屋に入る =====================
@@ -35263,7 +35394,10 @@
   }
   function homePickExit(){
     if(rt && rt.state.room){ goTo(rtWantScreen()); return; }
-    goBack('scr-v2-home');
+    // 来た時に押したボタンの所へ、縮んでもどる
+    var p = home.from;
+    if(!p){ goBack('scr-v2-home'); return; }
+    V2Move.shrink({ x: p.x, y: p.y, go: function(moved){ goBack('scr-v2-home'); if(moved) el('scr-v2-home').classList.remove('scr-in-back'); } });
   }
   // 指で横に送る（はなした所で止まる）。縦に動かした時は、ページの中を巻く
   var homeDrag = null;
@@ -35451,6 +35585,8 @@
     homeShowDecided({ world: info ? info.world : ((cassetteOfGame(room.state.game) || {}).theme || 'wait'),
       name: info ? info.name : gameTitleOf(room.state.game), tv: rtIsBigScreen(),
       by: rtIsBigScreen() ? ((hostM ? hostM.name : '') + homeT().決めた.が) : homeT().決めた.進行役が });
+    // 指示80 4-2：決めた人の画面だけ、押した所の絵が、カードの絵の所へ飛ぶ
+    if(rt.isHost() && !rtIsBigScreen() && home.press && Date.now() - home.press.at < 3000) V2Move.fly(document.querySelector('#v2Decided .v2-tile'), home.press);
   }
   function homeShowDecided(o){
     var old = el('v2Decided'); if(old) old.parentNode.removeChild(old);
@@ -35497,6 +35633,12 @@
   }
 
   // ===================== 押した時（data-home-act） =====================
+  /** 最後に押した所（絵があれば、その絵の所）。ゲームを決めた時のカードへ飛ばす */
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button,[role="button"]'); if(!b) return;
+    var t = b.querySelector('.v2-tile') || (b.closest('[data-home-ov]') || b).querySelector('.v2-tile') || b, r = t.getBoundingClientRect();
+    home.press = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: t === b ? 0 : r.width, at: Date.now() };
+  }, true);
   document.addEventListener('input', function(e){
     var t = e.target;
     if(!t.matches) return;
@@ -35551,6 +35693,7 @@
     var b = e.target.closest && e.target.closest('[data-home-act]');
     if(!b) return;
     var act = b.getAttribute('data-home-act'), who = b.getAttribute('data-home-who');
+    if(act === 'make' || act === 'one'){ var at = b.getBoundingClientRect(); home.from = { x: at.left + at.width / 2, y: at.top + at.height / 2 }; }
     // E1
     if(act === 'make'){
       // 箱の中で選んだゲーム（みんなであれこれの中）から部屋をつくった時は、「ゲームをえらぶ」でそのゲームのページから始まる

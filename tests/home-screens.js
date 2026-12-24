@@ -57,17 +57,17 @@ const 一覧の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [dat
   });
 
   await r.test('11/11：いちばん最初の画面（入口）と、ふだんの ⚙ の下に「お問い合わせ：メール」。TV（大画面）の ⚙ には出さない', async () => {
-    const t = await launch({ fakeSocket: true, atEntry: true });
+    const t = await launch({ fakeSocket: true, atEntry: true, move: true });   // 指示80 束4：いちばん最初の画面はタイトル
     const 見る = (p, where) => {
       assert(p, where + 'に「お問い合わせ」の行がある');
       assertEqual(p.textContent.replace(/\s+/g, ''), 'お問い合わせ：ryouta.vantan.0719@gmail.com', where + 'の字');
       const a = p.querySelector('a');
       assert(a && a.getAttribute('href') === 'mailto:ryouta.vantan.0719@gmail.com', where + '：押すとメールが開く');
     };
-    const p = t.doc.querySelector('#scr-v2-home .v2-in .v2-contact');
+    const p = t.doc.querySelector('#scr-v2-home [data-box-title] .v2-contact');
     見る(p, '入口');
-    assert(t.doc.querySelector('#scr-v2-home [data-home-act="one"]').compareDocumentPosition(p) & 4, '入口のボタンより下');
-    click(t.doc, t.doc.querySelector('#scr-v2-home [data-v2-act="gear"]'));
+    assert(t.doc.querySelector('#scr-v2-home [data-box-start]').compareDocumentPosition(p) & 4, '入口のボタンより下');
+    click(t.doc, t.doc.querySelector('#scr-v2-home [data-box-title] [data-v2-act="gear"]'));
     await sleep(t.win, 60);
     const c = t.doc.getElementById('setContact');
     見る(c, 'ふだんの ⚙');

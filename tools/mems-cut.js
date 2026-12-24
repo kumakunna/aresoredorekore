@@ -3,7 +3,7 @@
 //
 //   node tools/mems-cut.js [--port 3980] [--cdp 9780]
 //
-// 6・10・13・16人 × 390×844・375×667 × 文字「ふつう」「大」（130）× 進行役（home-e3）・参加者（home-e4）で、見本データ（tools/v2-lab）を開き、
+// 1・6・10・13・16人 × 390×844・375×667 × 文字「ふつう」「大」（130）× 進行役（home-e3）・参加者（home-e4）で、見本データ（tools/v2-lab）を開き、
 // 箱（.v2-mems-box）の見えている範囲と、札（.v2-mem）の四角をくらべる。札の一部だけが箱の外にあれば「切れた」。
 // 全部入っていない（箱を送らないと見えない札がある）時も数える（16人まで全員が入る、が直し方の約束）。サーバーも bot も要らない
 'use strict';
@@ -26,7 +26,7 @@ const 測る = `(function(){
     var outside = r.bottom <= b.top + 0.5 || r.top >= b.bottom - 0.5;
     if (!inside && !outside) cut++; else if (outside) hidden++;
   });
-  return { all: all, cut: cut, hidden: hidden, boxH: Math.round(b.height), rowH: Math.round((box.querySelector('.v2-mem') || box).getBoundingClientRect().height) };
+  return { all: all, cut: cut, hidden: hidden, more: !!box.querySelector('.v2-mem-more'), boxH: Math.round(b.height), rowH: Math.round((box.querySelector('.v2-mem') || box).getBoundingClientRect().height) };
 })()`;
 
 (async () => {
@@ -41,10 +41,10 @@ const 測る = `(function(){
         for (const font of [100, 130]) {
           const dev = await br.newDevice('mems', { width: w, height: h, mobile: true, deviceScaleFactor: 1 });
           const 行 = [];
-          for (const n of [6, 10, 13, 16]) {
+          for (const n of [1, 6, 10, 13, 16]) {
             await 開く(dev, PORT, scene, { n, freeze: 20, font, fx: 'skip' });
             const r = await dev.ev(測る);
-            const ng = !r.none && (r.cut > 0 || r.hidden > 0);
+            const ng = !r.none && (r.cut > 0 || r.hidden > 0 || (n === 1 && r.more));   // 1人の部屋で、自分の札が「ほか 1人」になっていないか（12/25）
             if (ng) bad++;
             行.push(n + '人 ' + (r.none ? '箱なし' : (ng ? '✖' : '○') + ' 札' + r.all + '・切れた' + r.cut + '・見えない' + r.hidden + '（箱' + r.boxH + '・札' + r.rowH + '）'));
           }

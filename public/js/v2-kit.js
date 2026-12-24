@@ -380,6 +380,9 @@
       if (!items.length || box.scrollHeight <= box.clientHeight + 1) return;
       var bottom = box.getBoundingClientRect().top + box.clientHeight;
       var fit = items.filter(function (c) { return c.getBoundingClientRect().bottom <= bottom + 0.5; }).length;
+      // 札が全部入っていて、はみ出しが字1行より小さい時は、まとめない。字の上下を詰める分（text-box）、最後の字の下が 5px ほど外に出る。
+      // 1人の部屋で、下の「友だちがQRを読むか…」のはみ出しだけで、自分の札が「ほか 1人」になっていた（スマホの Chrome・12/25）
+      if (fit === items.length && box.scrollHeight - box.clientHeight < 12) return;
       var keep = Math.max(0, fit - 1), rest = items.length - keep;
       items.slice(keep).forEach(function (c) { c.classList.add('is-clipped'); });
       var more = D().createElement('button');

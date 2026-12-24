@@ -71,7 +71,7 @@ function 疑似socketを読む() {
   const a = src.indexOf(head);
   const b = src.indexOf('</script>`', a);
   if (a < 0 || b < 0) throw new Error('tests/harness.js に疑似socket（const fake = `<script>…）が見つかりません。書式が変わった？');
-  const js = src.slice(a + head.length, b);
+  const js = src.slice(a + head.length, b).replace(/\$\{opts\.[^}]*\}/g, '');   // 検査の時だけ差しこむ所（rtSeed）を外す。tools/v2-lab/open.js と同じ
   if (js.indexOf('window.__rtFake') === -1 || js.indexOf('window.io = function') === -1 || js.indexOf('${') !== -1) {
     throw new Error('tests/harness.js の疑似socketの形が想定と違います（__rtFake / window.io / 差し込み無し）');
   }

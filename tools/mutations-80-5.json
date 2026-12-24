@@ -5,6 +5,6 @@
  {"name": "80-5d 「いまの◯人で遊べる物」でしぼれない", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "function(c){ return !c.why; } : null }, groups)", "to": "function(c){ return true; } : null }, groups)", "expect": "5 さがす"},
  {"name": "80-5e 人が入ると、打っている箱ごと描き直す", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "if(whole || !form || form.getAttribute", "to": "if(true || !form || form.getAttribute", "expect": "5 さがす"},
  {"name": "80-5f TV として入る画面も、PC の形になる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "    pcForm(scr, home.join.tv);", "to": "    pcForm(scr);", "expect": "8 入る"},
- {"name": "80-5g 窓の大きさが変わると、選んだゲームを忘れる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "home.pick.id = (v.cards[v.cur] || {}).id || null;", "to": "home.pick.id = null;", "expect": "7 途中で"},
+ {"name": "80-5g 窓の大きさが変わると、選んだゲームを忘れる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "home.pick.id = (v.cards[v.cur] || {}).id || null;", "to": "home.pick.id = null;", "expect": "6 キー"},
  {"name": "80-5h 見つからない時の Enter で、残っているゲームに決まる", "file": "public/index.html", "suite": "tests/pc-screens.js", "from": "function(){ return home.pick.found ? home.pick.cards", "to": "function(){ return true ? home.pick.cards", "expect": "5 さがす"}
 ]

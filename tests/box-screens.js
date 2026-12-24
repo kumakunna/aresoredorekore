@@ -150,8 +150,9 @@ async function 開く(o, w, h) {
 
   await r.test('13 共有：スマホは共有の画面、PC はリンクを写して知らせる。送るのは /<id>/', async () => {
     const t = await 開く({}, 390, 844), 出した = []; t.win.navigator.share = (o) => { 出した.push(o); return Promise.resolve(); }; click(t.doc, $(t, '[data-box-id="gakon"] [data-box-share]')); assertEqual(出した[0].url, 'http://localhost/gakon/', 'スマホ'); assertEqual(t.行き先.length, 0, '始まらない'); t.win.close();
-    const p = await 開く(), 写した = []; Object.defineProperty(p.win.navigator, 'clipboard', { value: { writeText: (s) => { 写した.push(s); return Promise.resolve(); } } }); click(p.doc, $(p, '[data-box-id="kamikiri"]')); click(p.doc, $(p, '[data-box-det] [data-box-share]')); await sleep(p.win, 60);
-    assertEqual(写した.join(), 'http://localhost/kamikiri/', 'PC'); assertEqual(p.doc.getElementById('foulToast').textContent, 'リンクを写しました', '知らせ'); p.win.close();
+    const p = await 開く(), 写した = [], PCの枠 = []; p.win.navigator.share = (o) => { PCの枠.push(o); return Promise.resolve(); };   // PC の Chrome・Edge にも共有の枠はある。それは出さない
+    Object.defineProperty(p.win.navigator, 'clipboard', { value: { writeText: (s) => { 写した.push(s); return Promise.resolve(); } } }); click(p.doc, $(p, '[data-box-id="kamikiri"]')); click(p.doc, $(p, '[data-box-det] [data-box-share]')); await sleep(p.win, 60);
+    assertEqual(PCの枠.length, 0, 'PC では共有の枠を出さない'); assertEqual(写した.join(), 'http://localhost/kamikiri/', 'PC'); assertEqual(p.doc.getElementById('foulToast').textContent, 'リンクを写しました', '知らせ'); p.win.close();
   });
 
   await r.test('14 部屋に入る：数字4けたの時だけ、カミキリの部屋へ。続けて打てば今までどおり', async () => {

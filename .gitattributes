@@ -10,3 +10,7 @@ haichi/haichi.html -text
 # 指示71 追記：TV の PC の起動（cmd は CRLF・ps1 は BOM 付き UTF-8 のまま）
 *.cmd text eol=crlf
 *.ps1 -text
+
+# カミキリ：部品（src/kamikiri/）をつなぐ道具と、つないだ画面は LF の前提（tests/kamikiri.js の13番）。Windows で取り出しても改行を変えない
+src/kamikiri/** text eol=lf
+public/kamikiri/index.html text eol=lf

@@ -200,8 +200,8 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
   await r.test('7 おかしな頼みが来ても、落ちない。だれもいない部屋は消える', async () => {
     const srv = await startTestServer(); const ps = await party(srv, ['あか', 'あお']); const [a, b] = ps;
     for (const ev of ['create', 'join', 'bug', 'ready', 'cut', 'stat', 'rule', 'run', 'goal', 'out', 'leave']) for (const d of [null, 7, 'x', [], { code: {}, name: {}, id: [], n: {}, hp: 'x' }]) { a.s.emit(ev, d); a.s.emit(ev, d, 'かえすところが字'); }
-    const c = await phone(srv); await sleep(410); const x = await c.ask('create', { name: 'みどり', bug: '<img>' });
-    assert(x.ok, 'ほかの人は、ふつうに使える'); assertEqual(x.state.players[0].bug, 'goma', '知らない虫は、いつもの虫になる');
+    const c = await phone(srv); await sleep(410); const x = await c.ask('create', { name: 'みどり', bug: '<img>', c: '<b>' });
+    assert(x.ok, 'ほかの人は、ふつうに使える'); assertEqual(x.state.players[0].bug + x.state.players[0].c, 'goma0', '知らない虫は、いつもの虫になる');
     // 部屋の中で例外が出ても、返事は返り、サーバーは生きている（server.js は、受け取られない例外で全体を止める決まりなので）
     const say = console.error, seen = []; console.error = (...a) => seen.push(a.join(' ')); srv.logic.stat = () => { throw new Error('わざと'); };
     const e = await c.ask('stat', { hp: 1 }); console.error = say;
@@ -237,7 +237,7 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     assert((await ps[0].ask('rule', { kind: 'race', course: 2 })).ok);
     const st = await until(() => { const x = ps[2].last('state'); return x.kind === 'race' && x; }, '遊び方が届く');
     assertEqual(st.course, 2, 'コース'); assert(st.players.every((q) => !q.ready), '準備OKが残っている');
-    await ps[0].ask('rule', { kind: 'race', course: 99 }); await until(() => ps[2].last('state').course === 3, 'ないコースは、ある番号に直す');
+    await ps[0].ask('rule', { kind: 'race', course: 99 }); await until(() => ps[2].last('state').course === 5, 'ないコースは、ある番号に直す');
     await ps[0].ask('rule', { kind: 'race', course: 0 }); await until(() => ps[2].last('state').course === 0, '0は「おまかせ」');
     await ps[0].ask('rule', { kind: 'へん' }); await until(() => ps[2].last('state').kind === 'duel', '知らない遊び方は、生き残りに直す');
     await ps[0].ask('rule', { kind: 'race', course: 1 }); await begin(ps);
@@ -430,6 +430,13 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     const srv = await startTestServer({ raceTailMs: 80, raceMaxMs: 80, bossTailMs: 420 }), ps = await party(srv, ['あか', 'あお', 'きい']); await ps[0].ask('rule', { kind: 'boss' }); await begin(ps); assertEqual(ps[1].last('go').kind, 'boss');
     await ps[1].ask('run', { d: 2400, u: 0, ms: 0 }); await ps[2].ask('run', { d: 3100, u: 0, ms: 0 }); await until(() => ps[0].last('run'), '進んだ所'); await sleep(160); assertEqual(ps[0].got.end.length, 0, 'レースの長さで終わってはいけない');
     const g = await ps[0].ask('goal', { ms: 150 }); assertEqual(g.rank, 1); await sleep(160); assertEqual(ps[0].got.end.length, 0, 'まだ待つ'); const e = await until(() => ps[1].last('end'), '決着'); assertEqual(e.list.map((q) => q.name).join(), 'あか,きい,あお'); assert(ps[1].last('fin').left > 300, '残り時間：' + ps[1].last('fin').left); await done(srv, ps);
+  });
+
+  await r.test('2 見た目（色・帽子・マント）の数が、ほかの人に届く。おかしな数は0になる', async () => {
+    const srv = await startTestServer(), a = await phone(srv), b = await phone(srv), q = await a.ask('create', { name: 'あか', bug: 'ruri', c: 201094 }), l = (s) => s.players.map((p) => p.bug + p.c).join();
+    const j = await b.ask('join', { code: q.code, name: 'あお', bug: 'tora' }); assertEqual(l(j.state), 'ruri201094,tora0'); await b.ask('bug', { bug: 'goma', c: 1030 }); await until(() => a.last('state') && l(a.last('state')) === 'ruri201094,goma1030', '変えたのが届く');
+    for (const c of [-1, 1e7, 1.5, 'x', null, {}, NaN]) { await b.ask('bug', { bug: 'goma', c }); await until(() => l(a.last('state')) === 'ruri201094,goma0', 'おかしな数 ' + c); await b.ask('bug', { bug: 'goma', c: 1030 }); await until(() => l(a.last('state')).endsWith('1030'), 'もどす'); }
+    await done(srv, [a, b]);
   });
 
   await r.test('13 画面は、部品（src/kamikiri/）をつないだ物と同じ', () => {

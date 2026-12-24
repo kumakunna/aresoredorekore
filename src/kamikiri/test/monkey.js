@@ -1,0 +1,12 @@
+// でたらめに操作しても壊れないか。 node monkey.js [race|modes]  (modes=お題・ボス練習・裏など、いろいろなモードから始める。途中で向きも変える)
+const {open}=require('./lib.js');
+(async()=>{for(const touch of [0,1]){
+  const {b,c,p,errs}=await open({viewport:touch?{width:390,height:780}:{width:1200,height:700},hasTouch:!!touch,isMobile:!!touch});const cdp=await c.newCDPSession(p);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const V=()=>p.viewportSize();
+  const seen={};
+  const race=process.argv[2]==='race';
+  for(let i=0;i<520;i++){if(race&&i%130===0)await p.evaluate(i=>{const K=__kami;K.G.paused=false;K.startRace([1,2,3,0][i/130%4]);K.RC.w=.2},i);if(process.argv[2]==='modes'&&i%65===0)await p.evaluate(i=>{const K=__kami,l=[()=>K.newRun({mode:'week'}),()=>K.pbStart('sumo'),()=>K.newRun({mode:'rush'}),()=>K.openGoal(),()=>K.pbStart('senba'),()=>K.newRun({mode:'ultra'}),()=>K.openBox('wear'),()=>K.newRun({mode:'endless'})];for(const t of K.TR)(K.META.tr=K.META.tr||{})[t.id]=1;K.META.wear={h:1+i/65,m:1+i/65%8,f:i/65%5};if(i%130===0){K.WEEKS.push(K.WEEKS.shift())}K.G.paused=false;l[i/65%l.length]()},i);const k=r(),v=V(),x=20+r()*(v.width-40),y=20+r()*(v.height-40);
+    if(touch){if(k<.7){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});if(r()<.7)for(let j=0;j<3;j++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(r()-.5)*90,y:y+(r()-.5)*90}]});await p.waitForTimeout(r()*120);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}else await p.waitForTimeout(r()*120)}
+    else{if(k<.45){await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(r()*160);await p.mouse.move(x+r()*80,y);await p.mouse.up()}else if(k<.7)await p.mouse.click(x,y);else if(k<.8)await p.keyboard.press(['p','Escape','m','1','2','3','r','Enter'][Math.floor(r()*8)]);else await p.waitForTimeout(r()*100)}
+    if(i%90===89&&touch)await p.setViewportSize(V().width<600?{width:780,height:390}:{width:390,height:780});if(i%60===59&&!touch)await p.setViewportSize([{width:1200,height:700},{width:640,height:800},{width:900,height:400},{width:1500,height:900}][Math.floor(r()*4)]);
+    if(i%25===0){const q=await p.evaluate(()=>{const G=__kami.G;if(G.phase==='play'&&Math.random()<.5)__kami.E.forEach(e=>{if(!e.boss)e.hp=0.5});return G.phase+(G.paused?'(止)':'')+(G.run?G.wave:'')});seen[q]=(seen[q]||0)+1}}
+  console.log(touch?'タッチ':'マウス',JSON.stringify(seen));console.log('ERR',errs.filter(x=>typeof x==='string'));await b.close()}})();

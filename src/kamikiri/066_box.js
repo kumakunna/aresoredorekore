@@ -48,24 +48,26 @@ function halfPicture(cv,k,known){
 const PLIST=['sq','plane','frog','balloon','shuriken','yakko','kabuto','semi','boat','kitsune','tsuru','dan','gold','bead','kusu','sumo','roll','paku','shiki','kirie','kami','senba','printer','page','god'];
 const boxDay=d=>d?`${floor(d/10000)}年${floor(d/100)%100}月${d%100}日`:'前の版で見つけた';
 const freshBugs=()=>BUGS.filter(b=>owned(b)&&!META.bugs?.[b.id]);      // 見つけたけれど、まだ標本箱で見ていない虫
-const boxBadge=()=>{const n=freshBugs().length,b=$('#bBox');b.querySelector('em')?.remove();if(n){const e=document.createElement('em');e.textContent='新';b.append(e)}};
+const freshWear=()=>WKIND.some(([k,,l])=>l.some((o,i)=>o&&hasWear(k,i)&&!META.ws?.[k+i]));
+const boxBadge=()=>{const n=freshBugs().length||freshWear(),b=$('#bBox');b.querySelector('em')?.remove();if(n){const e=document.createElement('em');e.textContent='新';b.append(e)}};
 function openBox(d){
-  if(typeof d==='string')HAKO.d=d;const nw=freshBugs();HAKO.nw=nw.map(b=>b.id);for(const b of nw)bugRec(b.id).d=today();if(nw.length){saveMeta();HAKO.d='bugs'}
+  if(typeof d==='string')HAKO.d=d;const nw=freshBugs();HAKO.nw=nw.map(b=>b.id);for(const b of nw)bugRec(b.id).d=today();if(nw.length){saveMeta();if(typeof d!=='string')HAKO.d='bugs'}else if(typeof d!=='string'&&freshWear())HAKO.d='wear';
   if(!BUGS.some(b=>b.id===HAKO.id))HAKO.id='';show('#box');boxDraw();if(boxWide())boxTag(HAKO.d==='bugs'?HAKO.id||META.bug:'');else boxTag('');if(nw.length)A.chime([2,4,7]);
 }
 function boxDraw(){
-  const bed=$('#bxBed'),own=BUGS.filter(owned).length,seen=PLIST.filter(k=>META.seen[k]).length,ks=[...COMMON,...RARES],tl=ks.filter(k=>META.tl[k]).length,cnts={bugs:`${own} / ${BUGS.length}`,papers:`${seen} / ${PLIST.length}`,tls:`${tl} / ${ks.length}`};
+  const bed=$('#bxBed'),own=BUGS.filter(owned).length,wl=WKIND.flatMap(([k,,l])=>l.map((o,i)=>o&&k+i).filter(Boolean)),seen=PLIST.filter(k=>META.seen[k]).length,ks=[...COMMON,...RARES],tl=ks.filter(k=>META.tl[k]).length,cnts={wear:`${wl.filter(w=>hasWear(w[0],+w.slice(1))).length} / ${wl.length}`,bugs:`${own} / ${BUGS.length}`,papers:`${seen} / ${PLIST.length}`,tls:`${tl} / ${ks.length}`};
   for(const b of document.querySelectorAll('#box [data-d]')){const on=b.dataset.d===HAKO.d;b.setAttribute('aria-selected',on);b.lastChild.textContent=cnts[b.dataset.d]}
-  $('.case').style.setProperty('--k',{bugs:'#d2371c',papers:'#ffb81c',tls:'#5cc4f2'}[HAKO.d]);bed.className='bed '+HAKO.d;bed.innerHTML='';bed.scrollTop=0;
+  $('.case').style.setProperty('--k',{bugs:'#d2371c',wear:'#ff9fbd',papers:'#ffb81c',tls:'#5cc4f2'}[HAKO.d]);bed.className='bed '+HAKO.d;bed.innerHTML='';bed.scrollTop=0;
   const cell=(id,no,html,lab)=>{const e=document.createElement('button');e.type='button';e.className='sp'+(no?' no':'');e.dataset.id=id;e.style.cssText=`--r:${tilt(id).toFixed(1)}deg;--t:${tilt(id+'t',7).toFixed(1)}deg`;e.innerHTML=html+`<span>${lab}</span>`;bed.append(e);return e};
-  if(HAKO.d==='bugs')for(const b of BUGS){const ok=owned(b),e=cell(b.id,!ok,'<canvas width="220" height="220"></canvas>',ok?b.sn||b.name.replace(/カミキリ$/,''):'？？？');specimen(e.firstChild,dress(b),ok,META.bug===b.id);if(META.bug===b.id&&ok)e.insertAdjacentHTML('beforeend','<i>使用中</i>');if(HAKO.nw?.includes(b.id))e.insertAdjacentHTML('beforeend','<em>新</em>');e.setAttribute('aria-label',ok?b.name:'まだ見つかっていない虫')}
+  if(HAKO.d==='bugs')for(const b of BUGS){const ok=owned(b),e=cell(b.id,!ok,'<canvas width="220" height="220"></canvas>',ok?b.sn||b.name.replace(/カミキリ$/,''):'？？？');specimen(e.firstChild,dress(b,undefined,META.bug===b.id?undefined:null),ok,META.bug===b.id);if(META.bug===b.id&&ok)e.insertAdjacentHTML('beforeend','<i>使用中</i>');if(HAKO.nw?.includes(b.id))e.insertAdjacentHTML('beforeend','<em>新</em>');e.setAttribute('aria-label',ok?b.name:'まだ見つかっていない虫')}
+  else if(HAKO.d==='wear')for(const[k,kn,l]of WKIND){bed.insertAdjacentHTML('beforeend',`<h4>${kn}</h4>`);l.forEach((o,i)=>{if(!o)return;const ok=hasWear(k,i),e=cell(k+i,!ok,'<canvas width="180" height="180"></canvas>',o.n);wearPic(e.firstChild,k+i,ok);if(ok&&META.wear?.[k]===i)e.insertAdjacentHTML('beforeend','<i>着ている</i>');else if(ok&&META.tr[trBy[k+i].id]&&!META.ws?.[k+i])e.insertAdjacentHTML('beforeend','<em>新</em>')});if(k==='f'){META.ws=META.ws||{};for(const w of wl)if(hasWear(w[0],+w.slice(1)))META.ws[w]=1;saveMeta()}}
   else if(HAKO.d==='papers')for(const k of PLIST){const n=META.seen[k]||0,e=cell(k,!n,'<canvas width="180" height="180"></canvas><u></u>',n?`${KIND[k].n}<small>${fmt(n)}枚</small>`:'？？？');halfPicture(e.firstChild,k,!!n)}
   else for(const k of ks){const t=TOOLS[k],n=META.tl[k],e=cell(k,!n,t.ic,n?t.n:'？？？');e.style.setProperty('--c',t.c);if(t.rare)e.classList.add('rare')}
 }
 /* くわしい札 */
 function boxTag(id){
   const g=$('#bxTag');for(const e of document.querySelectorAll('#bxBed .sp'))e.setAttribute('aria-current',!!id&&e.dataset.id===id);
-  if(!id){g.hidden=!boxWide();if(boxWide())g.innerHTML='<p class="mm">えらぶと、ここにくわしい説明が出る</p>';return}
+  if(!id){g.hidden=!boxWide();if(boxWide()){const w=HAKO.d==='wear';g.innerHTML=w?`<div class="look"><canvas width="520" height="520"></canvas><h3>いまの姿</h3><p class="mm">帽子・マント・めがねを、1つずつ着られる。見た目だけで、強さは変わらない</p></div>`:'<p class="mm">えらぶと、ここにくわしい説明が出る</p>';if(w)bugPicture(g.querySelector('canvas'),dress(bugOf(META.bug)))}return}
   HAKO.sel=id;const back=(x='')=>`<div class="row">${x}<button class="btn bk" type="button" data-a="back">もどる</button></div>`;
   if(HAKO.d==='bugs'){
     const b=bugOf(id),ok=owned(b),z=ZUKAN[id],r=META.bugs?.[id]||{d:0,n:0,k:0};HAKO.id=id;
@@ -79,9 +81,13 @@ function boxTag(id){
         <div class="cho" data-g="c"><span>色</span>${SKINS.map((s,i)=>`<button type="button" class="col" data-c="${i}" aria-pressed="${sk===i}" aria-label="${s.n}" ${l<s.lv?'disabled':''} style="--c:${s.c||b.wing}">${l<s.lv?'Lv'+s.lv:''}</button>`).join('')}</div>
         <p class="mm">${z[2]}。<br>${boxDay(r.d)}${r.n?`・いっしょに${fmt(r.n)}回、${fmt(r.k)}枚`:''}</p>`+back(use?'<button class="btn" type="button" disabled>使用中</button>':'<button class="btn main" type="button" data-a="use">この虫にする</button>');
     }
-    specimen(g.querySelector('canvas'),dress(b),ok,META.bug===id);
+    specimen(g.querySelector('canvas'),dress(b,undefined,META.bug===id?undefined:null),ok,META.bug===id);
+  }else if(HAKO.d==='wear'){
+    const r=wearIt(id),ok=hasWear(r.k,r.i),t=trBy[id],[a,b]=t.p(),on=ok&&META.wear?.[r.k]===r.i,now=wearNow()||{h:0,m:0,f:0};
+    g.innerHTML=`<div class="hd"><canvas width="260" height="260"></canvas><h3>${r.o.n}</h3><p class="sci">${r.kn}</p><p class="big">${ok?`トロフィー「${t.n}」でもらった`:t.d+'と、もらえる'}</p>${ok||b<2?'':`<p class="mm">いま ${goalN(min(a,b),b)}</p>`}</div>${ok?'<p class="mm">見た目だけで、強さは変わらない。友だちの画面やランキングでも、この姿で出る</p>':''}`+back(ok?`<button class="btn main" type="button" data-a="wear">${on?'ぬぐ':'着る'}</button>`:'');
+    bugPicture(g.querySelector('canvas'),dress(bugOf(META.bug),undefined,{...now,[r.k]:r.i}));
   }else if(HAKO.d==='papers'){const n=META.seen[id]||0;g.innerHTML=`<div class="hd"><canvas width="220" height="220"></canvas><h3>${n?KIND[id].n:'まだ切っていない'}</h3>${n?`<p class="sci">切った数 ${fmt(n)}枚</p>`:''}<p class="big">${n?PAPERS[id]:'遊んでいるうちに出てくる'}</p></div>`+back();halfPicture(g.querySelector('canvas'),id,!!n)}
-  else{const t=TOOLS[id],n=META.tl[id];g.innerHTML=n?`<div class="hd" style="--c:${t.c}">${whyHtml(id,0).replace('<p class="nx">','<p class="mm">')}</div>`+back():`<div class="hd" style="--c:#cfc3a8">${t.ic}<h3>まだ見つけていない</h3><p class="big">${t.rare?'レアの文房具。ボスを倒した後に、必ず1枚まざる':'文房具を選ぶ時に出てくる'}</p></div>`+back()}
+  else{const t=TOOLS[id],n=META.tl[id];g.innerHTML=n?`<div class="hd" style="--c:${t.c}">${whyHtml(id,0).replace('<p class="nx">','<p class="mm">')}</div>`+back():`<div class="hd" style="--c:#cfc3a8">${t.ic}<h3>まだ見つけていない</h3><p class="big">${t.rare?'レアの文房具。ボスをたおした後に、必ず1枚まざる':'文房具を選ぶ時に出てくる'}</p></div>`+back()}
   g.hidden=false;g.scrollTop=0;g.style.animation='none';void g.offsetWidth;g.style.animation='';
 }
 $('#box').addEventListener('click',e=>{
@@ -89,6 +95,7 @@ $('#box').addEventListener('click',e=>{
   if(q.d){if(HAKO.d!==q.d){HAKO.d=q.d;A.rustle(.2);boxDraw();boxTag(boxWide()&&q.d==='bugs'?HAKO.id||META.bug:'')}}
   else if(q.id){A.snip(1);boxTag(q.id)}
   else if(q.a==='back'){A.rustle(.12);boxTag('')}
-  else if(q.a==='use'){META.bug=id;saveMeta();P.bug=dress(bugOf(id));P.feel=null;A.snip(3);A.chime([4,7]);const s=$('#bxBed').scrollTop;boxDraw();$('#bxBed').scrollTop=s;boxTag(id)}
+  else if(q.a==='wear'){wearOn(id);A.snip(2);const s=$('#bxBed').scrollTop;boxDraw();$('#bxBed').scrollTop=s;boxTag(id)}
+  else if(q.a==='use'){META.bug=id;saveMeta();P.bug=dress(bugOf(id));P.feel=P.cape=null;A.snip(3);A.chime([4,7]);const s=$('#bxBed').scrollTop;boxDraw();$('#bxBed').scrollTop=s;boxTag(id)}
   else if(q.w||q.c){const r=bugRec(id);if(q.w)r.w=q.w;else r.c=+q.c;saveMeta();A.snip(1);if(META.bug===id){P.bug=dress(bugOf(id));P.feel=null}const s=$('#bxBed').scrollTop,y=$('#bxTag').scrollTop;boxDraw();$('#bxBed').scrollTop=s;boxTag(id);$('#bxTag').scrollTop=y}
 });

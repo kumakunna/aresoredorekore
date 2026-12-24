@@ -18,10 +18,11 @@ const long=m=>m<1000?`${m<10?m.toFixed(1):round(m)}m`:`${(m/1000).toFixed(m<1e4?
 /* 成績: [モード, 記録, 評価(0=よくできた 1=できた 2=もうすこし)] */
 function statGrades(){
   const r=k=>META.rec[k]||{},o=[],add=(n,v,s,a,b)=>o.push([n,v,s,a?0:b?1:2]),rc=r('race');
-  for(const k of['easy','normal','hard',...META.ura?['ultra']:[]]){const q=k==='normal'?{s:META.best,w:max(META.wave,r(k).w||0),win:r(k).win}:r(k);if(q.s)add(MODES[k].n,fmt(q.s)+'点',q.win?`クリア${q.win}回`:`${q.w}枚目まで`,q.win,q.w>=8)}
+  for(const k of['easy','normal','hard',...META.ura?['ultra']:[]]){const q=r(k);if(q.s)add(MODES[k].n,fmt(q.s)+'点',q.win?`クリア${q.win}回`:`${q.w}枚目まで`,q.win,q.w>=8)}
   for(const k of['endless',...META.ura?['hless']:[]]){const q=r(k);if(q.s)add(MODES[k].n,fmt(q.s)+'点',`${q.w}枚目まで`,q.w>=20,q.w>=12)}
+  const wq=weekBest();if(wq?.s)add('今週のお題',fmt(wq.s)+'点',wq.win?`クリア${wq.win}回`:`${wq.w}枚目まで`,wq.win,wq.w>=8);
   const ru=r('rush');if(ru.w)add('ボスラッシュ',ru.t9?clock(ru.t9):rankOf(ru.w),ru.t9?`全勝${ru.n9||1}回`:'まで行った',ru.t9,ru.w>=5);
-  for(const i of[1,2,3])if(rc['t'+i]){const m=medalOf(i,rc['t'+i])[0];add('レース '+COURSE[i].n,clock2(rc['t'+i]),m||'完走',m==='金',m)}
+  for(const i of RIDS)if(rc['t'+i]){const m=medalOf(i,rc['t'+i])[0];add('レース '+COURSE[i].n,clock2(rc['t'+i]),m||'完走',m==='金',m)}
   if(META.ura){const s=r('storm'),g=r('kami');if(s.k||s.t9)add('千枚嵐',s.t9?clock(s.t9):s.k+'枚',s.t9?'切りきった':'まで切った',s.t9,s.k>=500);if(g.k||g.t9)add('神切り',g.t9?clock(g.t9):(g.k/10).toFixed(1)+'%',g.t9?'神を切った':'まで切った',g.t9,g.k>=400)}
   const c=r('coop'),b=r('cobo');if(c.w)add('協力エンドレス',c.w+'枚目',`紙${fmt(c.s)}枚`,c.w>=12,c.w>=8);if(b.w)add('協力ボスラッシュ',b.t10?clock(b.t10):rankOf(b.w),b.t10?'全勝':'まで行った',b.t10,b.w>=5);return o;
 }
@@ -44,7 +45,7 @@ function statNote(){
     [S.d>40&&miss>.33,'元気よく飛んでいますが、空を切ることが多いようです。長押しでねらいを決めてから、飛びましょう。'],[S.d>40&&miss<.12,'ねらいがたいへん正確です。はさみの係をおねがいします。'],
     [S.n>=30,'あぶない所で、ひらりとよけています。見ている先生は、毎回ひやひやしています。'],[n>=0&&n<5&&S.r>4,'夜おそくまで切っているようです。早くねましょう。'],
     [META.maxN>=40,`一度に${META.maxN}枚は、クラスでいちばんです。`],[fo&&fo[1]>4,`「${foeN(fo?.[0])}」が苦手なようです。出てきたら、先に切りましょう。`],[S.c>=60,`つなぎが${S.c}まで続きました。集中力があります。`],
-    [META.rec.hard?.win,'ハードを最後まで切りました。りっぱです。'],[META.rec.normal?.win||META.wins,'12枚、最後まで切りきりました。よくがんばりました。'],[META.maxN>=12,'まとめて切るのが上手です。'],[META.plays>=10,'毎日よく切っています。この調子で続けましょう。'],[1,'まだ始まったばかりです。まとめて切ると、点がぐんとふえますよ。']];
+    [META.rec.hard?.win,'ハードを最後まで切りました。りっぱです。'],[META.rec.normal?.win||META.wins,'12枚目まで切りきりました。よくがんばりました。'],[META.maxN>=12,'まとめて切るのが上手です。'],[META.plays>=10,'毎日よく切っています。この調子で続けましょう。'],[1,'まだ始まったばかりです。まとめて切ると、点がぐんとふえますよ。']];
   return l.filter(q=>q[0]).slice(0,2).map(q=>q[1]);
 }
 function openStat(){
@@ -58,6 +59,6 @@ function openStat(){
   ${fun.length?`<h3>おもしろデータ</h3><ul class="stF">${fun.map(([k,t])=>`<li>${k.startsWith('tool:')?TOOLS[k.slice(5)]?.ic||'<i></i>':`<canvas width="96" height="96" data-k="${k}"></canvas>`}<span>${t}</span></li>`).join('')}</ul>`:''}
   <h3>先生から</h3><div class="stN">${statNote().map(t=>`<p>${t}</p>`).join('')}</div>${old?`<p class="cap"><sup>*</sup> の付いた物は、${dayTxt(S.k)} から数えはじめた。それより前の分は入っていない</p>`:''}`;
   const g=$('#stSeal').getContext('2d'),lv=META.total>=3000||META.wins?2:META.total>=400?1:0;sakura(g,120,120,96,[['がんばり','ましょう'],['よく','できました'],['たいへん','よく','できました']][lv]);
-  for(const c of document.querySelectorAll('#stBody canvas[data-k]')){const k=c.dataset.k;k.startsWith('bug:')?bugPicture(c,dress(bugOf(k.slice(4)))):figure(c,k)}show('#stat');
+  for(const c of document.querySelectorAll('#stBody canvas[data-k]')){const k=c.dataset.k;k.startsWith('bug:')?bugPicture(c,dress(bugOf(k.slice(4)),undefined,k.slice(4)===META.bug?undefined:null)):figure(c,k)}show('#stat');
 }
 for(const k of['click','pointerover'])$('#stat').addEventListener(k,e=>{const b=e.target.closest?.('.stC button');if(b){for(const q of document.querySelectorAll('.stC button'))q.classList.toggle('on',q===b);$('#stTip').textContent=b.dataset.t}});

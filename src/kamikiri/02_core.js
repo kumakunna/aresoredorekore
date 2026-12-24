@@ -38,7 +38,7 @@ const WAVES=[null,
 /* 遊び方。hp=体力の増減 spd=敵の速さ cnt=枚数 cap=同時に出る数 mul=得点 ply=二枚重ねの割合 L=ボスの強さ */
 const MODES={
   easy:{n:'やさしい',d:'体力が2つ多く、敵はゆっくり。はじめての人に',hp:2,spd:.8,cnt:.8,cap:.8,mul:1,ply:0,L:0},
-  normal:{n:'ふつう',d:'12枚すべて切ればクリア',hp:0,spd:1.04,cnt:1.05,cap:1.05,mul:1,ply:0,L:0},
+  normal:{n:'ふつう',d:'12枚目のボスを切ればクリア',hp:0,spd:1.04,cnt:1.05,cap:1.05,mul:1,ply:0,L:0},
   hard:{n:'ハード',d:'速くて多い敵に、二枚重ねの紙。体力は1つ少ない。得点1.6倍',hp:-1,spd:1.14,cnt:1.15,cap:1.15,mul:1.6,ply:.2,L:1},
   endless:{n:'エンドレス',d:'終わりなし。どんどん激しくなる中で、何枚目まで行けるか',hp:0,spd:1,cnt:1,cap:1,mul:1,ply:0,L:0},
   rush:{n:'ボスラッシュ',d:'位が上がるほど強くなるボス9体と、続けて戦う。タイムを競う',hp:1,spd:1,cnt:1,cap:1,mul:1,ply:0,L:0},
@@ -92,13 +92,21 @@ const YO=[0,2,5,7,9], IN=[0,1,5,7,8];
 const deg=(d,sc)=>sc[((d%5)+5)%5]+12*floor(d/5);
 const seq=s=>s.trim().split(/\s+/).map(v=>v==='-'?null:+v);
 const SONGS={
-  title:{bpm:88,sc:YO,vol:.55,drum:0,
+  title:{bpm:88,sc:YO,vol:.85,drum:0,
     mel:[seq(`5 - - - 3 - - - 4 - - - - - - -  2 - - - 3 - - - - - - - - - - -  5 - - - 6 - - - 4 - - - - - - -  3 - - - 2 - - - 0 - - - - - - -`)],
     bass:seq(`0 - - - - - - - 3 - - - - - - -  2 - - - - - - - 1 - - - - - - -  0 - - - - - - - 3 - - - - - - -  1 - - - - - - - 0 - - - - - - -`)},
   play:{bpm:118,sc:YO,vol:1,drum:1,
     mel:[seq(`5 - 4 3 - 3 - - 2 - 3 4 - - - -  5 - 6 5 - 4 - - 3 - 4 3 - - 2 -  5 - 4 3 - 3 - - 2 - 3 4 - 5 - 7  6 - 5 4 - 5 - - 5 - - - - - - -`),
          seq(`7 - - 6 5 - 6 - 5 - 4 - 3 - - -  4 - - 5 4 - 3 - 2 - - - 3 - 4 -  7 - - 6 5 - 6 - 8 - 7 - 6 - 5 -  6 - 5 - 4 - 3 - 5 - - - - - - -`)],
     bass:seq(`0 - - 0 - - 3 - 0 - - 0 - - 3 -  2 - - 2 - - 4 - 2 - - 2 - - 1 -  0 - - 0 - - 3 - 0 - - 0 - - 3 -  3 - - 3 - - 1 - 0 - - - 0 - 3 -`)},
+  play2:{bpm:124,sc:YO,vol:1,drum:1,                         // 5〜8枚目
+    mel:[seq(`7 - 7 - 8 - 7 5 - 5 - - 7 - 8 -  10 - - 8 - 7 8 - 7 - 5 - - - 5 -  7 - 7 - 8 - 7 5 - 4 - - 5 - 7 -  5 - 4 - 3 - 4 - 5 - - - - - - -`),
+         seq(`3 - 5 - 7 - - 5 - 3 - 5 7 - - -  8 - 7 - 5 - - 7 - 8 - 10 8 - - -  10 - 10 - 12 - 10 8 - 7 - 8 10 - - -  8 - 7 - 5 - 4 - 5 - - - 5 7 8 -`)],
+    bass:seq(`0 - - 0 3 - 0 - 0 - - 0 3 - 0 -  3 - - 3 5 - 3 - 3 - - 3 5 - 3 -  2 - - 2 4 - 2 - 2 - - 2 4 - 2 -  1 - - 1 3 - 1 - 0 - 0 - 0 - 3 -`)},
+  play3:{bpm:130,sc:IN,vol:1,drum:2,                         // 9〜12枚目
+    mel:[seq(`5 - 5 - 8 - 8 - 7 - 6 - 5 - - -  3 - 3 - 6 - 5 - 3 - 1 - 3 - - -  5 - 5 - 8 - 10 - 9 - 8 - 6 - 8 -  5 - 6 - 5 - 3 - 5 - - - - - 3 4`),
+         seq(`10 - - 9 - - 8 - 6 - 8 - 9 - 8 -  8 - - 6 - - 5 - 3 - 5 - 6 - 5 -  10 - - 9 - - 8 - 10 - 11 - 13 - 11 -  10 - 8 - 6 - 5 - 3 - 4 - 5 - - -`)],
+    bass:seq(`0 - 0 - - 0 3 - 0 - 0 - - 0 3 -  1 - 1 - - 1 3 - 1 - 1 - - 1 4 -  0 - 0 - - 0 3 - 3 - 3 - - 3 4 -  3 - 3 - - 1 1 - 0 - 0 - 0 - 0 -`)},
   boss:{bpm:138,sc:IN,vol:1,drum:2,
     mel:[seq(`5 5 - 5 6 - 5 - 3 - - - 4 3 - -  5 5 - 5 6 - 8 - 6 - 5 - - - - -  3 3 - 3 4 - 3 - 1 - - - 3 1 - -  0 - 1 - 3 - 4 - 5 - 6 - 8 - 6 -`),
          seq(`8 - - 6 - - 5 - 6 - 5 - 4 - 3 -  5 - - 4 - - 3 - 4 - 3 - 1 - 0 -  8 - - 6 - - 5 - 8 - 9 - 10 - 9 -  8 - 6 - 5 - 4 - 5 - - - 5 5 - -`)],
@@ -120,8 +128,9 @@ const SONGS={
          seq(`10 - - 8 - - 7 - 8 - - - 5 - - -  7 - - 6 - - 5 - 6 - - - 3 - - -  10 - - 8 - - 7 - 8 - 10 - 12 - - -  10 10 - 8 8 - 7 - 5 - 5 - 5 - - -`)],
     bass:seq(`0 0 - 0 0 - 0 - 0 0 - 0 2 - 2 -  3 3 - 3 3 - 3 - 3 3 - 3 1 - 1 -  0 0 - 0 0 - 0 - 0 0 - 0 2 - 2 -  3 3 - 3 2 2 - 2 0 - 0 - 0 - - -`)},
 };
+const heat=()=>G.run&&!RC&&G.phase==='play'?G.chain>=36?3:G.chain>=18?2:G.chain>=8?1:0:RC&&RC.st==='go'?G.chain>=30?2:G.chain>=12?1:0:0;      // 音楽のもり上がり
 const A={
-  c:null,song:null,si:0,nt:0,
+  c:null,hot:0,bd:0,song:null,si:0,nt:0,
   unlock(){
     if(!this.c){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{this.c=new C();this.build();this.warm()}catch{this.c=null;return}}
     if(this.c.state!=='running')this.c.resume?.().catch?.(()=>{});
@@ -180,7 +189,7 @@ const A={
     const c=this.c,s=this.song;if(!c||!s||c.state!=='running'||!opt('mus'))return;
     if(this.nt<c.currentTime-.05)this.nt=c.currentTime+.04;
     while(this.nt<c.currentTime+.16){
-      const i=this.si%64,bar=floor(this.si/64),t=this.nt,m=s.mel[bar%s.mel.length][i],b=s.bass[i],q=i%16,u=this.mus;
+      const i=this.si%64,bar=floor(this.si/64),t=this.nt,m=s.mel[bar%s.mel.length][i],b=s.bass[i],q=i%16,u=this.mus;if(!q)this.hot=heat();const h=s.drum?this.hot:0;if(b!==null)this.bd=b;
       if(m!==null)this.pluck(deg(m,s.sc),.62*s.vol,t,u);
       if(m!==null&&s.drum&&i%8===0)this.pluck(deg(m-3,s.sc),.3,t,u);
       if(b!==null)this.pluck(deg(b,s.sc)-24,.95*s.vol,t,u,.22);
@@ -188,8 +197,11 @@ const A={
         if(q===0||q===6&&bar%2||q===8||s.drum>1&&(q===3||q===11))this.tone(150,46,.13,.8,{t,bus:u});
         if(q===4||q===12)this.noise(1900,.08,.42,{t,bus:u});
         if(q%4===2||s.drum>1&&q%2)this.noise(8800,.03,.24,{t,bus:u,type:'highpass'});
+        if(h&&q%2)this.noise(10400,.016,.13,{t,bus:u,type:'highpass'});if(h&&m!==null&&q%4===0)this.pluck(deg(m+5,s.sc),.16*s.vol,t,u);      // つなぎが続くほど、音がふえる: 細かい刻み → 太鼓と拍子木 → はやい合いの手
+        if(h>1&&(q===7||q===10||q===15))this.tone(196,66,.1,.44,{t,bus:u});if(h>1&&q===14)this.noise(2900,.028,.34,{t,bus:u,q:4});
+        if(h>2&&q%2===0)this.pluck(deg((this.bd||0)+5+[0,2,4,2,0,2,5,2][q/2],s.sc),.15*s.vol,t,u);
       }
-      this.nt+=60/s.bpm/4;this.si++;
+      this.nt+=60/s.bpm/4/(G.run&&MD().fast||1);this.si++;
     }
   }
 };

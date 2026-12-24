@@ -53,10 +53,10 @@ function startTestServer(opts) {
     resolve({ db, clock, S, phone, list, port, close: () => new Promise((r) => { if (srv.room) srv.room.stop(); if (srv.io) srv.io.close(); srv.close(r); if (srv.closeAllConnections) srv.closeAllConnections(); }) });
   }));
 }
-/** うそでない飛び方：1回 200 ずつ、間を gap 秒あけて len まで */
-function flight(len, gap) {
+/** うそでない飛び方：1回 200 ずつ、間を gap 秒あけて len まで。belt … 止まっている間に運ばれる速さ */
+function flight(len, gap, belt) {
   const r = []; let at = 0.2, d = 0;
-  while (d < len) { d += 200; r.push([+at.toFixed(2), +(at + 200 / SPEED).toFixed(2), d, 0.5]); at += 200 / SPEED + gap; }
+  while (d < len) { d += 200 + Math.round((belt || 0) * gap); r.push([+at.toFixed(2), +(at + 200 / SPEED).toFixed(2), d, 0.5]); at += 200 / SPEED + gap; }
   return { gh: r, t: Math.round(r[r.length - 1][1] * 1000) };
 }
 const names = (l) => l.rows.map((r) => r.p + r.names.join('＋') + r.v).join();
@@ -79,8 +79,8 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
   await r.test('2 名前を付けるまでは、だれの画面にも出ない。入れる順位だけ分かって、付けたらのる', async () => {
     const s = await startTestServer(), a = s.phone(), b = s.phone(); await a.name('あか'); await a.play('normal', { v: 5000 });
     const q = await b.play('normal', { v: 3000 }); assert(q.ok && q.anon, '名前なし'); assertEqual(q.place + '/' + q.all, '2/2', '入れる順位'); assertEqual(names(await s.list('normal')), '1あか5000', 'まだ出ない');
-    const h = await b.play('hard', { v: 700, bug: 'ruri', c: 4 }), n = await b.name('あお', [q.id, h.id, 'x', null, q.id]); assert(/^[0-9a-f]{32}$/.test(n.key), '鍵'); assertEqual(n.put.length, 2, '預けてあった2つがのる（同じ物は1回）');
-    assertEqual(names(await s.list('normal')), '1あか5000,2あお3000'); const l = await s.list('hard', b); assertEqual(names(l), '1あお700'); assertEqual(l.rows[0].bug + l.rows[0].c + l.rows[0].me, 'ruri4true', '虫と色と「自分」の印'); assertEqual((await s.list('hard', a)).rows[0].me, false, 'ほかの人には、印を付けない');
+    const h = await b.play('hard', { v: 700, bug: 'ruri', c: 101094 }), n = await b.name('あお', [q.id, h.id, 'x', null, q.id]); assert(/^[0-9a-f]{32}$/.test(n.key), '鍵'); assertEqual(n.put.length, 2, '預けてあった2つがのる（同じ物は1回）');
+    assertEqual(names(await s.list('normal')), '1あか5000,2あお3000'); const l = await s.list('hard', b); assertEqual(names(l), '1あお700'); assertEqual(l.rows[0].bug + l.rows[0].c + l.rows[0].me, 'ruri101094true', '虫と見た目の数と「自分」の印'); assertEqual((await s.list('hard', a)).rows[0].me, false, 'ほかの人には、印を付けない');
     assertEqual(l.cache, 'no-store'); assert(!JSON.stringify(l).includes(b.key), '返事に鍵が入っている');
     await s.close();
   });
@@ -117,6 +117,7 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
     const bad = (o, why, el) => a.play('race1', Object.assign({}, G, o), el || sec(G)).then((z) => assertEqual(z.why, 'odd', why));
     await bad({ gh: undefined }, '記録なし'); await bad(flight(12000, 0.25), 'ゴールの手前で終わっている'); await bad({ gh: G.gh.slice(0, 40) }, '途中まで'); await bad({ t: G.t - 2000 }, 'タイムだけ2秒速い'); await bad({ gh: G.gh.map((z, i) => (i < 9 ? z : [z[0], z[1], z[2] + 900, z[3]])) }, '途中でわざと先へ'); await bad({ gh: G.gh.map((z) => [z[0], z[1], 'x', z[3]]) }, '字がまざる'); await bad({ gh: G.gh.map((z) => [z[0] / 3, z[1] / 3, z[2], z[3]]), t: Math.round(G.t / 3) }, '3倍の速さ');
     await bad(flight(14000, 0.0001), '休まず飛び続ける', 9); await bad({ gh: Array(2000).fill([1, 1, 1, 0.5]) }, '長すぎる');
+    { const K = flight(20000, 0.6, 330), L = flight(14000, 0.6, 330), M = flight(20000, 0.6, 900); assert((await a.play('race4', K, sec(K))).ok, 'ベルトで運ばれた分は、ゆるす'); assertEqual((await a.play('race1', L, sec(L))).why, 'odd', 'ベルトの無いコースでは、だめ'); assertEqual((await a.play('race4', M, sec(M))).why, 'odd', 'ベルトより速く運ばれた'); const N = flight(32000, 0.3); assert((await a.play('race5', N, sec(N))).ok, '高速道路'); }
     for (const k of ['0', '999', 'x', '', '1e99']) assertEqual((await a.ask('GET', 'ghost?id=' + k)).status, 404, 'ghost ' + k); await s.close();
   });
 
@@ -128,10 +129,18 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
 
   await r.test('5 日替わり：きょうと、となりの日だけ始められる。日ごとに別の台で、60日で消える', async () => {
     const s = await startTestServer(), a = s.phone(); await a.name('あか'); for (const [b, ok] of [['daily:20261224', 1], ['daily:20261223', 1], ['daily:20261225', 1], ['daily:20261222', 0], ['daily:20261226', 0], ['race0:20261224', 1], ['race0:20270101', 0]]) assertEqual((await a.ask('POST', 'run', { b })).ok, !!ok, b);
-    for (const b of ['daily', 'normal:20261224', 'daily:20260231', 'daily:2026122', 'toString', 'constructor', '__proto__', 'coop', 'cobo', '', null, {}, 'race4']) assertEqual((await a.ask('POST', 'run', { b })).status, 400, String(b));
+    for (const b of ['daily', 'normal:20261224', 'daily:20260231', 'daily:2026122', 'toString', 'constructor', '__proto__', 'coop', 'cobo', '', null, {}, 'race6']) assertEqual((await a.ask('POST', 'run', { b })).status, 400, String(b));
     for (const b of ['daily:20260231', 'daily:20261301', 'daily', 'normal:20261224']) assertEqual((await s.list(b)).status, 400, '見る方も：' + b);
     await a.play('daily:20261224', { v: 100 }); s.clock.t = T0 + DAY; await a.play('daily:20261225', { v: 50 }); assertEqual(names(await s.list('daily:20261224')) + '|' + names(await s.list('daily:20261225')), '1あか100|1あか50');
     s.clock.t = T0 + 60 * DAY; s.S.purge(); assertEqual((await s.list('daily:20261224')).rows.length, 0, '60日をすぎた台'); assertEqual((await s.list('daily:20261225')).rows.length, 1, 'まだの台'); await s.close();
+  });
+
+  await r.test('5 今週のお題：月曜日の日付で呼ぶ。その週だけ始められて、日替わりより長く残る', async () => {
+    const s = await startTestServer(), a = s.phone(); await a.name('あか'); const go = async (b) => { const q = await a.ask('POST', 'run', { b }); return q.status + (q.why || ''); };
+    for (const b of ['week', 'week:20261222', 'week:20261227', 'week:20261214', 'week:20261301', 'week:x']) { assertEqual((await a.ask('POST', 'run', { b })).status, 400, b); assertEqual((await s.list(b)).status, 400, '見る方も：' + b); }
+    assertEqual(await go('week:20261221'), '200', '今週'); assert(/day$/.test(await go('week:20261228')), 'まだ来ない週'); await a.play('week:20261221', { v: 900, w: 7 }); assertEqual(names(await s.list('week:20261221')), '1あか900');
+    s.clock.t = T0 + 3 * DAY; assertEqual(await go('week:20261228'), '200', '日曜日（時差の分）'); s.clock.t = T0 + 4 * DAY; assertEqual(await go('week:20261221'), '200', 'つぎの月曜日（時差の分）'); s.clock.t = T0 + 5 * DAY; assert(/day$/.test(await go('week:20261221')), '終わった週');
+    s.clock.t = T0 + 100 * DAY; s.S.purge(); assertEqual((await s.list('week:20261221')).rows.length, 1, '100日たっても残る'); s.clock.t = T0 + 401 * DAY; s.S.purge(); assertEqual((await s.list('week:20261221')).rows.length, 0, '400日をすぎた台'); await s.close();
   });
 
   await r.test('6 協力：部屋が決めた数だけを使う。同じ1回は1行にまとまり、名前を付けた人だけが出る', async () => {
@@ -163,7 +172,7 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
   });
 
   await r.test('8 台の決まりが、ゲームのモードとそろっている', async () => {
-    assertEqual(Object.keys(BOARDS).sort().join(), 'cobo,coop,daily,easy,endless,hard,hless,kami,normal,race0,race1,race2,race3,rush,storm,ultra');
+    assertEqual(Object.keys(BOARDS).sort().join(), 'cobo,coop,daily,easy,endless,hard,hless,kami,normal,race0,race1,race2,race3,race4,race5,rush,storm,ultra,week');
   });
 
   await r.test('9 部屋とつないで：協力が終わると、1人ずつに整理券が届いて、のせられる。対戦では届かない', async () => {

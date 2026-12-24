@@ -19,11 +19,11 @@ const cloud={ok:false,dirty:false,busy:false,t:0,next:0,mute:0,last:'',
 /* 記録が入れかわったので、タイトルを作り直す(遊んでいる途中なら、そのまま) */
 function freshen(){
   A.levels();if(G.phase!=='title'||G.go||P.hold||shown)return;const m=G.scene,t=$('#toast').classList.contains('on')&&[$('#toast').textContent,toastT];
-  toTitle();if(m!=='title'){$('#menu').hidden=true;m==='modes'?buildModes():buildCourses()}if(t)toast(...t);
+  toTitle();if(m!=='title'){$('#menu').hidden=true;G.scene=m;rebuild()}if(t)toast(...t);
 }
 /* 外から来た記録を取りこむ。まっさらな端末なら、途中の1回(つづきから)と設定もいっしょに。返事は、まっさらだったか */
 function takeIn(d){
-  const fresh=!META.plays&&!META.best&&!store.get('save',null),b=cleanMeta(d?.meta||d),has=b.plays||b.best;mergeMeta(b,fresh);
+  const fresh=!META.plays&&!META.best&&!store.get('save',null),b=cleanMeta(d?.meta||d),has=b.plays||b.best,first=has&&!Object.keys(b.tr).length&&!Object.keys(META.tr||{}).length;mergeMeta(b,fresh);if(first)META.tr=null;trBoot();
   if(fresh){const s=cleanSave(d?.save);if(s)store.set('save',s)}
   freshen();return fresh&&!!has;
 }

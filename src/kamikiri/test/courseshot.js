@@ -1,0 +1,5 @@
+// レースのコースの写真: node courseshot.js 出力先 コース…
+const {open}=require('./lib.js');const fs=require('fs');(async()=>{const[dir,...ids]=process.argv.slice(2);for(const[w,h]of[[390,780],[1000,560]]){const tp=w<900;const {b,p,errs}=await open({viewport:{width:w,height:h},hasTouch:tp,isMobile:tp,init:`try{localStorage.setItem('kamikiri.meta','{"tips":{"practice":1},"plays":9,"set":{"fs":0},"tr":{"sq1":1}}')}catch{}`});await p.addScriptTag({content:fs.readFileSync(__dirname+'/racebot.js','utf8')});
+for(const id of ids){await p.evaluate(id=>{const K=__kami;K.manual=true;K.startRace(+id);window.__b=raceBot('good');for(let i=0;i<60*4;i++)K.tick(1/60)},id);
+for(let n=0;n<3;n++){await p.evaluate(()=>{const K=__kami;const want=o=>o.k==='belt'||o.k==='cut';let i=0;do{__b(1/60);K.tick(1/60);i++}while(i<60*3||i<60*9&&!K.RC.lv.some(o=>want(o)&&o.d>K.RC.D&&o.d<K.RC.D+260)&&K.G.phase==='play');K.render()});await p.screenshot({path:`${dir}/course${id}_${w}_${n}.png`})}}
+if(errs.length)console.log(errs);await b.close()}})();

@@ -94,9 +94,9 @@ const TVの形 = "(function(){var s=document.getElementById('scr-v2-room-tv'); i
     await host.until("(document.querySelector('.screen.active')||{}).id==='scr-v2-pick'", 8000, '一覧');
     await 撮る(host, '10-一覧');
     記録.TV.push({ いつ: '一覧を開いた', 形: await tv.ev(TVの形) });
-    await host.tap('#scr-v2-pick [data-home-id="sugoroku"] .v2-tile');
+    await host.tap('#scr-v2-pick [data-home-id] .v2-tile');   // 一覧のいちばん上（ゲームの名前を決め打ちしない：隠したゲームで止まっていた・指示80 束3で直した）
     await host.until("document.querySelector('#scr-v2-pick [data-home-ov]').classList.contains('is-open')", 4000, 'ページが開く');
-    await 撮る(host, '11-ページ-すごろく');
+    await 撮る(host, '11-ページ-いちばん上');
     const 前のページ = await host.ev("document.querySelector('#scr-v2-pick [data-home-gname]').textContent");
     // 指で左へ送る（本物のタッチ）
     const 送る = async (from, to) => {
@@ -131,9 +131,9 @@ const TVの形 = "(function(){var s=document.getElementById('scr-v2-room-tv'); i
     for (const d of 端末) {
       await d.ev("(function(){ window.__decAt=null; new MutationObserver(function(){ if(!window.__decAt && document.getElementById('v2Decided')) window.__decAt = Date.now(); }).observe(document.body,{childList:true}); return 1; })()");
     }
-    await host.tap('#scr-v2-pick [data-home-id="rcard"] .v2-tile');
+    await host.tap('#scr-v2-pick [data-home-id="bakudan"] .v2-tile');
     await host.until("document.querySelector('#scr-v2-pick [data-home-ov]').classList.contains('is-open')", 4000, 'ページが開く');
-    await 撮る(host, '15-ページ-ロシアンカード');
+    await 撮る(host, '15-ページ-爆弾解除');
     const 押した = Date.now();
     await 押す(host, '#scr-v2-pick [data-home-act="pick-go"]');
     // カセットの中のゲーム・モード（S4）を通って「おまかせ」で決める
@@ -153,7 +153,7 @@ const TVの形 = "(function(){var s=document.getElementById('scr-v2-room-tv'); i
       記録.決めた時.push({ 端末: d.name, 出た: at, 押してから: at - 押した, 色 });
     }
     const ats = 記録.決めた時.map((x) => x.出た);
-    記録.門5 = { ずれの最大ms: Math.max.apply(null, ats) - Math.min.apply(null, ats), 同じ色: 記録.決めた時.every((x) => /v2-w-rcard/.test(x.色) || x.色 === '(もう消えた)') };
+    記録.門5 = { ずれの最大ms: Math.max.apply(null, ats) - Math.min.apply(null, ats), 同じ色: 記録.決めた時.every((x) => /v2-w-bomb/.test(x.色) || x.色 === '(もう消えた)') };
     log('決めた時のカード', JSON.stringify(記録.決めた時.map((x) => x.端末 + ':' + x.押してから + 'ms')), 'ずれ', 記録.門5.ずれの最大ms + 'ms');
     await sleep(1700);
     記録.カードが消えた = await Promise.all(端末.map((d) => d.ev("!document.getElementById('v2Decided')")));

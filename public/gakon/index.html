@@ -18,9 +18,9 @@
 <!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え。ほかの script より前に置く（public/js/box-kit.js） -->
 <script src="/js/box-kit.js" data-game="gakon" data-keep="gakon.save.v1" data-drop="name riv.*.name"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<!-- 書体は自分のフォルダから（tools/box-fonts.js。新しい字を足したら作り直す） -->
+<link rel="preload" as="font" type="font/woff2" href="fonts/rounded-500.woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* 画面そのものが自販機：黄色い本体 / 白く光る見本の窓 / 青い「つめた〜い」と赤い「あったか〜い」 */
 :root{--body:#f5c518;--body-d:#cf9a08;--body-l:#ffe37a;--on:#1a2238;--panel:#fbfdff;--cell:#eef4fa;--shelf:#d9e3ee;--ink:#1a2238;--sub:#55617a;--line:#d3dde9;--cold:#1769e0;--hot:#de3226;--lamp:#ffe14a;--led:#10141e;--ledtx:#ff6a4d;--dim:#8995a8;color-scheme:light}

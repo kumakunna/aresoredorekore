@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path');
 const { createRunner, assert, assertEqual } = require('./harness');
 const B = require('../public/js/box-games.js'), { GAMES: SAVE } = require('../box-save');
+const { missing } = require('../tools/box-fonts');
 const PUB = path.join(__dirname, '..', 'public');
 const names = (r) => r.list.map((g) => g.name);
 
@@ -54,5 +55,14 @@ const names = (r) => r.list.map((g) => g.name);
     assertEqual(names(B.find(T, { sort: 'new' })).join(''), 'ういあ', '新しい順'); assertEqual(names(B.find(T, { sort: 'name' })).join(''), 'あいう', '名前順'); assertEqual(names(B.find(T, {})).join(''), 'あいう', '種類の並び順');
     assertEqual(names(B.find(T, { ok: (g) => g.name !== 'い' })).join(''), 'あう', '足した決まり（いまの人数で遊べる物だけ、など）');
   });
+  await r.test('6 書体・部品・絵を、外のサイトから読まない。自分の書体に、ゲームの字が全部入っている', async () => {
+    B.GAMES.forEach((g) => {
+      const h = fs.readFileSync(path.join(PUB, g.id, 'index.html'), 'utf8'), at = '「' + g.name + '」'; if (!/box-kit\.js/.test(h)) return;   // カミキリは、カミキリのチャットの受け持ち
+      const out = h.match(/<(?:script|link|img|iframe|audio|video|source)\b[^>]*\b(?:src|href)=["']?(?:https?:)?\/\/[^>]*>|@import[^;]*\/\/[^;]*|url\(\s*['"]?(?:https?:)?\/\/[^)]*/g) || [];
+      assertEqual(out.join('\n'), '', at + 'が、外のサイトから読んでいる（止めている Wi-Fi がある）');
+      assertEqual(missing(g.id).join(''), '', at + 'の書体に無い字がある。node tools/box-fonts.js ' + g.id + ' で作り直す');
+    });
+  });
+
   r.finish();
 })();

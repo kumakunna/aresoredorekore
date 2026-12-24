@@ -1329,6 +1329,11 @@
   /* TV の画面（新しい見た目の TV）では、右上の⚙を TV の安全な枠（1920×1080 の 上54・右96＝高さの5%・幅の5%）の中へ。
      端の数%が映らない TV でも切れない（指示68-0b C17／物差し K7）。入れ物の側の部品なので、v2 の節ではなくここに置く */
   .app:has(.v2-tv.active) .floating-gear{top:5vh;right:5vw;}
+  /* 指示79 1-2：⚙ が出ている TV（ふだんの部屋）では、右上のすみまで来る時計を ⚙ の分だけ左へよける。
+     ⚙ の方を動かさないのは、安全な枠の中に「どの場面でも空いている所」が無かったから（52場面を重ねて測った・tools/tv-gear-shot.js）。
+     印（.has-tv-gear）は goTo が ⚙ を出す・消すのと同じ所で付ける。文化祭の TV は ⚙ が出ないので、印も付かず今までと同じ。
+     100px は 1920 の紙の上の長さ（1280×720 では 67px＝⚙ 44px＋すき間） */
+  .app.has-tv-gear .v2-tv .v2-ttop,.app.has-tv-gear .v2-tv .v2-otop{padding-right:100px;}
   /* 正本7「左上＝1つ前に戻る」。どの画面からも来た道を1つ戻る（第28弾-4）。
      画面の中にある「もどる」ボタン（横長・行き先が決まっている）とは別物で、
      こちらは「1つ戻る」だけを引き受ける。
@@ -4466,10 +4471,13 @@
        数字（タイマー・カウントダウン）
          → DotGothic16 のまま。桁が揃う書体を崩すと読み取りにくくなる。 */
   .app.theme-wolf{ font-family:'Shippori Mincho', serif; }
-  .app.theme-wolf button,
-  .app.theme-wolf input,
-  .app.theme-wolf select,
-  .app.theme-wolf textarea{ font-family:'Shippori Mincho', serif; }
+  /* 指示79 1-3：新しい見た目（.v2）の中には当てない。.v2 はどのテーマでも M PLUS 1（デザインの正本 §12）。
+     外していなかったので、人狼をえらんだあとの「どれで遊ぶ？」「どう遊ぶ？」「つぎは？」のボタンだけ明朝体になっていた（落とし穴53）。
+     :where の中は強さ0＝この決まりの強さは前と同じ（下の数字の書体などとの勝ち負けは変わらない） */
+  .app.theme-wolf button:not(:where(.v2 *)),
+  .app.theme-wolf input:not(:where(.v2 *)),
+  .app.theme-wolf select:not(:where(.v2 *)),
+  .app.theme-wolf textarea:not(:where(.v2 *)){ font-family:'Shippori Mincho', serif; }
   .app.theme-wolf .play-timer,
   .app.theme-wolf .timer-chip,
   .app.theme-wolf .cd-number,
@@ -11122,6 +11130,8 @@
    * 変異（55-1-H4）が素通りした時、上限が効いていることを試す道が1本も無かった。
    * `人数` を渡すと、その人数で聞ける（棚のチップを動かさずに両側を試すため）
    */
+  /** 指示79 1-1：そのモードの設定の画面の並び（検査の窓）。印（noSettings）は GAMES が持つ */
+  window.modeStepsProbe = function(modeId){ return modeSteps(modeById(modeId)).slice(); };
   window.modeLockProbe = function(modeId, 人数){
     var m = modeById(modeId);
     if(!m) return null;
@@ -13526,6 +13536,8 @@
     //（⚡ハードモード・🎙音声で判定）を持つ。
     // **持っているゲームがデータで名乗る。**除外の並びで書くと、
     // 新しいカセットが増えるたびに足し忘れて素通りする（第43弾で11モードが該当した）
+    // noSettings：始める前に決めることが無いゲーム（指示79 1-1）。お題も問題の数も時間も進行役が持っている。
+    //   「どう遊ぶ？」のボタンは「これで遊ぶ」1つになり、設定の画面を1枚も通らない（modeSteps がこの印を見る）
     { id:'aresoredorekore', title:'あれそれどれこれ', icon:'🎴', sub:'ことばで説明して当てる', maxPlayers:8, usesTopicPool:true, playOptions:true },
     { id:'wordwolf',        title:'ワードウルフ',       icon:'🐺', sub:'1人だけ違うお題・話し合って探り合う', maxPlayers:0 },
     { id:'wolfrole',        title:'人狼',               icon:'🌙', sub:'役職を配って夜と昼をくり返す・進行役は不要', maxPlayers:0 }, // 0＝上限なし
@@ -13558,13 +13570,13 @@
     // 指示55-②：進化じゃんけん。部屋（3人以上）専用。段の配列は shinka-logic.js が正本
     { id:'shinka',          title:'進化じゃんけん',      icon:'🥚', sub:'おなじ段の人とじゃんけん・勝てば1つ上の段へ進化する', maxPlayers:12 },
     // 指示68-3：みんなと同じ。**onaji-logic.js の RULES.MAX_PLAYERS と一対**（tests/onaji-logic.js が照らす）
-    { id:'onaji',           title:'みんなと同じ',        icon:'🤝', sub:'お題に答えて、みんなと同じ答えをねらう', maxPlayers:16 },
+    { id:'onaji',           title:'みんなと同じ',        icon:'🤝', sub:'お題に答えて、みんなと同じ答えをねらう', maxPlayers:16, noSettings:true },
     // 指示68-4：**pittari-logic.js・soroe-logic.js の RULES.MAX_PLAYERS と一対**（tests/pittari-logic.js・soroe-logic.js が照らす）
-    { id:'pittari',         title:'ぴったり10秒',        icon:'🏁', sub:'心の中で10秒数えて、ぴったりで止める', maxPlayers:16 },
-    { id:'soroe',           title:'そろえて発射',        icon:'🎆', sub:'全員で同じ瞬間に押して、ロケットを飛ばす', maxPlayers:16 },
+    { id:'pittari',         title:'ぴったり10秒',        icon:'🏁', sub:'心の中で10秒数えて、ぴったりで止める', maxPlayers:16, noSettings:true },
+    { id:'soroe',           title:'そろえて発射',        icon:'🎆', sub:'全員で同じ瞬間に押して、ロケットを飛ばす', maxPlayers:16, noSettings:true },
     // 指示68-5：**quiz2-logic.js の RULES.MAX_PLAYERS と一対**（tests/quiz2-logic.js が照らす）
-    { id:'qhaya',           title:'みんなで早答え',      icon:'⚡', sub:'全員が同じ問題に同時に答える。早く正しいほど高い点', maxPlayers:16 },
-    { id:'qnear',           title:'数字ちかい方',        icon:'🎯', sub:'答えを数字で入れる。いちばん近い人の勝ち', maxPlayers:16 }
+    { id:'qhaya',           title:'みんなで早答え',      icon:'⚡', sub:'全員が同じ問題に同時に答える。早く正しいほど高い点', maxPlayers:16, noSettings:true },
+    { id:'qnear',           title:'数字ちかい方',        icon:'🎯', sub:'答えを数字で入れる。いちばん近い人の勝ち', maxPlayers:16, noSettings:true }
   ];
   function gameById(id){
     return GAMES.find(function(g){ return g.id === id; }) || { id:id, title:id || '不明', icon:'🎲' };
@@ -15997,6 +16009,7 @@
     // 指示75 2-11（くまくんの答え 1.C）：**文化祭の TV には、どの画面にも ⚙ を出さない**（代わりは係の画面とリモコン /tvs）。
     // ふだんの部屋の大画面は、47-2 のまま出す
     var fesTv = rtIsBigScreen() && !!fesRoom();
+    el('app').classList.toggle('has-tv-gear', !fesTv && rtIsBigScreen());   // 指示79 1-2：右上の時計が ⚙ をよける印
     el('floatingGearBtn').style.display =
       (!fesTv && (rtIsBigScreen() || (id.indexOf('scr-v2-') !== 0 && noGear.indexOf(id) === -1 && id.indexOf('scr-set-') !== 0)))
         ? 'block' : 'none';
@@ -16417,6 +16430,10 @@
     el('modeRules').innerHTML = (sel && sel.tv) ? V2.rulesHtml(sel.tv) : '';
     V2.mount(scr);
     v2ScrollHint(scr.querySelector('.v2-oscroll'));
+    // 指示79 1-1：決めることが無いゲームは、ボタンを1つだけに（「つぎへ（設定）」と「おまかせで始める」を並べない）
+    var 決めない = !modeSteps(sel).length;
+    el('modeNextBtn').textContent = 決めない ? UiText.HOME.えらぶ.これで : UiText.HOME.えらぶ.設定へ;
+    el('modeAutoBtn').style.display = 決めない ? 'none' : '';
     renderScorePreview();
     renderModeRoomNote();
   }
@@ -16536,7 +16553,14 @@
     handicap:  { screen:'scr-set-handicap',   badge:'wizStepHandicap',   render:renderHandicapPicker },
     describer: { screen:'scr-set-describer',  badge:'wizStepDescriber',  render:renderDescriberPicker }
   };
+  /**
+   * 指示79 1-1：最後の5枚は**あれそれどれこれの設定**。前は「どの枝にも当たらなければここ」だったので、
+   * あとから足したゲーム（みんなと同じ など5本）が黙って落ち、何を選んでも効かない設定が5枚出ていた（落とし穴4・21）。
+   * いまは ①設定の無いゲームは GAMES の印（noSettings）で0枚、②あれそれどれこれだと確かめてから5枚。
+   * どちらでもないゲームは0枚で通し、tests/fixes79.js が「印が無いのに0枚」と赤くする
+   */
   function modeSteps(m){
+    if(gameById(gameIdForMode(m.id)).noSettings) return [];
     // クイズ解除は専用フロー（③）：コード配分 → ライフ数 → タイマー
     // 第27弾：競争版だけ「終わり方」を1枚挟む
     if(m.bombRace) return ['bombcfg', 'bomblife', 'bombrace', 'timer'];
@@ -16572,6 +16596,8 @@
       var cfgL = state.wrCfg;
       return (cfgL && cfgL.lovers) ? ['wolfrole', 'lovers', 'timer'] : ['wolfrole', 'timer'];
     }
+    // 手渡しの早押し（buzzer・棚から下ろしてある）は、あれそれどれこれの出題の画面を借りて作ってあるので、同じ設定を通る
+    if(gameIdForMode(m.id) !== DEFAULT_GAME_ID && !m.buzzer) return [];
     var steps = ['playstyle', 'difficulty']; // 第10弾：あそびかた（オプション）→ 難易度
     if(!m.buzzer) steps.push('timer'); // 早押しは対戦ごとの独自タイマー
     steps.push('handicap');

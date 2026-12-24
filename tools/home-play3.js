@@ -2,8 +2,11 @@
 // tools/home-play3.js — 文化祭の3本（みんなと同じ・ぴったり10秒・そろえて発射）を、ふだんの部屋で、テスト中ではないアカウントの
 // 進行役と参加者2人（本物の Chrome・3台）で、「ゲームをえらぶ」から結果まで遊ぶ（指示71-3 の門）
 //
-//   node tools/home-play3.js [--port 3311] [--cdp 9711] [--only onaji,pittari,soroe]
+//   node tools/home-play3.js [--port 3311] [--cdp 9711] [--only onaji,pittari,soroe] [--out DIR]
+//   node tools/home-play3.js --only qhaya,qnear   … クイズ王の2本（まだテスト中なので、進行役の画面だけ検査の窓で一覧に並べる）
 //
+// 指示79 1-1：「どう遊ぶ？」では、見えている先頭のボタン（modeNextBtn）を押す。前は「おまかせで始める」を押していたので、
+// 「つぎへ（設定）」の先に関係ない設定が5枚出ることに、だれも気づかなかった。通った画面に scr-set- があれば NG//
 // 検証用サーバー（tools/dev-server.js）は **FES_OWNER を検証ユーザー以外にして**立てる。/dev-login の検証ユーザー（kensho34）は
 // ふだんは係（テスト中の札が見える）なので、そのままだと「テスト中ではないアカウント」にならない。
 // ゲームごとに新しい3台で部屋を作る（前の部屋の続きの道に迷わない）。ゲームの中は tools/fes-soak.js と同じ押し方で、適当に押す。
@@ -19,7 +22,9 @@ const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i === -1 ? d : argv[i + 1]; };
 const PORT = Number(arg('port', 3311)), CDP = Number(arg('cdp', 9711));
 const ONLY = String(arg('only', 'onaji,pittari,soroe')).split(',');
-const OUT = path.join(__dirname, '..', 'docs', '監査_指示71', 'home-play3');
+const OUT = path.resolve(arg('out', path.join(__dirname, '..', 'docs', '監査_指示71', 'home-play3')));
+const { 測る: 歯車を測る } = require('./tv-gear-shot');
+const クイズ王 = ['qhaya', 'qnear'];
 fs.mkdirSync(OUT, { recursive: true });
 const 記録 = { ゲーム: {} };
 const log = (...a) => console.log('・' + a.join(' '));
@@ -30,6 +35,8 @@ const 遊ぶ = "(function(){var s=(document.querySelector('.screen.active')||{})
   "if(s==='scr-v2-onaji'){var a=pick('#scr-v2-onaji [data-onaji-pick]'); if(a&&Math.random()<0.6){a.click();return 'onaji';} return s;}" +
   "if(s==='scr-v2-pittari'){var b=pick('#scr-v2-pittari [data-pt-stop]'); if(b&&Math.random()<0.3){b.click();return 'stop';} return s;}" +
   "if(s==='scr-v2-soroe'){var f=pick('#scr-v2-soroe [data-so-fire]'); if(f&&Math.random()<0.35){f.click();return 'fire';} return s;}" +
+  "if(s==='scr-v2-qhaya'){var h=pick('#scr-v2-qhaya [data-qh-pick]'); if(h&&Math.random()<0.6){h.click();return 'qhaya';} return s;}" +
+  "if(s==='scr-v2-qnear'){var nk=pick('#scr-v2-qnear [data-qn-key]'), ok2=q('#scr-v2-qnear [data-qn-go]')[0]; if(ok2&&Math.random()<0.4){ok2.click();return 'qnear-send';} if(nk){nk.click();return 'qnear';} return s;}" +
   "return s;})()";
 
 async function サーバー() {
@@ -56,7 +63,8 @@ async function 一本(b, id) {
   const host = await b.newDevice('進行役-' + id, { width: 390, height: 844, mobile: true, deviceScaleFactor: 2 });
   const g1 = await b.newDevice('参加者1-' + id, { width: 390, height: 844, mobile: true, deviceScaleFactor: 2 });
   const g2 = await b.newDevice('参加者2-' + id, { width: 375, height: 667, mobile: true, deviceScaleFactor: 2 });
-  const 端末 = [host, g1, g2];
+  const tv = await b.newDevice('TV-' + id, { width: 1280, height: 720, mobile: false, deviceScaleFactor: 1 });
+  const 端末 = [host, g1, g2, tv];
   try {
     await host.go(hb + '/dev-login');
     await 開く(host, hb, '/');
@@ -73,29 +81,52 @@ async function 一本(b, id) {
       await 押す(g, '#scr-v2-join [data-home-act="join-go"]');
       await g.until("(document.querySelector('.screen.active')||{}).id==='scr-v2-room'", 8000, '参加者が待合に入る');
     }
+    // TV も入る（指示79 1-2：本物の部屋の TV で、⚙ が字・時計にかからないかを、遊んでいる間ずっと測る）
+    await 開く(tv, gb, '/tv');
+    await tv.until("!!document.querySelector('#scr-v2-join [data-home-code]')", 10000, 'TV のコードの画面');
+    await tv.ev("(function(){var i=document.querySelector('#scr-v2-join [data-home-code]'); i.value=" + JSON.stringify(code) + "; i.dispatchEvent(new Event('input',{bubbles:true})); return 1;})()");
+    await sleep(200); await 押す(tv, '#scr-v2-join [data-home-act="code-go"]');
+    await tv.until("(document.querySelector('.screen.active')||{}).id==='scr-v2-room-tv'", 10000, 'TV が待合に入る');
+    const 札 = クイズ王.includes(id) ? 'quizou' : id;
     // ゲームをえらぶ → その札 → このゲームにする
     await 押す(host, '#scr-v2-room [data-home-act="room-pick"]');
     await host.until("(document.querySelector('.screen.active')||{}).id==='scr-v2-pick'", 8000, '一覧');
-    r.一覧にある = await host.ev("!!document.querySelector('#scr-v2-pick [data-home-id=\"" + id + "\"]')");
-    r.テスト中の印 = await host.ev("!!document.querySelector('#scr-v2-pick [data-home-id=\"" + id + "\"] [data-home-testing]')");
+    if (札 === 'quizou') await host.ev("(window.shelfShowProbe.showAll(true),1)");   // まだテスト中（1-4 はくまくんの返事待ち）
+    r.一覧にある = await host.ev("!!document.querySelector('#scr-v2-pick [data-home-id=\"" + 札 + "\"]')");
+    r.テスト中の印 = await host.ev("!!document.querySelector('#scr-v2-pick [data-home-id=\"" + 札 + "\"] [data-home-testing]')");
     await host.shot(path.join(OUT, id + '-01-一覧.png'));
-    await host.tap('#scr-v2-pick [data-home-id="' + id + '"] .v2-tile');
+    await host.tap('#scr-v2-pick [data-home-id="' + 札 + '"] .v2-tile');
     await host.until("document.querySelector('#scr-v2-pick [data-home-ov]').classList.contains('is-open')", 4000, 'ページが開く');
     await host.shot(path.join(OUT, id + '-02-ページ.png'));
     await 押す(host, '#scr-v2-pick [data-home-act="pick-go"]');
+    r.設定 = [];
     for (let i = 0; i < 30; i++) {
       const s = await host.screen();
-      if (s === 'scr-game') await 押す(host, '#gameNextBtn');
-      else if (s === 'scr-mode') await 押す(host, '#modeAutoBtn');
+      if (/^scr-set-/.test(s) && !r.設定.includes(s)) r.設定.push(s);
+      if (s === 'scr-game') { await 押す(host, '#gameCards [data-home-opt="' + id + '"]'); await sleep(80); await 押す(host, '#gameNextBtn'); }
+      else if (s === 'scr-mode') {
+        r.ボタン = await host.ev("['modeNextBtn','modeAutoBtn'].map(function(i){return document.getElementById(i);}).filter(function(e){return e.offsetParent;}).map(function(e){return e.textContent.trim();}).join('／')");
+        await host.shot(path.join(OUT, id + '-03-どう遊ぶ.png'));
+        await 押す(host, '#modeNextBtn');
+      }
+      else if (/^scr-set-/.test(s)) await 押す(host, '#' + s + ' [data-wiz-next]');
       else if (s === 'scr-mode-rules') await 押す(host, '#rulesStartBtn');
-      else if (s === 'scr-rt-rules' || /^scr-v2-(onaji|pittari|soroe)$/.test(s)) break;
+      else if (s === 'scr-rt-rules' || /^scr-v2-(onaji|pittari|soroe|qhaya|qnear)$/.test(s)) break;
       await sleep(200);
     }
     // 遊ぶ：3台とも、結果（進行役に「つぎは？」）が出るまで
     const t0 = Date.now();
     let 結果 = false, 見た = new Set();
+    r.TV = { 測った: 0, 重なり: [], 画面: [] };
     while (Date.now() - t0 < 300000) {
-      for (const d of 端末) { const x = await d.ev(遊ぶ).catch(() => 'err'); 見た.add(d.name.split('-')[0] + ':' + x); }
+      const m = await tv.ev(歯車を測る).catch(() => null);
+      if (m && /-tv$/.test(m.画面 || '') && m.gear.w) {
+        r.TV.測った++; if (!r.TV.画面.includes(m.画面)) r.TV.画面.push(m.画面);
+        const 字 = m.重なり.filter((x) => x.kind === '字' || x.kind === '時計' || x.kind === 'QR');
+        if (字.length && r.TV.重なり.length < 5) { r.TV.重なり.push(字[0].kind + '「' + 字[0].what + '」'); await tv.shot(path.join(OUT, id + '-TV-重なり' + r.TV.重なり.length + '.png')); }
+        if (r.TV.測った === 8) await tv.shot(path.join(OUT, id + '-05-TV.png'));
+      }
+      for (const d of [host, g1, g2]) { const x = await d.ev(遊ぶ).catch(() => 'err'); 見た.add(d.name.split('-')[0] + ':' + x); }
       if (await host.ev("!!document.querySelector('.screen.active [data-v2game-act=\"again\"]')")) { 結果 = true; break; }
       await sleep(250);
     }
@@ -122,14 +153,14 @@ async function 一本(b, id) {
     for (const id of ONLY) {
       const r = await 一本(b, id);
       記録.ゲーム[id] = r;
-      const good = !r.失敗 && r.一覧にある && !r.テスト中の印 && r.テスト中ではない && r.結果まで && !(r.例外 || []).length;
+      const good = !r.失敗 && r.一覧にある && !(r.設定 || []).length && r.ボタン === 'これで遊ぶ' && r.TV && r.TV.測った > 0 && !r.TV.重なり.length && (!r.テスト中の印 || クイズ王.includes(id)) && r.テスト中ではない && r.結果まで && !(r.例外 || []).length;
       if (!good) ok = false;
-      log(id, good ? 'OK' : 'NG', JSON.stringify({ テスト中ではない: r.テスト中ではない, 一覧にある: r.一覧にある, テスト中の印: r.テスト中の印, 結果まで: r.結果まで, 秒: r.秒, 参加者: r.参加者も結果, 例外: (r.例外 || []).length, 失敗: r.失敗 }));
+      log(id, good ? 'OK' : 'NG', JSON.stringify({ ボタン: r.ボタン, 設定: r.設定, TV: r.TV, テスト中ではない: r.テスト中ではない, 一覧にある: r.一覧にある, テスト中の印: r.テスト中の印, 結果まで: r.結果まで, 秒: r.秒, 参加者: r.参加者も結果, 例外: (r.例外 || []).length, 失敗: r.失敗 }));
     }
   } finally {
     fs.writeFileSync(path.join(OUT, '記録.json'), JSON.stringify(記録, null, 2));
     await b.close(); child.kill();
-    console.log(ok ? '通しおわり（3本とも結果まで）' : '通しに NG あり（記録.json）');
+    console.log(ok ? '通しおわり（' + ONLY.length + '本とも結果まで）' : '通しに NG あり（記録.json）');
     process.exit(ok ? 0 : 1);
   }
 })();

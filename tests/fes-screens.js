@@ -964,6 +964,7 @@ async function 入った(o) {
     Array.from(doc.querySelectorAll('.screen[id]')).map((s) => s.id).filter((id) => new RegExp(['^scr', 'v2', '.*-tv$|^scr', 'v2', 'fes-|^scr', 'rt', ''].join('-')).test(id)).forEach((id) => {
       win.goToScreen(id);
       if (浮いた歯車(doc) !== 'none') 出た.push(id);
+      if (doc.getElementById('app').classList.contains('has-tv-gear')) 出た.push(id + '（⚙ をよける印）');   // 指示79 1-2：文化祭の TV の時計は動かさない
       const own = doc.querySelector('#' + id + ' .v2-cbtn.is-gear');
       if (/-tv$/.test(id) && own) 出た.push(id + '（自分の⚙）');
     });

@@ -14,8 +14,8 @@ const WAZA={
 };
 const SKINS=[{n:'もとの色',lv:1},{n:'さくら',lv:2,c:'#ff8fb1'},{n:'そら',lv:4,c:'#5cc4f2'},{n:'わかば',lv:6,c:'#8fcf4a'},{n:'すみ',lv:8,c:'#2c2c36'},{n:'金',lv:10,c:'#ffc62b'}];
 const skinI=id=>{const k=META.bugs?.[id]?.c|0;return SKINS[k]&&bugLv(id)>=SKINS[k].lv?k:0};
-const dress=(b,k=skinI(b.id))=>{                            // 折り紙の色にそめた虫
-  if(!k)return b;const s=SKINS[k].c,d=mix(s,'#17161a',k===4?.5:.58);return{...b,wing:s,head:d,neck:b.neck?mix(s,'#ffffff',.3):d,leg:mix(s,'#17161a',.68),ant:[mix(s,'#17161a',.7),mix(s,'#ffffff',k===4?.3:.25)],cut:k===4?'#ffffff':mix(s,'#ffffff',.45),look:b.id+'_'+k}};
+const dress=(b,k=skinI(b.id),w=wearNow())=>{                // 折り紙の色にそめて、いまの服を着せた虫
+  if(!k)return attire(b,w);const s=SKINS[k].c,d=mix(s,'#17161a',k===4?.5:.58);return attire({...b,wing:s,head:d,neck:b.neck?mix(s,'#ffffff',.3):d,leg:mix(s,'#17161a',.68),ant:[mix(s,'#17161a',.7),mix(s,'#ffffff',k===4?.3:.25)],cut:k===4?'#ffffff':mix(s,'#ffffff',.45),look:b.id+'_'+k},w)};
 /* 遊び終わった時に、その虫を育てる。返事は、上がったレベルと、もらった物 */
 function grow(kills){
   const id=P.bug.id,r=bugRec(id),a=lvOf(r.k);r.n++;r.k+=max(0,round(kills));const b=lvOf(r.k),got=[];
@@ -29,7 +29,7 @@ function showLv(g){                                          // 結果の画面�
 /* カミキリモドキ: 1枚進むごとに、ほかの虫のまねをする */
 function mimic(n){
   const l=BUGS.filter(b=>!b.mim&&!['beni','goma'].includes(b.id)&&(G.daily||owned(b))),o=BUGS.find(b=>b.mim),r=rng(G.seed*7+131);for(let i=l.length-1;i>0;i--){const j=floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}const t=l[n%l.length];if(!t)return;      // 同じ虫が続かないように、ならべかえて順に
-  P.bug={...t,...{id:o.id,name:o.name,mim:1,note:o.note,neck:o.neck,head:o.head,leg:o.leg,neckDeco:null,ant:o.ant,al:t.al*.8,sl:(t.sl||1)*.9,look:'mo'+t.id}};P.r=t.r||8;P.feel=null;later(1.2,()=>G.run&&toast(`「${t.name}」のまね: ${t.note}`,3.4));
+  P.bug={...t,...{id:o.id,name:o.name,mim:1,note:o.note,neck:o.neck,head:o.head,leg:o.leg,neckDeco:null,ant:o.ant,al:t.al*.8,sl:(t.sl||1)*.9,look:'mo'+t.id}};P.bug=attire(P.bug,wearNow());P.r=t.r||8;P.feel=null;later(1.2,()=>G.run&&toast(`「${t.name}」のまね: ${t.note}`,3.4));
 }
 
 /* ---- ゲージ ---- */
@@ -37,7 +37,7 @@ const WZ={on:false,t:0,lim:3.8,max:900,len:0,pts:null,pid:null,n:0,nt:0,want:0,o
 const wzId=()=>{const w=META.bugs?.[P.bug.id]?.w;return WAZA[w]&&bugLv(P.bug.id)>=WAZA[w].lv?w:'nuki'};
 const wzCan=()=>G.run&&!RC&&!G.prac&&G.wave>0&&G.mode!=='vs'&&G.mode!=='bv';      // 友だちとの対戦とレースでは使わない(1人だけ時間が止まるので)
 function wzAdd(v){
-  if(!wzCan()||WZ.on||G.wz>=1||G.phase!=='play')return;G.wz=min(1,(G.wz||0)+v);if(G.wz<1)return;
+  if(!wzCan()||WZ.on||G.wz>=1||G.phase!=='play')return;G.wz=min(1,(G.wz||0)+v*(MD().wzk||1));if(G.wz<1)return;
   A.chime([2,5,9]);say(P.x,P.y-46,WAZA[wzId()].n+' OK',17,{c:'#ffe14a',life:1.1});buzz(14);
   tip('wz',touchy?'右下の丸い札が光ったら、わざが使える。押すと時間が止まるので、紙をぐるっと囲もう':'わざが使える。スペースキーか右クリックで時間が止まるので、ドラッグで紙をぐるっと囲もう');
 }
@@ -96,6 +96,8 @@ function wzEnd(d){
   wzPiece(p,c);A.slam();bump(9);G.freeze=max(G.freeze,.09);buzz(30);
 }
 /* 切り抜いた所を、マットごと持ち上げて見せる */
+/* 切り抜いた絵は大きいので、消えたら、すぐ片づける(ためておくと、何回も遊ぶうちにスマホのメモリが足りなくなる) */
+const wzToss=o=>{toss(o.im);toss(o.ho)}, wzDrop=()=>{WZ.out.forEach(wzToss);WZ.out=[]};
 function wzPiece(p,[cx_,cy_]){
   let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,y]of p){a=min(a,x);b=min(b,y);c=max(c,x);d=max(d,y)}a-=3;b-=3;c+=3;d+=3;const k=view.s*view.dpr*(view.lite?.6:1),way=g=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x-cx_,y-cy_):g.moveTo(x-cx_,y-cy_));g.closePath()};
   const im=draft(a-cx_,b-cy_,c-a,d-b,k,k,g=>{g.save();way(g);g.clip();if(mat)g.drawImage(mat,-view.ox/view.s-cx_,-view.oy/view.s-cy_,view.w/view.s,view.h/view.s);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(a-cx_,b-cy_,c-a,d-b);g.restore();way(g);g.strokeStyle='#fff';g.lineWidth=3.2;g.lineJoin='round';g.stroke()});
@@ -115,7 +117,7 @@ function omori(){                                            // 文鎮落とし:
 }
 /* 毎コマ。返事は、時間の進み */
 function wzTick(dtR,ts){
-  if(P.kc>0)P.kc-=dtR;for(const o of WZ.out)o.t+=dtR;if(WZ.out.length&&WZ.out[0].t>.85)WZ.out.shift();
+  if(P.kc>0)P.kc-=dtR;for(const o of WZ.out)o.t+=dtR;while(WZ.out.length&&WZ.out[0].t>.85)wzToss(WZ.out.shift());
   if(WZ.want>0){WZ.want-=dtR;if(P.st==='idle')wzGo()}
   if(G.omo>0){G.omo-=dtR;ts=min(ts,.1)}
   if(WZ.on){

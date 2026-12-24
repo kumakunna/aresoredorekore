@@ -8,7 +8,7 @@ Object.assign(MODES,{
   cobo:{n:'協力ボスラッシュ',d:'',gust:34,hp:0,spd:1,cnt:1,cap:1,mul:1,ply:0,L:0,hide:1,pk0:3},
   bv:{n:'ボスラッシュ対戦',d:'',hp:1,spd:1,cnt:1,cap:1,mul:1,ply:0,L:0,hide:1,pk0:3},
 });
-const RULES=[['duel','生き残り','まとめて切ると、相手に紙が届く。最後まで残った人の勝ち'],['race','レース','同じコースを飛んで、いちばん速くゴールした人の勝ち'],['boss','ボスラッシュ','同じボス5体を、先にぜんぶ倒した人の勝ち。やられたら、そのボスからもう一度'],
+const RULES=[['duel','生き残り','まとめて切ると、相手に紙が届く。最後まで残った人の勝ち'],['race','レース','同じコースを飛んで、いちばん速くゴールした人の勝ち'],['boss','ボスラッシュ','同じボス5体を、先に全部たおした人の勝ち。やられたら、そのボスからもう一度'],
   ['coop','エンドレス','同じ紙の山を、みんなで切る。たおれた友だちは、名札を切ると助けられる',1],['cobo','ボスラッシュ','ボス10体と続けて戦う。ボスの体力は、みんなで1つ。人数が多いほど、ボスは強くなる',1]];
 const ruleOf=k=>RULES.find(r=>r[0]===k)||RULES[0], ruleName=(k,c)=>k==='race'?'レース '+(c&&COURSE[c]?COURSE[c].n:'おまかせ'):(ruleOf(k)[3]?'協力':k==='boss'?'対戦':'')+ruleOf(k)[1];
 let CO=null;                                                // 協力で遊んでいる間だけ入る
@@ -28,7 +28,7 @@ async function sure(ev,d,ok=()=>true){for(let i=0;i<20&&VS.on&&ok();i++){const a
 function coStart(seed,kind){
   const l=VS.room.players.filter(p=>p.playing),me=max(0,l.findIndex(p=>p.id===VS.me));Object.assign(VS,{q:[],pow:0,wait:0,sent:0,st:0,lv:0,left:0,tail:0,on:true,list:null,co:null});
   CO={kind,k:l.length,me,pool:null,all:0,h:1,got:0,pend:0,ask:0,acc:0,last:1,hs:0,fk:0,fr:{},cross:0,f:{},t0:performance.now(),wait:false};
-  l.forEach((p,i)=>{if(p.id===VS.me)return;const a=i/l.length*TAU;CO.f[p.id]={id:p.id,name:p.name,bug:bugOf(p.bug),n:[500+90*cos(a),500+160*sin(a)],x:0,y:0,rot:0,hp:p.hp,have:0,down:false,d:null,ls:null,at:-9}});
+  l.forEach((p,i)=>{if(p.id===VS.me)return;const a=i/l.length*TAU;CO.f[p.id]={id:p.id,name:p.name,bug:lookOf(p.bug,p.c),n:[500+90*cos(a),500+160*sin(a)],x:0,y:0,rot:0,hp:p.hp,have:0,down:false,d:null,ls:null,at:-9}});
   HOOK.cut=HOOK.dead=null;HOOK.pick=()=>{VS.left=15};HOOK.tick=coTick;
   Q=[];PC=[];LAND=[];CUTS=[];show(null);G.go=true;G.run=false;G.mat=MATS[0];G.mode=kind;layout();P.x=W/2;P.y=H/2;for(const f of pals_())[f.x,f.y]=toP(...f.n);newRun({mode:kind,seed});$('#foes').hidden=false;vsFoes();if(kind==='coop')later(2.4,()=>tip('coop','友だちの虫も、こちらの紙を切ってくれる。線が続けて交わると「クロス切り」'));
 }
@@ -129,6 +129,7 @@ async function coWake(){                                     // 画面を閉じ�
 const coTime=()=>CO.end??(performance.now()-CO.t0)/1000;     // 協力の時計。道具を選ぶ間も進む(結果に出るタイムと同じ)
 function coEnd(list,why,n){
   const kind=CO.kind,win=why==='win',s=G.st,t=CO.end=coTime(),all=list.reduce((a,p)=>a+p.kills,0),q=META.rec[kind]=META.rec[kind]||{s:0,w:0},old=q.w;VS.on=false;q.w=max(q.w,n);q.s=max(q.s,all);q.n=(q.n||0)+1;if(win){q.win=(q.win||0)+1;q.t10=min(q.t10||1e9,t)}
+  ctAdd('vs');wearCt();{const h=list.find(p=>p.id===VS.me)?.helps||0;if(h)ctAdd('hp',h)}setTimeout(trCheck,6200);
   if(win&&G.dir?.def.boss)s.boss++;const up=bank(s.kills-CO.fk);if(up.b>up.a)later(6,()=>toast(grew(up),5));
   VS.co={kind,win,n,all,t,old,list,k:CO.k};cancelAim();show(null);$('#toast').classList.remove('on');BL=[];RG=[];HZ=[];G.phase='winning';if(win){if(G.dir){G.dir.end=true;if(G.dir.boss)G.dir.boss.done=true}wipe();A.play(null);A.chime([0,2,4,5,7,9,10]);for(let i=0;i<9;i++)later(.2+i*.2,()=>confetti(R(.1,.9)*W,R(.1,.8)*H,26,[...G.mat.hue,'#fff'],300,2.4))}
   later(win?.8:.4,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,430),104,win?'全勝!':'ここまで!',{fs:52,sub:win?`${clock(t)} で${TEAMB}体`:kind==='coop'?`${n}枚目まで`:`${rankOf(n)}まで`,e:{ghost:true}})}});later(win?4.6:3.4,vsBack);

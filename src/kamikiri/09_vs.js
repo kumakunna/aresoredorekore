@@ -18,7 +18,7 @@ async function vsConnect(){
   if(VS.s)return;await vsLoad();const s=VS.s=window.io('/kamikiri',{reconnectionDelay:500,reconnectionDelayMax:2500});      // はじめはふつうの通信でつなぎ、使えれば WebSocket に乗りかえる(WebSocket を止めている回線でも遊べる)
   s.on('connect',async()=>{                                  // つなぎ直したら、同じ席へもどる。席がもう無ければ、入り直す
     if(!VS.code||!VS.me)return;const code=VS.code;let a=await ask('join',{code,id:VS.me,key:VS.key});if(a.ok&&CO&&VS.on)coSync(a.state);if(a.ok||VS.code!==code)return;
-    if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:META.bug});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);
+    if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:META.bug,c:lookN()});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);
     if(VS.on){vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true}VS.me=a.id;VS.key=a.key;VS.room=a.state;show('#vsRoom');vsLobby(true);toast('切れている間に席が空いたので、入り直した',4)});
   s.on('disconnect',()=>{if(VS.code)toast('つながりが切れた。つなぎ直している…',6)});
   s.on('state',r=>{const o=VS.room;VS.room=r;if(o&&o.code===r.code&&(o.kind!==r.kind||o.course!==r.course)&&shown==='#vsRoom'&&r.players[0]?.id!==VS.me){toast(`遊び方が「${ruleName(r.kind,r.course)}」に変わった。よければ、準備OKをもう一度`,4);A.snip(1)}
@@ -28,7 +28,7 @@ async function vsConnect(){
     if(CO&&VS.on)for(const id in CO.f)if(!r.players.some(p=>p.id===id&&p.playing)){if(CO.f[id].tag)CO.f[id].tag.dead=true;delete CO.f[id]}
     vsLobby();vsFoes()});
   s.on('count',({ms,seed,kind,course})=>kind==='race'?vsRace(course,seed,ms):vsCount(ms));s.on('go',({seed,kind,course})=>{if(!vsMe()?.playing)return;if(kind==='boss')return bvStart(seed);if(kind==='coop'||kind==='cobo')return coStart(seed,kind);if(kind!=='race')return vsStart(seed);if(!RC?.vs||RC.st!=='ready')vsRace(course,seed,0);RC.w=0});
-  s.on('run',({id,d,u,ms})=>{const p=VS.room?.players.find(p=>p.id===id);if(p)p.d=max(p.d||0,d);if(RC?.vs&&p){const f=RC.foe[id],t=performance.now(),k=f?clamp((t-f.at)/max(1,f.ms),0,1):1;RC.foe[id]={bug:p.bug,name:p.name,d0:f?lerp(f.d0,f.d,k):0,u0:f?lerp(f.u0,f.u,k):.5,d,u,ms:max(60,ms),at:t}}vsFoes()});
+  s.on('run',({id,d,u,ms})=>{const p=VS.room?.players.find(p=>p.id===id);if(p)p.d=max(p.d||0,d);if(RC?.vs&&p){const f=RC.foe[id],t=performance.now(),k=f?clamp((t-f.at)/max(1,f.ms),0,1):1;RC.foe[id]={bug:p.bug,c:p.c,name:p.name,d0:f?lerp(f.d0,f.d,k):0,u0:f?lerp(f.u0,f.u,k):.5,d,u,ms:max(60,ms),at:t}}vsFoes()});
   s.on('fin',({id,name,ms,rank,left})=>{if(left&&!VS.tail)VS.tail=performance.now()+left;const p=VS.room?.players.find(p=>p.id===id);if(p){p.ms=ms;p.rank=rank}if(id!==VS.me){toast(`${name} がゴール(${rank}位 ${clock2(ms/1000)})`,3);A.chime([4,5,7])}vsFoes()});
   s.on('in',({n,name})=>{VS.q.push({n,t:2.8,name});A.tone(520,390,.14,.18,{type:'triangle'})});
   s.on('live',l=>{for(const[id,hp,wave,left,q]of l){const p=VS.room?.players.find(p=>p.id===id);if(p)Object.assign(p,{hp,wave,left,q})}vsFoes()});
@@ -48,21 +48,21 @@ async function openVs(code){
 async function vsEnter(ev){
   const name=$('#vsName').value.trim(),code=$('#vsCode').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/\D/g,'');META.name=name;saveMeta();
   if(ev==='join'&&code.length!==4){vsNote('4けたの部屋番号を入れてね');return}
-  vsNote('つないでいる…');try{await vsConnect()}catch{}const a=await ask(ev,{name,code,bug:P.bug.id});
+  vsNote('つないでいる…');try{await vsConnect()}catch{}const a=await ask(ev,{name,code,bug:META.bug,c:lookN()});
   if(!a.ok){vsNote(WHY[a.why]||'つながらない。もう一度ためしてね');return}
   VS.me=a.id;VS.key=a.key;VS.code=a.code;VS.room=a.state;VS.list=VS.co=null;vsNote('');show('#vsRoom');vsLobby(true);
 }
 function vsLobby(first){
   const r=VS.room;if(!r||shown!=='#vsRoom'&&!first)return;const me=vsMe(),on=r.players.filter(p=>p.on),url=`${location.origin}/kamikiri/?r=${r.code}`;
   if($('#vsNo').textContent!==r.code){$('#vsNo').textContent=r.code;const put=()=>{$('#vsQr').innerHTML=window.QR?window.QR.toSvg(url,{}):''};if(window.QR)put();else{const s=document.createElement('script');s.src='/js/qr.js';s.onload=put;document.head.append(s)}}
-  $('#vsList').innerHTML=r.players.map(p=>`<li class="${p.on?'':'off'}"><canvas width="120" height="120" data-b="${esc(p.bug)}"></canvas><b>${esc(p.name)}${p.id===VS.me?'<small>(あなた)</small>':''}</b><span>${p.win?`${p.win}勝`:''}</span><i class="${p.ready?'ok':''}">${!p.on?'切れた':r.phase!=='lobby'&&p.playing?ruleOf(r.kind)[3]?'協力中':'対戦中':p.ready?'準備OK':'準備中'}</i></li>`).join('');
-  for(const c of document.querySelectorAll('#vsList canvas'))bugPicture(c,bugOf(c.dataset.b));
-  {const h=r.players[0]?.id===VS.me&&r.phase==='lobby',b=(t,on,d)=>`<button type="button" ${d} aria-pressed="${on}"${h?'':' disabled'}>${t}</button>`,row=co=>`<div class="ruleR"><span>${co?'協力':'対戦'}</span><div class="seg">${RULES.filter(q=>!!q[3]===co).map(q=>b(q[1],r.kind===q[0],`data-kind="${q[0]}"`)).join('')}</div></div>`,q=META.rec[r.kind];$('#vsRule').innerHTML=row(false)+row(true)+`<p class="ruleD">${ruleOf(r.kind)[2]}${r.kind==='coop'&&q?.w?`(最高 ${q.w}枚目)`:r.kind==='cobo'&&q?.w?`(最高 ${q.t10?`全勝 ${clock(q.t10)}`:rankOf(q.w)})`:''}</p>`+(r.kind==='race'?`<div class="seg">${[1,2,3,0].map(i=>b(i?COURSE[i].n:'おまかせ',r.course===i,`data-course="${i}"`)).join('')}</div>`:'')+(h||r.phase!=='lobby'?'':`<small>${esc(r.players[0]?.name||'')} が選べる</small>`)}
+  $('#vsList').innerHTML=r.players.map(p=>`<li class="${p.on?'':'off'}"><canvas width="120" height="120" data-b="${esc(p.bug)}" data-c="${+p.c||0}"></canvas><b>${esc(p.name)}${p.id===VS.me?'<small>(あなた)</small>':''}</b><span>${p.win?`${p.win}勝`:''}</span><i class="${p.ready?'ok':''}">${!p.on?'切れた':r.phase!=='lobby'&&p.playing?ruleOf(r.kind)[3]?'協力中':'対戦中':p.ready?'準備OK':'準備中'}</i></li>`).join('');
+  for(const c of document.querySelectorAll('#vsList canvas'))bugPicture(c,lookOf(c.dataset.b,c.dataset.c));
+  {const h=r.players[0]?.id===VS.me&&r.phase==='lobby',b=(t,on,d)=>`<button type="button" ${d} aria-pressed="${on}"${h?'':' disabled'}>${t}</button>`,row=co=>`<div class="ruleR"><span>${co?'協力':'対戦'}</span><div class="seg">${RULES.filter(q=>!!q[3]===co).map(q=>b(q[1],r.kind===q[0],`data-kind="${q[0]}"`)).join('')}</div></div>`,q=META.rec[r.kind];$('#vsRule').innerHTML=row(false)+row(true)+`<p class="ruleD">${ruleOf(r.kind)[2]}${r.kind==='coop'&&q?.w?`(最高 ${q.w}枚目)`:r.kind==='cobo'&&q?.w?`(最高 ${q.t10?`全勝 ${clock(q.t10)}`:rankOf(q.w)})`:''}</p>`+(r.kind==='race'?`<div class="seg">${[...RIDS,0].map(i=>b(i?COURSE[i].n:'おまかせ',r.course===i,`data-course="${i}"`)).join('')}</div>`:'')+(h||r.phase!=='lobby'?'':`<small>${esc(r.players[0]?.name||'')} が選べる</small>`)}
   $('#vsRank').hidden=!VS.list&&!VS.co;if(VS.co){if(!$('#vsRank .rkF')||first)$('#vsRank').innerHTML=coHtml()+rkCo()}else if(VS.list)$('#vsRank').innerHTML=`<b>${VS.list[0]?.id===VS.me?'あなたの勝ち!':esc(VS.list[0]?.name||'')+' の勝ち'}${VS.why==='time'&&VS.list[0]?.ms===0&&!VS.list[0]?.d?'<small>時間切れ。送った枚数で決着</small>':''}</b>`+VS.list.map(p=>`<span class="${p.id===VS.me?'me':''}">${p.rank}位 ${esc(p.name)}<small>${p.ms?clock2(p.ms/1000):p.d?VS.bl&&r.kind==='boss'?bvTxt(p.d):(p.d/2400).toFixed(1)+'mまで':p.sent+'枚送った'}</small></span>`).join('');
-  const b=$('#vsReady'),busy=r.phase!=='lobby';b.disabled=busy;b.textContent=busy?ruleOf(r.kind)[3]?'協力が終わるまで待ってね':'対戦が終わるまで待ってね':me?.ready?'準備中にもどす':VS.list||VS.co?'もう一回':'準備OK';b.classList.toggle('main',!me?.ready&&!busy);
+  const b=$('#vsReady'),busy=r.phase!=='lobby';b.disabled=busy;b.textContent=busy?ruleOf(r.kind)[3]?'協力が終わるまで待ってね':'対戦が終わるまで待ってね':me?.ready?'準備中にもどす':VS.list||VS.co?'もう一度':'準備OK';b.classList.toggle('main',!me?.ready&&!busy);
   $('#vsHint').textContent=busy?'':on.length<2?'友だちを待っている。番号かQRコードで入れる':on.every(p=>p.ready)?'':`全員が準備OKになると始まる(${on.filter(p=>p.ready).length} / ${on.length})`;
   $('#vsBugs').innerHTML=BUGS.filter(owned).map(q=>`<button type="button" data-b="${q.id}" aria-pressed="${me?.bug===q.id}" aria-label="${q.name}"><canvas width="110" height="110"></canvas></button>`).join('');
-  for(const q of document.querySelectorAll('#vsBugs button')){bugPicture(q.firstChild,bugOf(q.dataset.b));q.onclick=()=>{META.bug=q.dataset.b;saveMeta();P.bug=bugOf(META.bug);A.snip(1);ask('bug',{bug:META.bug})}}
+  for(const q of document.querySelectorAll('#vsBugs button')){bugPicture(q.firstChild,dress(bugOf(q.dataset.b)));q.onclick=()=>{META.bug=q.dataset.b;saveMeta();P.bug=dress(bugOf(META.bug));P.feel=P.cape=null;A.snip(1);ask('bug',{bug:META.bug,c:lookN()})}}
 }
 function vsCount(ms){                                        // 3・2・1
   show('#vsGo');const t0=performance.now(),f=()=>{if(shown!=='#vsGo')return;const n=ceil((ms-(performance.now()-t0))/1000);if(n<1)return;const e=$('#vsNum');if(e.textContent!==String(n)){e.textContent=n;e.style.animation='none';void e.offsetWidth;e.style.animation='';A.pluck(deg(5-n,YO),.6)}setTimeout(f,60)};$('#vsNum').textContent='';f();
@@ -118,7 +118,7 @@ function vsFoesR(r,me){                                     // レースの時: 
   if(shown==='#vsWatch'){$('#vsWl').innerHTML=l.map((p,i)=>`<li><b>${p.ms?i+1+'位 ':''}${esc(p.name)}</b><span>${t(p)}</span></li>`).join('');$('#vsWh').textContent=me?.rank?`${me.rank}着でゴール`:''}
 }
 function vsEnd(list,why){
-  if(!VS.on)return;VS.on=false;VS.list=list;VS.why=why;const win=list[0]?.id===VS.me,go=vsBack;if(!RC){const up=bank(G.st.kills);if(up.b>up.a)later(6,()=>toast(grew(up),5))}
+  if(!VS.on)return;VS.on=false;VS.list=list;VS.why=why;ctAdd('vs');wearCt();setTimeout(trCheck,5200);const win=list[0]?.id===VS.me,go=vsBack;if(!RC){const up=bank(G.st.kills);if(up.b>up.a)later(6,()=>toast(grew(up),5))}
   if(RC?.vs||G.mode==='bv'){const m=list.find(p=>p.id===VS.me),ga=RC?RC.st==='goal'&&(RC.ga||G.clock):VS.ga;if(win){META.vw=(META.vw||0)+1;saveMeta()}if(!ga){cancelAim();show(null);G.phase='winning';G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,400),96,why==='last'?'勝ち!':'時間切れ',{fs:46,sub:why==='last'?'ほかの人がぬけた':`${m?.rank||'?'}位`,e:{ghost:true}})};later(2.8,go)}else later(max(.2,3.2-(G.clock-ga)),go);return}
   if(win&&P.st!=='dead'){show(null);cancelAim();G.phase='winning';A.chime([0,2,4,5,7,9,10]);BL=[];RG=[];VS.q=[];META.vw=(META.vw||0)+1;saveMeta();
     for(let i=0;i<8;i++)later(.1+i*.2,()=>confetti(R(.1,.9)*W,R(.1,.8)*H,24,[...G.mat.hue,'#fff'],300,2.4));later(.5,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,430),104,'勝ち!',{fs:54,sub:`${list.length}人中1位`,e:{ghost:true}})}});later(3.4,go)}

@@ -3,17 +3,17 @@
 const DISP='"Dela Gothic One","Hiragino Kaku Gothic StdN","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif', BODY='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans JP",sans-serif', HAND='"Yusei Magic","Klee One","Hiragino Sans","Noto Sans JP",sans-serif';
 const stripDeco=(c,o)=>{c.scale(1/o.w,1/o.h);c.textAlign='center';c.textBaseline='middle';const ink=o.ink||INK;
   if(o.dash){c.setLineDash([7,5]);c.lineWidth=1.5;c.strokeStyle=ink;c.strokeRect(-o.w/2+5,-o.h/2+5,o.w-10,o.h-10);c.setLineDash([])}
-  c.fillStyle=ink;c.font=`${o.fs}px ${DISP}`;c.fillText(o.txt,0,o.rec?-o.h*.2:o.sub?-o.h*.145:o.fs*.04,o.w-26);if(o.sub){c.font=`700 ${o.rec?13.5:o.fs*.6}px ${BODY}`;c.fillText(o.sub,0,o.rec?o.h*.09:o.h*.225,o.w-24)}if(o.rec){c.globalAlpha=.78;c.font=`700 12.5px ${BODY}`;c.fillText(o.rec,0,o.h*.29,o.w-24);c.globalAlpha=1}};
+  c.fillStyle=ink;c.font=o.body?`900 ${o.fs}px ${BODY}`:`${o.fs}px ${DISP}`;c.fillText(o.txt,0,o.rec?-o.h*.2:o.sub?-o.h*.145:o.fs*.04,o.w-26);if(o.sub){c.font=`700 ${o.body?12.5:o.rec?13.5:o.fs*.6}px ${BODY}`;c.fillText(o.sub,0,o.rec?o.h*.09:o.h*.225,o.w-24)}if(o.rec){c.globalAlpha=.78;c.font=`700 12.5px ${BODY}`;c.fillText(o.rec,0,o.h*.29,o.w-24);c.globalAlpha=1}};
 const strip=(x,y,w,h,txt,o={})=>({type:'strip',K:KIND.sq,x,y,r:1,sc:1,sx:w,sy:h,rot:0,z:0,rect:true,hw:w/2,hh:h/2,shape:SHAPE.strip,deco:stripDeco,pal:pal(o.col||CREAM),info:{w,h,txt,fs:h*.46,...o},
   hp:1,t:0,st:'live',harm:false,free:true,quiet:true,ph:0,heat:0,fire:-1,pin:0,stun:0,inv:0,jolt:0,kx:0,ky:0,pts:0,...o.e});
 const banner=(txt,sub,red)=>{G.ban={t:0,e:strip(W/2,H*.42,min(W*.86,sub?430:300),sub?104:78,txt,{sub,fs:sub?50:46,col:red?'#d2371c':CREAM,ink:red?'#fff':INK,e:{ghost:true}})}};
 
 /* ---- 何枚目に何が出るか ---- */
 const deep=k=>{const a=WAVES[11];return{intro:k===1?['dan',2]:null,pool:[...a.pool,...Array(min(12,1+k)).fill('dan')],n:a.n+min(110,k*7),size:[8+min(6,k>>1),12+min(9,k)],gap:max(.65,1.6-k*.08),cap:min(70,36+k*3)}};   // 12枚目より先
-const LADDER=[1,2,3,5,6,7,9,10,11], endl=()=>G.mode==='endless'||G.mode==='hless'||G.mode==='coop', bossy=()=>G.mode==='rush'||G.mode==='cobo'||G.mode==='bv', timed=()=>bossy()||G.mode==='storm'||G.mode==='kami', bossList=()=>G.mode==='bv'&&VS.bl||RUSH;      // 終わりのないモードか・タイムを競うモードか
+const LADDER=[1,2,3,5,6,7,9,10,11], endl=()=>G.mode==='endless'||G.mode==='hless'||G.mode==='coop', bossy=()=>G.mode==='rush'||G.mode==='cobo'||G.mode==='bv'||G.mode==='pb', timed=()=>bossy()||G.mode==='storm'||G.mode==='kami', bossList=()=>G.mode==='bv'&&VS.bl||RUSH;      // 終わりのないモードか・タイムを競うモードか
 function waveDef(n){
   const m=G.mode;
-  if(bossy())return{boss:bossList()[n-1]||'printer'};
+  if(m==='pb')return{boss:G.pb};if(bossy())return{boss:bossList()[n-1]||'printer'};
   if(m==='vs')return vsDef(n);if(m==='storm')return{boss:'storm'};if(m==='kami')return{boss:'god'};if(m==='ultra'&&n%4===0&&n<13)return{boss:n>8?'senba':(n>4?['shiki','kirie','kusu']:['tsuru','sumo','roll'])[(G.seed>>n)%3]};
   if(endl()){if(n%4===0)return{boss:LONG[(n/4-1)%8]};const l=paceOf(n);return l>12?deep(ceil(l-12)):WAVES[LADDER[min(8,floor((l-1)/11*9))]]}
   if(n===4)return{boss:['tsuru','sumo','roll'][(G.seed>>3)%3]};if(n===8)return{boss:['kusu','paku'][(G.seed>>5)%2]};
@@ -57,16 +57,17 @@ const freshStat=()=>({kills:0,by:{},maxN:0,dash:0,miss:0,hurt:0,time:0,maxChain:
 const dailyBug=r=>{const l=DAILY(today());return l[floor(r()*l.length)].id};
 function newRun({mode='normal',daily=false,save=null,seed=null}={}){
   if(save){mode=save.mode||'normal'}else if(daily)mode='normal';
-  G.mode=mode;if(!VS.on)CO=null;seed=seed??(save?save.seed:daily?today():floor(Math.random()*1e9));const dr=rng(seed^0x5a5a);
+  G.mode=mode;if(mode==='week')setWeek(save?.wk||weekAt());if(!VS.on)CO=null;seed=seed??(save?save.seed:daily?today():floor(Math.random()*1e9));const dr=rng(seed^0x5a5a);
   const bug=bugOf(save?save.bug:daily?dailyBug(dr):META.bug),hp=mode==='vs'?4:max(1,bug.hp+MD().hp);
   Object.assign(G,{run:true,phase:'play',paused:false,go:false,only:null,seed,touch:touchy,daily:save?save.daily:daily?today():0,wave:0,score:save?save.score:0,tools:save?{...save.tools}:{},chain:0,chainT:0,re:save?save.re:2,endless:!!save?.endless,freeze:0,slowT:0,dir:null,scroll:null,kamiAt:null,ura:!!save?.ura,top:save?.top||null,spared:false,cont:save?.cont||0,last:null,killer:null,tech:'',ban:null,prac:null,picks:1,ply:0,cry:0,r:rng(seed+777),counted:save?.counted||0,cby:save?.cby||{},shc:save?.shc||0,stc:save?.stc||null,had:BUGS.filter(owned).map(b=>b.id),
     st:save?{...save.st,by:{...save.st.by}}:freshStat()});
   E=[];BL=[];GL=[];FX=[];RG=[];HZ=[];FL=[];HV=[];LHV=[];TK=[];ST=[];SH=null;Q=[];G.shT=0;G.cry=0;G.flip=G.vort=null;hudWas.score=null;$('#score').lastChild.textContent=timed()?'':mode==='vs'?'枚送った':'点';
-  G.wz=save?.wz||0;G.omo=0;wzOff();WZ.out=[];WZ.want=0;
+  G.wz=save?.wz||0;G.omo=0;wzOff();wzDrop();WZ.want=0;
   Object.assign(P,{bug:dress(bug),r:bug.r||8,chg:0,kc:0,sp:0,st:'idle',hpMax:save?save.hpMax:hp,hp:save?save.hp:hp,inv:0,grace:0,safe:0,vx:0,vy:0,sh:save?.sh||0,shC:0,lam:0,kz:[0,0],was:0,focus:1,aim:null,hold:false,dash:null,open:0});
   if(mode!=='race')RC=null;rkBegin(save);if(!save&&mode!=='race'&&(daily||bug.id==='beni')){const k=COMMON.filter(t=>t!=='happa'&&t!=='tape');for(let i=0;i<2;i++)G.tools[k.splice(floor(dr()*k.length),1)[0]]=1}
-  makeArt();show(null);$('#menu').hidden=true;$('#hud').hidden=false;
+  makeArt();show(null);$('#menu').hidden=true;$('#hud').hidden=false;G.bs0=bestOf();G.bst=0;
   if(mode==='race')raceBegin();
+  else if(mode==='pb'){G.wave=PBS.indexOf(G.pb);const again=!!G.pbt;pbTools();recalc();if(again)startWave(G.wave+1);else{G.picks=3;openPick()}}
   else if(save)startWave(save.wave);
   else if(mode==='rush'||MD().pk0){recalc();G.picks=MD().pk0||3;openPick()}
   else if(!META.tips.practice&&!daily&&(mode==='normal'||mode==='easy')&&(!META.plays||touchy&&META.ctl==='abs'))startPractice();
@@ -74,27 +75,29 @@ function newRun({mode='normal',daily=false,save=null,seed=null}={}){
 }
 const recalc=()=>{P.chMax=P.bug.ch+lv('kaeba');P.ch=P.chMax};
 function startWave(n){
-  const def=waveDef(n),m=bossy()?opt('mat')?matOf(1):STAGE[def.boss]:G.mode==='kami'?GODMAT:MD().ura&&!opt('mat')?URA[floor((n-1)/4)%3]:matOf(n),l=paceOf(n);G.wave=n;G.phase='play';G.prac=null;$('#skip').hidden=true;
+  const def=waveDef(n),m=bossy()?opt('mat')?matOf(1):STAGE[def.boss]:G.mode==='kami'?GODMAT:MD().ura&&!opt('mat')?URA[floor((n-1)/4)%3]:MD().mat&&!opt('mat')?MD().mat:matOf(n),l=paceOf(n);G.wave=n;G.phase='play';G.prac=null;$('#skip').hidden=true;
   G.spd=(l<=12?.9+.058*(l-1):min(4.6,1.54+.075*(l-12)))*MD().spd*coSpd()*(G.touch?.88:1);G.ply=MD().ply+(endl()?clamp((n-4)*.04,0,.8):n>12?.15:0);G.thick=l>20?floor((l-20)/9)+1:0;
   if(P.bug.mim)mimic(n);recalc();P.focus=1;P.lam=0;P.shU=0;P.chg=0;BL=[];RG=[];HZ=[];FL=[];SH=null;E=E.filter(e=>e.type==='gold');P.safe=1.6;          // 前の敵は残さない。始まってすぐは当たらない
   if(m!==G.mat){oldMat=mat;oldT=0;G.mat=m;document.documentElement.style.setProperty('--mat',m.bg);makeMat();A.rustle(.4)}else if(n>1)fadeScraps(MD().ura?.62:.3);
   const L=MD().L+(G.mode==='ultra'?floor((n-1)/4):endl()?floor(n/(MD().ura?6:9)):floor((n-1)/12))+coLv(),r=rng(G.seed+n*7919);
   G.dir={def,q:CO?coWave(def):def.boss?[]:makeGroups(def,r),sw:plan(n,def.boss),t:.35,boss:null,end:false,gold:!def.boss&&n>1&&r()<.5?4+r()*8:0};
+  if(G.mode==='pb')G.pbk={...G.tools};if(def.boss&&!META.bs?.[def.boss]){(META.bs=META.bs||{})[def.boss]=1;saveMeta()}
   if(def.boss){banner(BOSS[def.boss].n,G.mode==='storm'?'1000枚、切りきれ':G.mode==='kami'?'神を、切れ':cnt(n),true);later(1.5,()=>{if(G.dir&&!G.dir.end)G.dir.boss=BOSS[def.boss].f(L)})}
+  else if(G.mode==='week'&&n===1){const w=weekRule(G.wk);banner(w.t,'今週のお題',true);later(1.5,()=>toast(w.s,4.6))}
   else banner(n+'枚目');
   if(lv('lami')&&(G.wave===18||G.wave===27))later(1.6,()=>toast('ラミネートがはがれてきて、無敵の時間が短くなった',4));
   if(sting()>1&&(CO?G.wave===max(7,12-coBig()):(G.wave-6)%15===0))later(1.6,()=>toast(`ここからは、当たると体力が${sting()}減る`,4));
-  A.play(def.boss?SONGS[def.boss]?def.boss:'boss':'play');A.muffle(false);
-  if(n>1&&!VS.on){
-    const d={v:1,mode:G.mode,seed:G.seed,daily:G.daily,bug:P.bug.id,wave:n,score:G.score,tools:{...G.tools},hp:P.hp,hpMax:P.hpMax,sh:P.sh,re:G.re,endless:G.endless,counted:G.counted,cby:{...G.cby},shc:G.shc||0,st:{...G.st,by:{...G.st.by}},cont:G.cont,ura:G.ura,top:G.top,wz:G.wz,rk:RK.id,stc:G.stc};
+  A.play(def.boss?SONGS[def.boss]?def.boss:'boss':MD().ura?'play3':['play','play2','play3'][floor((n-1)/4)%3]);A.muffle(false);
+  if(n>1&&!VS.on&&G.mode!=='pb'){
+    const d={v:1,mode:G.mode,seed:G.seed,daily:G.daily,bug:P.bug.id,wave:n,score:G.score,tools:{...G.tools},hp:P.hp,hpMax:P.hpMax,sh:P.sh,re:G.re,endless:G.endless,counted:G.counted,cby:{...G.cby},shc:G.shc||0,st:{...G.st,by:{...G.st.by}},cont:G.cont,ura:G.ura,top:G.top,wz:G.wz,rk:RK.id,stc:G.stc,wk:G.mode==='week'?G.wk:0};
     G.last=JSON.stringify(d);store.set('save',d)}
 }
 const left=()=>CO?coRest():G.dir?G.dir.q.reduce((a,g)=>a+g.list.length,0)+E.reduce((a,e)=>a+(!e.dead&&!e.free?1:0),0)+(G.dir.sw?(G.dir.def.boss?0:G.dir.sw.left)+sheets():0):0;
-const goal=()=>G.mode==='bv'?bossList().length:G.mode==='rush'?RUSH.length+(G.ura?1:0):tally()?1:endl()||G.mode==='vs'||G.endless?0:12;       // 最後の枚数(0は終わりなし)
+const goal=()=>G.mode==='pb'?G.wave:G.mode==='bv'?bossList().length:G.mode==='rush'?RUSH.length+(G.ura?1:0):tally()?1:endl()||G.mode==='vs'||G.endless?0:12;       // 最後の枚数(0は終わりなし)
 function updDir(dt){
   if(G.prac)return updPractice(dt);if(CO)return updCo(dt);
   const d=G.dir;if(!d||G.phase!=='play'||d.end)return;
-  if(d.def.boss){const b=d.boss;if(!b)return;b.upd(dt);if(d.sw)updSwarm(d.sw,dt);if(b.done){d.end=true;if(G.mode!=='storm')G.st.boss++;wipe();if(d.def.boss==='senba')beatSenba(b);if(G.wave===goal())G.mode==='bv'?bvGoal():winning();else waveClear(1.7)}return}
+  if(d.def.boss){const b=d.boss;if(!b)return;b.upd(dt);if(d.sw)updSwarm(d.sw,dt);if(b.done){d.end=true;if(G.mode!=='storm')G.st.boss++;wipe();if(d.def.boss==='senba')beatSenba(b);if(G.wave===goal())G.mode==='bv'?bvGoal():G.mode==='pb'?pbGoal():winning();else waveClear(1.7)}return}
   if(G.ban&&G.ban.t<.8)return;
   if(d.sw)updSwarm(d.sw,dt);const alive=E.reduce((a,e)=>a+(!e.dead&&!e.free?1:0),0),cap=max(5,round(d.def.cap*MD().cap*roomy()));d.t-=dt;if(alive<=2)d.t=min(d.t,.3);
   if(d.gold){d.gold-=dt;if(d.gold<=0){d.gold=0;spawn('gold',0,0,{now:true})}}
@@ -103,15 +106,16 @@ function updDir(dt){
 }
 /* 名人(千羽鶴)に勝った時点で、全勝。よく切りぬけた時と、2回目からは、裏の相手が出てくる */
 function beatSenba(b){
-  const q=META.rec.rush=META.rec.rush||{s:0,w:0};G.ura=G.mode==='rush'&&!!(q.n9||b.spared||G.st.hurt<=3);G.spared=b.spared;if(G.mode!=='rush')return;
+  const q=META.rec.rush=META.rec.rush||{s:0,w:0};G.ura=G.mode==='rush'&&!!(q.n9||b.spared||G.st.hurt<=3);G.spared=b.spared;if(b.spared)ctAdd('sp');if(G.mode!=='rush')return;
   G.top={time:G.st.time,old:q.t9||0};q.n9=(q.n9||0)+1;q.win=(q.win||0)+1;q.w=max(q.w,RUSH.length);if(!G.cont)q.t9=min(q.t9||1e9,G.st.time);saveMeta();
   if(G.ura)later(2,()=>{bump(10);A.jam();toast('どこかで、紙のつまる音がする…',4)});
 }
 function wipe(){let i=0;for(const e of E)if(!e.dead){const f=e;f.quiet=true;f.onDie=null;f.last=null;f.inv=0;f.st='live';later(.1+.05*i++,()=>kill(f,null,randCut(f)))}BL=[];RG=[];HZ=[];scatter();SH=null}
 function waveClear(t){
   if(G.wave===4&&!G.st.hurt&&!META.clean&&!timed()&&!VS.on){META.clean=1;saveMeta()}      // 一度もダメージを受けずに、4枚目まで
-  G.phase='clear';BL=[];RG=[];HZ=[];FL=[];SH=null;A.chime([0,2,4]);const boss=G.dir.def.boss;
+  G.phase='clear';BL=[];RG=[];HZ=[];FL=[];SH=null;A.chime([0,2,4]);const boss=G.dir.def.boss;if(boss&&P.hp===1&&!VS.on)ctAdd('h1');
   if(boss&&P.hp<P.hpMax&&coHeal()){P.hp++;later(.6,()=>say(P.x,P.y-30,'体力 +1',18,{c:'#c9ef5a'}))}
+  if(!boss&&!calm){G.slowT=max(G.slowT,.36);cam.k=max(cam.k,.085*opt('shake')/100)}      // 最後の1枚: 少しゆっくりになって、寄る
   G.picks=MD().pk||1;later(t,openPick);
 }
 function winning(){
@@ -120,7 +124,7 @@ function winning(){
   const rush=timed();later(1.1,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,470),104,G.mode==='storm'?'千枚切り':G.mode==='kami'?'神切り':rush?G.wave>RUSH.length?'規格外':G.spared?'見送った一羽':'全勝':G.mode==='ultra'?'裏も切った':'カミを切った',{fs:52,sub:rush?`タイム ${clock(G.top?.time??G.st.time)}`:P.bug.name+'の勝ち',e:{ghost:true}})}});later(4.4,()=>finish(true));
 }
 function die(src){if(CO){coDown();return}P.st='dead';P.aim=null;P.hold=false;G.phase='dying';G.killer=src?.type||'bullet';G.slowT=1.1;A.play(null);A.tone(300,60,.7,.3);
-  later(.55,()=>{G.ban={t:-1.1,e:strip(W/2,P.y<H*.5?P.y+H*.26:P.y-H*.26,min(W*.84,400),84,'紙に切られた',{fs:44,e:{ghost:true}})}});if(HOOK.dead)HOOK.dead();else later(2.3,()=>finish(false))}
+  later(.55,()=>{G.ban={t:-1.1,e:strip(W/2,P.y<H*.5?P.y+H*.26:P.y-H*.26,min(W*.84,400),84,'紙に切られた',{fs:44,e:{ghost:true}})}});if(HOOK.dead)HOOK.dead();else if(G.mode==='pb'){G.pbr=G.dir?.boss?.ratio?.()??1;later(1.7,()=>pbEnd(false))}else later(2.3,()=>finish(false))}
 
 /* ---- れんしゅう(はじめての時だけ) ---- */
 function startPractice(){G.phase='play';G.wave=0;G.spd=1;G.prac={s:0,t:0};G.dir=null;recalc();P.safe=9999;banner('れんしゅう');A.play('play');$('#skip').hidden=false}
@@ -139,7 +143,7 @@ function updPractice(dt){
 /* ---- 文房具えらび ---- */
 const deal=k=>{                                             // 3枚くばる。日替わりは全員同じ並びになる
   const r=rng(G.seed+G.wave*101+k*7+5+(G.picks-1)*1009+(tally()?(G.dir?.boss?.ph||0)*313:0)+(CO?CO.me*977:0)),rush=timed(),held=Object.keys(G.tools).filter(k=>lv(k)&&k!=='tape').length,full=held>=slots(),won=!rush&&G.wave>0&&!!waveDef(G.wave).boss,lucky=r()<(won?1:rush?.3:.09);      // ボスの後は、必ずレアが1枚
-  const pool=COMMON.filter(id=>lv(id)<TOOLS[id].max&&(!full||lv(id)||id==='happa'||id==='tape')&&(id!=='tape'||G.wave>=3||rush)&&!(id==='happa'&&(rush&&!G.wave||G.mode==='vs'&&VS.lv))&&!(G.mode==='kami'&&(id==='happa'||id==='tape'))),out=[],w=id=>id==='happa'?(P.hp<P.hpMax?1.7:.45):id==='tape'?.7:lv(id)?1.35:1;
+  const pool=COMMON.filter(id=>lv(id)<TOOLS[id].max&&(!full||lv(id)||id==='happa'||id==='tape')&&(id!=='tape'||G.wave>=3||rush)&&!(id==='happa'&&(rush&&!G.wave||G.mode==='vs'&&VS.lv))&&!((G.mode==='kami'||MD().nohp)&&(id==='happa'||id==='tape'))),out=[],w=id=>id==='happa'?(P.hp<P.hpMax?1.7:.45):id==='tape'?.7:lv(id)?1.35:1;
   while(out.length<3){const p=pool.filter(i=>!out.includes(i));if(!p.length)break;let x=r()*p.reduce((a,i)=>a+w(i),0);for(const i of p){x-=w(i);if(x<=0){out.push(i);break}}}
   if(lucky){const q=RARES.filter(id=>lv(id)<TOOLS[id].max&&(!full||id==='fuku')&&!(id==='lami'&&G.mode==='vs')),id=q[floor(r()*q.length)];if(id)out[floor(r()*3)%max(1,out.length)]=id}
   return out;
@@ -217,7 +221,7 @@ function sakura(g,x,y,r,ls){
   g.closePath();g.stroke();const f=ls.length>2?.27:.31;g.font=`${r*f}px ${DISP}`;g.textAlign='center';g.textBaseline='middle';ls.forEach((t,i)=>g.fillText(t,0,(i-(ls.length-1)/2)*r*f*1.22,r*1.36));g.restore();
 }
 function makeCard(win,name){
-  const c=document.createElement('canvas'),w=1080,h=1350;c.width=w;c.height=h;const g=c.getContext('2d'),s=G.st,wide=W>H,a=wide?H:W,b=wide?W:H,k=max(w/a,h/b);
+  const c=cardCv=cardCv||document.createElement('canvas'),w=1080,h=1350;c.width=w;c.height=h;const g=c.getContext('2d'),s=G.st,wide=W>H,a=wide?H:W,b=wide?W:H,k=max(w/a,h/b);
   paintMat(g,w,h,2,0,0,G.mat,w/2,h/2);
   flushLand();g.save();g.translate(w/2,h/2-(b*k>h?0:0));if(wide)g.rotate(PI/2);g.scale(k,k);if(art)g.drawImage(art,-W/2,-H/2,W,H);g.restore();
   g.save();g.translate(540,1106);g.rotate(-.012);g.fillStyle='rgba(0,0,0,.32)';g.fillRect(-466,-196,952,414);g.fillStyle='#fffdf7';g.fillRect(-478,-212,952,414);
@@ -231,29 +235,30 @@ function makeCard(win,name){
   g.fillStyle='#6d665a';g.font=`700 27px ${BODY}`;g.fillText(rc?`${COURSE[G.course].n}コース / ころんだ${s.hurt}回`:`${doneTxt(win)} / 最高${s.maxN}枚切り`,-436,178);
   sakura(g,322,14,142,rc?[['たいへん','よく','できました'],['よく','できました'],['もう','すこし'],['がんばり','ましょう']][['金','銀','銅',''].indexOf(medalOf(G.course,G.raceT)[0])]:stampOf(G.score,win||G.top));g.restore();
   g.save();g.translate(30,30);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(6,8,250,74);g.fillStyle=CREAM;g.fillRect(0,0,250,74);g.fillStyle=INK;g.font=`42px ${DISP}`;g.textAlign='center';g.textBaseline='middle';g.fillText('カミキリ',125,39);g.restore();
-  const tag=G.daily?`日替わり ${dayTxt(G.daily)}`:G.mode!=='normal'?MD().n:'';if(tag){g.save();g.translate(1050,30);g.fillStyle='#d2371c';g.fillRect(-250,0,250,74);g.fillStyle='#fff';g.font=`32px ${DISP}`;g.textAlign='center';g.textBaseline='middle';g.fillText(tag,-125,39,230);g.restore()}
+  const tag=G.daily?`日替わり ${dayTxt(G.daily)}`:G.mode==='week'?weekRule(G.wk).t:G.mode!=='normal'?MD().n:'';if(tag){g.save();g.translate(1050,30);g.fillStyle='#d2371c';g.fillRect(-250,0,250,74);g.fillStyle='#fff';g.font=`32px ${DISP}`;g.textAlign='center';g.textBaseline='middle';g.fillText(tag,-125,39,230);g.restore()}
   return c;
 }
-const dayTxt=d=>`${floor(d/100)%100}/${d%100}`, rankOf=n=>RANK[clamp(n,1,RANK.length)-1], cnt=n=>G.mode==='bv'?n+'体目':bossy()?rankOf(n):G.mode==='storm'?'千枚嵐':G.mode==='kami'?'神切り':n+'枚目', stormN=()=>1000-max(0,G.dir?.boss?.left??1000), doneTxt=win=>G.mode==='kami'?win?'神を切った':`${tallyTxt(stormN())}で力つきた`:G.mode==='storm'?win?'1000枚切りきった':`${stormN()}枚で力つきた`:win?G.mode==='rush'?G.wave>RUSH.length?'裏の相手にも勝った':'ボス9体に全勝':'12枚すべて切った':G.top?'ボス9体に全勝':cnt(G.wave)+'まで';
-let shareTxt='',cardCanvas=null,cardUrl='';
+const dayTxt=d=>`${floor(d/100)%100}/${d%100}`, rankOf=n=>RANK[clamp(n,1,RANK.length)-1], cnt=n=>G.mode==='bv'?n+'体目':bossy()?rankOf(n):G.mode==='storm'?'千枚嵐':G.mode==='kami'?'神切り':n+'枚目', stormN=()=>1000-max(0,G.dir?.boss?.left??1000), doneTxt=win=>G.mode==='kami'?win?'神を切った':`${tallyTxt(stormN())}で力つきた`:G.mode==='storm'?win?'1000枚切りきった':`${stormN()}枚で力つきた`:win?G.mode==='rush'?G.wave>RUSH.length?'裏の相手にも勝った':'ボス9体に全勝':'12枚目まで切りきった':G.top?'ボス9体に全勝':cnt(G.wave)+'まで';
+let shareTxt='',cardCanvas=null,cardUrl='',cardCv=null;      // cardCv=使い回す1枚(毎回作ると、何回も遊ぶうちにメモリがふえる)
 function finish(win){
-  const s=G.st,m=G.mode,name=artName(win),sto=tally(),god=m==='kami',rush=timed(),old=m==='normal'?{s:META.best,w:META.wave}:{s:0,w:0,...META.rec[m]},top=G.top,rec=rush?!!top&&!G.cont&&(!top.old||top.time<top.old):G.score>old.s;G.phase='over';store.set('save',null);A.muffle(false);A.play('title');
+  const late=G.mode==='week'&&(META.rec.week?.wk||0)>G.wk;if(G.mode==='week'&&!late)weekTurn();const s=G.st,m=G.mode,name=artName(win),sto=tally(),god=m==='kami',rush=timed(),old=late?{s:0,w:0}:G.daily?{s:META.day.k===G.daily?META.day.s:0,w:0}:{s:0,w:0,...META.rec[m]},top=G.top,rec=rush?!!top&&!G.cont&&(!top.old||top.time<top.old):G.score>old.s;G.phase='over';store.set('save',null);A.muffle(false);A.play('title');
   META.plays++;META.total+=s.kills-G.counted;if(!MD().ura)META.maxN=max(META.maxN,s.maxN);if(!rush)META.wave=max(META.wave,G.wave);if(win&&!rush)META.wins++;
   for(const[k,n]of Object.entries(s.by))META.seen[k]=(META.seen[k]||0)+n-(G.cby[k]||0);const lvUp=grow(s.kills-G.counted-.75*((s.sh||0)-(G.shc||0)));staAdd(s.kills-G.counted);if(!win&&P.st==='dead')staDie(G.killer||'x');G.shc=s.sh||0;G.counted=s.kills;G.cby={...s.by};
-  let best;if(G.daily){const o=META.day.k===G.daily?META.day.s:0;best=max(o,G.score);META.day={k:G.daily,s:best}}
-  if(m==='normal')META.best=max(META.best,G.score);
-  const q=META.rec[m]=META.rec[m]||{s:0,w:0};q.s=max(q.s,G.score);q.w=max(q.w,G.wave);if(win&&!rush)q.win=(q.win||0)+1;if(win&&m==='rush'&&G.wave>RUSH.length)q.ura=(q.ura||0)+1;const ok=q.k||0;if(sto)q.k=max(ok,stormN());saveMeta();
+  let best;if(G.daily){const o=META.day.k===G.daily?META.day.s:0;best=max(o,G.score);if(G.daily>=(META.day.k||0)){if(META.day.k!==G.daily)ctAdd('dd');META.day={k:G.daily,s:best}}}if(m==='week')ctMax('wk',G.wave);wearCt();
+  if(m==='normal'&&!G.daily)META.best=max(META.best,G.score);if(late&&win)META.rec.week.wc=(META.rec.week.wc||0)+1;
+  const q=late||G.daily?{s:0,w:0}:META.rec[m]=META.rec[m]||{s:0,w:0};      // 日替わりは META.day に残す(「ふつう」の記録には入れない)
+  q.s=max(q.s,G.score);q.w=max(q.w,G.wave);if(win&&!rush){q.win=(q.win||0)+1;if(m==='week'&&q.win===1)q.wc=(q.wc||0)+1}if(win&&m==='rush'&&G.wave>RUSH.length)q.ura=(q.ura||0)+1;const ok=q.k||0;if(sto)q.k=max(ok,stormN());saveMeta();
   $('#rScore').innerHTML=rush?top?`${clock(top.time)}<small>で${god?'神を切った':sto?'切りきった':'全勝'}</small>`:god?`${tallyTxt(stormN())}<small>まで切った</small>`:sto?`${stormN()}<small>枚切った</small>`:`${cnt(G.wave)}<small>で敗れた</small>`:`${fmt(G.score)}<small>点</small>`;
   const rb=$('#rBest'),pre=m==='normal'?'':MD().n+'の';rb.className=rec?'new':'';
-  rb.textContent=G.daily?`日替わり ${dayTxt(G.daily)} の自己ベスト ${fmt(best)}点`:rush?top?rec?(top.old?`最速記録を更新(前は${clock(top.old)})`:god?'はじめて、神を切った':sto?'はじめて切りきった':'はじめての全勝'):G.cont?`途中からやり直したので、タイムは記録に残らない`:`最速記録 ${clock(top.old)}`:old.t9?`最速記録 ${clock(old.t9)}`:sto?ok&&stormN()>ok?`記録更新(前は${tallyTxt(ok)})`:ok?`最高記録 ${tallyTxt(ok)}`:god?'100%切ると、神を切ったことになる':'1000枚切りきると、タイムが記録に残る':'名人に勝つと、タイムが記録に残る':rec?(old.s?`${pre}自己ベスト更新(前は${fmt(old.s)}点)`:`${pre}はじめての記録`):`${pre}自己ベスト ${fmt(old.s)}点`;
+  rb.textContent=late?'前の週のお題なので、今週の記録には入らない':G.daily?`日替わり ${dayTxt(G.daily)} の${rec?old.s?`自己ベスト更新(前は${fmt(old.s)}点)`:'はじめての記録':`自己ベスト ${fmt(best)}点${G.score>=best*.5&&G.score<best?`まで、あと ${fmt(best-G.score)}点`:''}`}`:rush?top?rec?(top.old?`最速記録を更新(前は${clock(top.old)})`:god?'はじめて、神を切った':sto?'はじめて切りきった':'はじめての全勝'):G.cont?`途中からやり直したので、タイムは記録に残らない`:`最速記録 ${clock(top.old)}`:old.t9?`最速記録 ${clock(old.t9)}`:sto?ok&&stormN()>ok?`記録更新(前は${tallyTxt(ok)})`:ok?`最高記録 ${tallyTxt(ok)}`:god?'100%切ると、神を切ったことになる':'1000枚切りきると、タイムが記録に残る':'名人に勝つと、タイムが記録に残る':rec?(old.s?`${pre}自己ベスト更新(前は${fmt(old.s)}点)`:`${pre}はじめての記録`):`${pre}自己ベスト ${fmt(old.s)}点${G.score>=old.s*.5&&G.score<old.s?`まで、あと ${fmt(old.s-G.score)}点`:''}`;
   $('#rWave').textContent=sto?`最高${s.maxN}枚切り`:rush?G.wave>RUSH.length?win?'裏の相手「プリンター」にも勝った':'裏の相手「プリンター」には敗れた':top&&!META.rec.rush.ura?'まだ、だれかいるらしい。もう一度全勝すると…':G.cont?`やり直し${G.cont}回`:'':`${doneTxt(win)}${endl()&&old.w?` / 最高${max(old.w,G.wave)}枚目`:''}`;
   const nw=BUGS.filter(b=>owned(b)&&!G.had.includes(b.id));$('#rNew').textContent=nw.length?`標本箱に「${nw.map(b=>b.name).join('」「')}」がふえた`:'';G.had=BUGS.filter(owned).map(b=>b.id);
-  showLv(lvUp);
-  shareTxt=`カミキリ${G.daily?` 日替わり${dayTxt(G.daily)}`:m==='normal'?'':' '+MD().n}『${name}』\n${rush?top?'タイム '+clock(top.time):sto?tallyTxt(stormN()):rankOf(G.wave)+'で敗れた':fmt(G.score)+'点'}「${stampOf(G.score,win||G.top).join('')}」\n${doneTxt(win)} / 切った紙${s.kills}枚 / 最高${s.maxN}枚切り\n虫: ${P.bug.name}`;
+  showLv(lvUp);if(lvUp.b>lvUp.a&&lvUp.got.length)GOT.l.push({...lvUp,k:'lv'});
+  shareTxt=`カミキリ${G.daily?` 日替わり${dayTxt(G.daily)}`:m==='week'?` 今週のお題「${weekRule(G.wk).t}」`:m==='normal'?'':' '+MD().n}『${name}』\n${rush?top?'タイム '+clock(top.time):sto?tallyTxt(stormN()):rankOf(G.wave)+'で敗れた':fmt(G.score)+'点'}「${stampOf(G.score,win||G.top).join('')}」\n${doneTxt(win)} / 切った紙${s.kills}枚 / 最高${s.maxN}枚切り\n虫: ${P.bug.name}`;
   const im=$('#art'),run=G.seed,ready=document.fonts?.load?Promise.race([Promise.all([document.fonts.load('62px "Yusei Magic"',`作品『${name}』${P.bug.name}紙枚ほか・0123456789`+Object.values(KIND).map(k=>k.n).join('')),document.fonts.load('30px "Dela Gothic One"','カミキリ点日替わり0123456789,/:.'+Object.values(MODES).map(m=>m.n).join('')+STAMPS.flatMap(a=>a[1]).join('')),document.fonts.load('700 27px "Zen Kaku Gothic New"','作品名者材料枚まで最高切りすべてったボスに全勝裏の相手にも勝級段名人規格外初一二三四五六七きで力つた/0123456789')]),new Promise(r=>setTimeout(r,900))]):Promise.resolve();
   im.alt=`作品『${name}』。切った紙が散らかったマットと、${fmt(G.score)}点の作品カード`;im.removeAttribute('src');
   ready.catch(()=>{}).then(()=>{if(G.seed!==run||G.phase!=='over')return;cardCanvas=makeCard(win,name);cardCanvas.toBlob(b=>{if(cardUrl)URL.revokeObjectURL(cardUrl);cardUrl=URL.createObjectURL(b);im.src=cardUrl},'image/png')});
-  $('#bMore').hidden=!win||rush;$('#bCont').hidden=!(rush&&!win&&G.last&&G.wave>1);$('#bCont').className='btn main';$('#bCont').textContent=`「${BOSS[waveDef(G.wave).boss]?.n||''}」からやり直す`;$('#hud').hidden=true;$('#bossbar').hidden=true;show('#result');rkEnd();
+  $('#bMore').hidden=!win||rush;$('#bCont').hidden=!(rush&&!win&&G.last&&G.wave>1);$('#bCont').className='btn main';$('#bCont').textContent=`「${BOSS[waveDef(G.wave).boss]?.n||''}」からやり直す`;$('#hud').hidden=true;$('#bossbar').hidden=true;show('#result');rkEnd();endGoals();
 }
 async function copyShare(){
   const b=$('#bCopy');let ok=false;try{await navigator.clipboard.writeText(shareTxt);ok=true}catch{
@@ -297,16 +302,18 @@ function figure(cv,type){                                   // 図鑑用の小�
   c.save();c.translate(.05,.1);trace(c,s.f);c.fillStyle='rgba(0,0,0,.24)';c.fill();c.restore();paint(c,s.f,p,.03);s.deco?.(c);c.restore();
 }
 const HELP=[['sq',()=>touchy?META.ctl==='abs'?'切りたい所をタップすると、そこへ飛んで切る。押さえたまま指を動かすと、ねらいを決めてから切れる。虫の上で離すと、とりやめ。':'なぞった向きへねらいが出て、指を離すと切り抜ける。タップした所へも飛べる。':'マウスを長押しするとねらいが出て、離すと切り抜ける。クリックだけでも飛べる。右クリックで、とりやめ。'],
-  ['bug','ねらっている間は時間がゆっくりになる。虫のまわりの輪が、続けて切れる回数。1枚でも切れば回数は戻る。'],
+  ['bug','ねらっている間は時間がゆっくりになる。虫のまわりの輪が、続けて切れる回数。切るたびに1つ、3枚まとめて切ると全部もどる。'],
   [WAZA.nuki.ic,()=>`紙を切ると、${opt('wzp')?'左':'右'}下の丸い札のゲージがたまる。いっぱいになったら${touchy?'押すと':'、スペースキーか右クリックで'}時間が止まる。紙をぐるっと囲むと、中が全部切れる。`],
   ['plane','敵に当たる直前に飛び立つと「紙一重」。わざのゲージが、一気にたまる。'],
   ['shuriken','まとめて切るほど、2枚目は2倍、3枚目は3倍と得点がふえる。からぶりせずに切り続けると「つなぎ」の倍率も上がる。'],
-  ['balloon','紙風船は切ると破裂して、まわりの紙も切ってくれる。'],['kabuto','かぶとは2回切ると倒せる。飛んでくる紙きれも切れる。'],
+  ['balloon','紙風船は切ると破裂して、まわりの紙も切ってくれる。'],['kabuto','かぶとは2回切るとたおせる。飛んでくる紙きれも切れる。'],
   ['semi','せみが鳴くと音の輪が広がる。輪にふれる前に切るか、輪を切り抜けてよける。'],
   ['kami','ふつうは、4枚ごとにボスが出て、12枚目のボスを切ればクリア。途中でやめても「つづきから」遊べる。'],
   ['bug','虫は、使うほどレベルが上がる。強さは変わらないが、「標本箱」で新しいわざと色をえらべるようになる。'],
   ['frog','「レース」は、紙を切って回数をもどしながら、ゴールまで飛ぶ。黄色い切り取り線にそって飛ぶと、しばらく遠くまで飛べる。'],
-  ['gold','金色の札は、めったに出ない「レア」の文房具。ボスを倒した後は必ず1枚まざる。']];
+  ['tsuru','「トロフィー」には、つぎの目標がならんでいる。とると、帽子やマントがもらえる物もある。「標本箱」の「着がえ」で着せられる。見た目だけで、強さは変わらない。'],
+  ['yakko','「今週のお題」は、月曜日に変わる、変わりルールの12枚。「ボスラッシュ」の画面では、会ったことのあるボスを1体えらんで、練習もできる。'],
+  ['gold','金色の札は、めったに出ない「レア」の文房具。ボスをたおした後は、必ず1枚まざる。']];
 function openHelp(){
   $('#helpList').innerHTML='';for(const[k,t]of[...HELP,...VS.can?[['kabuto','「ランキング」は、モードごと、コースごとにある。結果の画面で名前を付けると、のせられる。レースでは、上の人の分身と勝負できる。'],['yakko','「対戦・協力」は、友だちと2〜8人で遊べる。協力では、紙の山とボスの体力をみんなで分けあう。たおれた友だちは、名札を3回切ると助けられる。']]:[]]){const li=document.createElement('li');li.innerHTML=(k[0]==='<'?k:'<canvas width="120" height="120"></canvas>')+'<span></span>';li.lastChild.innerHTML=(typeof t==='function'?t():t).replace(/「[^」]+」/g,'<span style="white-space:nowrap">$&</span>');const c=li.firstChild;if(k[0]!=='<')k==='bug'?bugPicture(c,P.bug):figure(c,k);$('#helpList').append(li)}
   show('#help');
@@ -323,38 +330,52 @@ const LETTERS=[
 function toTitle(){
   if(VS.code)vsLeave();RC=null;RK.gh=null;RK.run++;
   Object.assign(G,{run:false,phase:'title',paused:false,wave:1,mat:MATS[0],tools:{},dir:null,ban:null,scroll:null,chain:0,freeze:0,slowT:0,spd:1,go:false,only:null,ghost:0,prac:null,touch:false,scene:'title',out:null,flip:null,vort:null,mode:MODES[META.mode]&&!MODES[META.mode].hide&&!MODES[META.mode].ura?META.mode:'normal'});
-  document.documentElement.style.setProperty('--mat',G.mat.bg);BL=[];GL=[];RG=[];HZ=[];FL=[];HV=[];LHV=[];TK=[];ST=[];SH=null;Q=[];TX=[];E=[];PC=[];P.bug=dress(owned(bugOf(META.bug))?bugOf(META.bug):BUGS[0]);wzOff();WZ.out=[];G.omo=0;Object.assign(P,{chg:0,st:'idle',inv:0,aim:null,hold:false,dash:null,open:0,ch:3,chMax:3,sh:0,lam:0,safe:0});
-  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');
+  document.documentElement.style.setProperty('--mat',G.mat.bg);BL=[];GL=[];RG=[];HZ=[];FL=[];HV=[];LHV=[];TK=[];ST=[];SH=null;Q=[];TX=[];E=[];PC=[];P.bug=dress(owned(bugOf(META.bug))?bugOf(META.bug):BUGS[0]);wzOff();wzDrop();G.omo=0;P.cape=null;Object.assign(P,{chg:0,st:'idle',inv:0,aim:null,hold:false,dash:null,open:0,ch:3,chMax:3,sh:0,lam:0,safe:0});
+  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase==='title'&&G.scene==='title'&&!shown&&!G.go&&!P.hold&&P.st==='idle'&&GOT.l.length)gotShow()},600);
 }
 const putStrip=(x,y,w,h,b,i,o={})=>E.push({...strip(x,y,w,h,b.t,{fs:22,...b.o}),btn:b.k,rot:(i%2?1:-1)*.012,onDie:()=>begin(b.k),...o});
+const LETT=[-9,-9,-9,-9];                                   // 題字を切った時刻
 function buildTitle(){
   E=[];const wide=W/H>1.02,save=store.get('save',null),sm=save?.v===1&&MODES[save.mode||'normal'],vs=VS.can||VS_SITE;
   const s=[{k:'new',t:'はじめる',o:{col:'#d2371c',ink:'#fff',sub:MODES[G.mode].n,dash:1}},sm&&{k:'save',t:'つづきから',o:{sub:`${save.mode&&save.mode!=='normal'?sm.n+' ':''}${save.mode==='rush'?rankOf(save.wave):save.wave+'枚目 '+fmt(save.score)+'点'}`,dash:1}},{k:'mode',t:'モード',o:{sub:'日替わり・ハードほか',col:'#ffc12e',dash:1}},vs&&(VS.can?{k:'vs',t:'対戦・協力',o:{sub:'友だちと 2〜8人',col:'#5cc4f2',dash:1}}:{k:'vs',t:'WEB版へ',o:{sub:'記録を持って引っこし',col:'#5cc4f2',dash:1}})].filter(Boolean),n=s.length;
-  const pair0=n>3?2:n===3?1:9,rows=wide?1:n>3?3:2,B=(view.h-navH()-view.oy)/view.s,L=wide?min(W*.2,H*.4):min(W*.42,(B-H*.2-56-(rows-1)*73)/2.2);      // B=下のボタンにかからない高さ
+  const pair0=n>3?2:n===3?1:9,rows=wide?1:n>3?3:2,B=(view.h-navH()-view.oy)/view.s,ng=META.plays>0&&nextGoals(1)[0],gh=ng&&!wide?60:0,L=wide?min(W*.2,H*.4):min(W*.42,(B-H*.2-56-(rows-1)*73-gh)/2.2);      // B=下のボタンにかからない高さ
   LETTERS.forEach((l,i)=>{const x=wide?W/2+(i-1.5)*L*1.06:W/2+(i%2-.5)*L*1.1,y=wide?H*.245:H*.035+L*.55+floor(i/2)*L*1.06,put=(o={})=>E.push({...strip(x,y,1,1,''),type:'letter',r:L,sx:1,sy:1,hw:L*.42,hh:L*.44,shape:l.shape,deco:null,info:null,pal:pal(l.col),rot:[-.05,.04,-.03,.05][i],...o,
-    onDie:()=>{if(!G.go)later(1.5,()=>{if(G.phase==='title'&&G.scene==='title'&&!G.go)put({st:'drop',dt:.6})})}});put()});      // 題字は切って遊べる。少しすると、また落ちてくる
+    onDie:()=>{LETT[i]=G.clock;if(LETT.filter(t=>G.clock-t<1.3).length>3){LETT.fill(-9);ctAdd('tl');later(.5,trCheck)}if(!G.go)later(1.5,()=>{if(G.phase==='title'&&G.scene==='title'&&!G.go)put({st:'drop',dt:.6})})}});put()});      // 題字は切って遊べる。少しすると、また落ちてくる
   const h=wide?53:60,w=wide?min(216,(W-60)/n-14):min(300,W*.76),w2=min(172,W/2-26),y0=wide?H*.77:H*.035+L*2.2+H*.165+26;      // 26=虫のひげが、札の字にかからないように
-  home(W/2,wide?H*.555:H*.035+L*2.2+H*.052);
+  home(W/2,wide?H*(low()?.485:.555):H*.035+L*2.2+H*.052);
   s.forEach((b,i)=>{const pair=!wide&&i>=pair0,q=i-pair0,x=wide?W/2+(i-(n-1)/2)*(w+16):pair?W/2+(q-.5)*(w2+12):W/2,y=wide?y0:y0+min(i,pair0)*(h+13);putStrip(x,y,pair?w2:w,h,b,i)});      // 縦画面では、最後の2枚を横にならべる
+  if(ng){const m=ng.b>1?`${fmt(ng.a)} / ${fmt(ng.b)}`:GRADE[ng.t.g]+'のトロフィー';putStrip(wide?W*.815:W/2,wide?H*.575:y0+(rows-1)*(h+13)+h/2+37,wide?min(250,W*.27):min(320,W*.8),wide?62:48,{k:'goal',t:ng.t.d,o:{fs:wide?15.5:15,sub:`つぎの目標　${m}`,col:'#ffe98a',body:1}},1,{rot:wide?.035:-.008})}
 }
 const home=(x,y,now=true)=>{G.home=[x,y];if(now){P.x=x;P.y=y;P.rot=P.look=PI/2;P.feel=null}};
 /* モード選び。紙に書いてあるモードを切ると、そのまま始まる */
 const modeCards=()=>{
-  const rec=k=>{const r=k==='normal'?{s:META.best,w:META.wave,win:META.wins}:META.rec[k]||{};return r.s?`${fmt(r.s)}点${k!=='endless'&&r.win?' クリア':` ${r.w}枚目`}`:'まだ記録なし'},d=rng(today()^0x5a5a),db=bugOf(dailyBug(d)),ru=META.rec.rush||{},rcr=META.rec.race||{};
-  return[{k:'easy',c:'#b7dc3c',s:'はじめての人に',r:rec('easy')},{k:'normal',c:CREAM,s:'12枚ぜんぶ切ればクリア',r:rec('normal')},{k:'hard',c:'#d2371c',i:'#fff',s:'速い・多い・二枚重ね',r:rec('hard')},{k:'endless',c:'#2b4fa8',i:'#fff',s:'終わりなし',r:rec('endless')},
-    {k:'rush',c:'#26242b',i:'#ffd23c',s:'七級から名人まで',r:ru.t9?`最速 ${clock(ru.t9)}`:ru.w?`${rankOf(ru.w)}まで`:'まだ記録なし'},{k:'race',c:'#ff7a3c',s:'ゴールまでのタイム勝負',r:rcr.n?['t1','t2','t3'].filter(k=>rcr[k]).map(k=>medalOf(+k[1],rcr[k])[0]||'完走').join('・')||'日替わりを完走':'まだ記録なし'},{k:'daily',t:'日替わり',c:'#ff9fbd',s:`${dayTxt(today())} ${db.name}`,r:META.day.k===today()?`きょう ${fmt(META.day.s)}点`:'きょうはまだ'},...META.ura?[{k:'ura',t:'裏',c:'#151217',i:'#ff5a3c',s:'マットの裏側',r:'大量の紙'}]:[]];
+  const rec=k=>{const r=META.rec[k]||{};return r.s?`${fmt(r.s)}点${k!=='endless'&&r.win?' クリア':` ${r.w}枚目`}`:'まだ記録なし'},d=rng(today()^0x5a5a),db=bugOf(dailyBug(d)),ru=META.rec.rush||{},rcr=META.rec.race||{};
+  return[{k:'easy',c:'#b7dc3c',s:'はじめての人に',r:rec('easy')},{k:'normal',c:CREAM,s:'12枚目のボスを切ればクリア',r:rec('normal')},{k:'hard',c:'#d2371c',i:'#fff',s:'速い・多い・二枚重ね',r:rec('hard')},{k:'endless',c:'#2b4fa8',i:'#fff',s:'終わりなし',r:rec('endless')},
+    {k:'rush',c:'#26242b',i:'#ffd23c',s:'七級から名人まで',r:ru.t9?`最速 ${clock(ru.t9)}`:ru.w?`${rankOf(ru.w)}まで`:'まだ記録なし'},{k:'race',c:'#ff7a3c',s:'ゴールまでのタイム勝負',r:rcr.n?RIDS.filter(i=>rcr['t'+i]).map(i=>medalOf(i,rcr['t'+i])[0]||'完走').join('・')||'日替わりを完走':'まだ記録なし'},{k:'daily',t:'日替わり',c:'#ff9fbd',s:`${dayTxt(today())} ${db.name}`,r:META.day.k===today()?`きょう ${fmt(META.day.s)}点`:'きょうはまだ'},{k:'week',t:'今週のお題',c:'#7a3fc0',i:'#fff',s:weekRule(weekAt()).t,r:`${weekBest()?.s?fmt(weekBest().s)+'点・':''}あと${weekLeft()}日`},...META.ura?[{k:'ura',t:'裏',c:'#151217',i:'#ff5a3c',s:'マットの裏側',r:'大量の紙'}]:[]];
 };
-function buildModes(){
-  E=[];G.scene='modes';const wide=W/H>1.02,l=modeCards(),n=l.length,col=wide?(n>6?4:3):2,row=ceil(n/col),g=wide?16:12,w=min(236,(W-36-(col-1)*g)/col),top=wide?58:66,h=min(wide?122:128,(H-top-(wide?128:190)-(row-1)*g)/row);
-  l.forEach((m,i)=>{const c=i%col,r=floor(i/col),inRow=r===row-1?n-r*col:col;putStrip(W/2+(c-(inRow-1)/2)*(w+g),top+h/2+r*(h+g),w,h,{k:m.k==='ura'?'ura':'m:'+m.k,t:m.t||MODES[m.k].n,o:{fs:min(27,(w-26)/6),sub:m.s,rec:m.r,col:m.c,ink:m.i,dash:1}},i,{st:'drop',dt:.45+.05*i})});
-  const y=top+row*(h+g);home(W/2,y+(wide?28:52),false);putStrip(W/2,min(H-34,y+(wide?92:132)),wide?170:190,46,{k:'back',t:'もどる',o:{fs:19}},1,{st:'drop',dt:.6});
+/* 札の下: 虫と「もどる」。すき間がせまい時は、横にならべる(虫のひげが、字にかからないように) */
+function footer(y,k,t='もどる'){
+  const wide=W/H>1.02,m=H-y,side=m<(wide?172:150),w=wide?170:190,b=side?H-m*.5+2:min(H-34,y+(wide?168:152));home(side?W/2-(wide?121:108):W/2,side?H-m*.5:max(y+40,b-102),false);putStrip(side?W/2+(wide?44:62):W/2,b,w,46,{k,t,o:{fs:19}},1,{st:'drop',dt:.6});
 }
+const low=()=>W/H>1.02&&H<430;                                // 横むきのスマホ。高さが足りないので、つめてならべる
+/* 札をならべる(モード・レースのコース)。l=[{k:押した時の行き先, t:名前, s:ひとこと, r:記録, c:色, i:字の色}] */
+function cardGrid(l,back){
+  const wide=W/H>1.02,n=l.length,col=wide?(n>6?4:3):2,row=ceil(n/col),lo=low(),g=lo?10:wide?16:12,w=min(236,(W-36-(col-1)*g)/col),top=lo?46:wide?58:66,h=min(wide?122:128,(H-top-(lo?82:wide?128:190)-(row-1)*g)/row);
+  l.forEach((m,i)=>{const c=i%col,r=floor(i/col),inRow=r===row-1?n-r*col:col;putStrip(W/2+(c-(inRow-1)/2)*(w+g),top+h/2+r*(h+g),w,h,{k:m.k,t:m.t,o:{fs:min(27,(w-26)/6,h*.31),sub:m.s,rec:m.r,col:m.c,ink:m.i,dash:1}},i,{st:'drop',dt:.45+.05*i})});
+  footer(top+row*(h+g),back);
+}
+function buildModes(){E=[];G.scene='modes';cardGrid(modeCards().map(m=>({...m,k:m.k==='ura'?'ura':'m:'+m.k,t:m.t||MODES[m.k].n})),'back')}
 function sweepOff(fn){let i=0;G.go=true;G.only=null;for(const e of E)if(!e.dead){e.onDie=null;e.off=-.025*i++}G.out={t:0,fn}}      // 台の紙を、上へはらいのける
+const rebuild=()=>({modes:buildModes,courses:buildCourses,ura:buildUra,bosses:buildBosses}[G.scene]||buildTitle)();      // いまの台を、作り直す(向きを変えた時・記録が入れかわった時)
 function begin(k){
   if(G.go)return;$('#menu').hidden=true;
   if(k==='mode'||k==='back'){G.go=true;later(.3,()=>sweepOff(()=>{G.go=false;if(k==='mode')buildModes();else{G.scene='title';$('#menu').hidden=false;buildTitle()}}));return}
   if(k==='vs'){G.go=true;later(.45,()=>openVs());return}
-  if(k==='u:lock'){G.go=true;toast('ウルトラハードを、12枚すべて切ると開く',3);later(.9,()=>{G.go=false;buildUra()});return}
+  if(k==='goal'){G.go=true;later(.4,()=>openGoal());return}
+  if(k==='u:lock'){G.go=true;toast('ウルトラハードをクリアすると開く',3);later(.9,()=>{G.go=false;buildUra()});return}
+  if(k==='m:rush'&&G.scene==='modes'){G.go=true;later(.3,()=>sweepOff(()=>{G.go=false;buildBosses()}));return}
+  if(k==='b:?'){G.go=true;toast('ボスラッシュや、ほかのモードで会うと、選べるようになる',3);later(.9,()=>{G.go=false;buildBosses()});return}
+  if(k.startsWith('b:')){G.go=true;let i=0;for(const e of E)if(!e.dead){e.onDie=null;later(.2+.04*i++,()=>kill(e,null,randCut(e)))}later(.5+.04*i,()=>fsWait(()=>pbStart(k.slice(2))));return}
   if(k==='ura'||k==='front'){G.go=true;later(.3,()=>sweepOff(()=>turnMat(k==='ura'?()=>buildUra():unUra)));return}
   if(k==='m:race'){G.go=true;later(.3,()=>sweepOff(()=>{G.go=false;buildCourses()}));return}
   G.go=true;G.only=null;let i=0;for(const e of E)if(!e.dead){e.onDie=null;later(.28+.05*i++,()=>kill(e,null,randCut(e)))}

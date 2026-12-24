@@ -1,0 +1,6 @@
+// 新しい虫を、遊んでいる画面で見る
+const {SHOT}=require('./env');
+const {open}=require('./lib.js');(async()=>{const {b,p,errs}=await open({viewport:{width:900,height:560},deviceScaleFactor:2});
+await p.evaluate(()=>{const K=__kami;K.manual=true;K.META.tips=new Proxy({},{get:()=>1});K.META.plays=3;const m=K.META;m.total=5000;m.wave=12;m.maxN=20;m.kusu=1;m.clean=1;m.rec={hard:{w:12,win:1},rush:{win:1},endless:{w:20},ultra:{w:9},race:{t1:1,t2:1,t3:1,n:3}};m.tl=Object.fromEntries([...K.COMMON,...K.RARES].map(k=>[k,1]))});let i=0;
+for(const bug of['hotaru','kikusui','keshi','tenaga','modoki','titan']){await p.evaluate(bug=>{const K=__kami;K.META.bug=bug;K.newRun({mode:'normal',seed:5});for(let i=0;i<260;i++){K.P.safe=1;K.tick(1/60)}const e=K.E.filter(e=>!e.dead)[0];const a=e?Math.atan2(e.y-K.P.y,e.x-K.P.x):0;K.P.hold=true;K.P.aim={dx:Math.cos(a),dy:Math.sin(a),len:190};for(let i=0;i<70;i++){K.P.focus=1;K.P.safe=1;K.tick(1/60)}K.render()},bug);const q=await p.evaluate(()=>{const K=__kami,v=K.view;return[v.ox+K.P.x*v.s,v.oy+K.P.y*v.s]});const w=300,h=200;await p.screenshot({path:SHOT+`six${i++}.png`,clip:{x:Math.max(0,Math.min(900-w,q[0]-w/2)),y:Math.max(0,Math.min(560-h,q[1]-h/2)),width:w,height:h}})}
+console.log(errs.filter(x=>typeof x==='string'));await b.close()})();

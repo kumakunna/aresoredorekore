@@ -1,0 +1,8 @@
+// 「あつまれ」から開いた時だけ、帰りの札が出る。見た目と、押した時の行き先
+const {SHOT}=require('./env');
+const {open}=require('./lib.js');const O=process.env.U||'http://127.0.0.1:4391';let ng=0;const ok=(n,v,x='')=>{console.log((v?'○ ':'× ')+n,v?'':x);if(!v)ng++};(async()=>{
+for(const[w,h,t]of[[360,640,1],[390,780,1],[800,370,1],[1280,720,0]]){const {b,c,p}=await open({viewport:{width:w,height:h},hasTouch:!!t,isMobile:!!t,deviceScaleFactor:t?2:1});await c.route(O+'/',r=>r.fulfill({contentType:'text/html',body:'<title>あつまれ</title><a id=a href="/kamikiri/">カミキリ</a>'}));
+await p.goto(O+'/kamikiri/');await p.evaluate(()=>{localStorage.setItem('kamikiri.meta',JSON.stringify({plays:9,best:1234567,maxN:45,total:23456,tips:{practice:1}}))});await p.reload();await p.waitForTimeout(500);ok(w+' じかに開いた時は出ない',!await p.isVisible('#bHome'));
+await p.goto(O+'/');await p.click('#a');await p.waitForTimeout(700);ok(w+' あつまれから開くと出る',await p.isVisible('#bHome'));await p.screenshot({path:SHOT+`hm_${w}.png`});await p.reload();await p.waitForTimeout(500);ok(w+' 読みこみ直しても出る',await p.isVisible('#bHome'));
+await p.evaluate(()=>{__kami.openRank()});ok(w+' ほかの画面では、下にかくれる',await p.evaluate(()=>{const r=document.querySelector('#bHome').getBoundingClientRect(),e=document.elementFromPoint(r.x+20,r.y+15);return !e.closest('#bHome')}));await p.click('#bRankX');
+await p.evaluate(()=>{const K=__kami;K.newRun({mode:'normal'})});ok(w+' 遊んでいる間は出ない',!await p.isVisible('#bHome'));await p.evaluate(()=>__kami.toTitle());await p.click('#bHome');await p.waitForTimeout(400);ok(w+' 押すと、あつまれへ',p.url()===O+'/',p.url());await b.close()}console.log(ng?'NG '+ng:'ALL OK')})();

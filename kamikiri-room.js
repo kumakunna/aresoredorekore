@@ -10,6 +10,7 @@
 // ・知らない人どうしは組ませない（大切なこと4）。入れるのは、番号かQRを教えてもらった人だけ
 // ・全員が「準備OK」を押すまで始まらない（大切なこと6）
 // ・何も残さない。部屋はメモリの中だけで、だれもいなくなれば1分で消える。DBには触らない
+//   （協力の結果だけは、opts.onTeam があれば知らせる。ランキングにのせるかは、名前を付けた本人が決める）
 // ・socket.io の /kamikiri だけを使う。あつまれの部屋（realtime.js）とは混ざらない
 //
 // 端末 → サーバー（どれも返事つき。返事は { ok, … }・だめな時は { ok:false, why }）
@@ -35,7 +36,8 @@
 //   state … 部屋の全部 / count { ms, seed, kind, course } / go { seed, kind, course } / in { n, name } / live / down /
 //   sudden { lv, ms } / run { id, d, u, ms } / fin { id, name, ms, rank, left } / end { list, why, n }
 //   協力だけ：wave { n, k } … 次の枚数へ（kは人数）/ clear { n } … 全部切った・ボスをたおした / team … みんなのようす /
-//   aid { id, h } … ボスの体力の残り / fly { id, s, w, l } / fell { id, name, a, b } / up { id, by, name } / share { n }
+//   aid { id, h } … ボスの体力の残り / fly { id, s, w, l } / fell { id, name, a, b } / up { id, by, name } / share { n } /
+//   rank { b, id } … おしまいの後、1人ずつに。ランキング（kamikiri-rank.js）へ出す時の整理券
 
 'use strict';
 
@@ -69,7 +71,7 @@ const COURSES = 3;      // レースのコースの数（1〜3。0は、毎回�
 const KINDS = ['duel', 'race', 'boss', 'coop', 'cobo'];
 const RUNS = ['race', 'boss'];     // 「どこまで進んだか」と「終わった時間」で決まる遊び方
 const TEAMS = ['coop', 'cobo'];    // 協力
-const TEAM_BOSSES = 9;             // 協力ボスラッシュの、ボスの数
+const TEAM_BOSSES = 10;            // 協力ボスラッシュの、ボスの数（ひとりの時の9体と、最後にプリンター）
 const MAX_POOL = 3000;             // 協力：1枚（1ステージ）に出る紙の数の上限
 
 const intIn = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
@@ -152,8 +154,8 @@ class KamikiriRooms {
       have: 0, got: 0, statAt: room.startAt, quiet: false, down: false, picked: false, kills: 0, cutBy: {}, best: 0, helps: 0, falls: 0 }));
     room.co = null;
     if (TEAMS.includes(room.kind)) {                       // 協力エンドレスは1枚目から。協力ボスラッシュは、先に文房具を選ぶ
-      room.co = { n: 0, sub: 'pick', k: 1, pool: null, boss: 1, pickAt: room.startAt + this.t.pick0Ms, shareAt: 0, dirty: true };
-      room.co.k = this.mates(room).length;
+      room.co = { n: 0, sub: 'pick', k: 1, pool: null, boss: 1, pickAt: room.startAt + this.t.pick0Ms, shareAt: 0, dirty: true, all: 0 };
+      room.co.k = room.co.all = this.mates(room).length;
       if (room.kind === 'coop') this.nextWave(room);
     }
   }
@@ -328,9 +330,11 @@ class KamikiriRooms {
 
   /** 協力のおしまい。順位は付けない（close が、切った数の多い順に並べるだけ） */
   teamEnd(room, why) {
-    const n = room.co.n, l = room.players.filter((q) => q.playing), all = l.map((q) => q.kills + l.reduce((a, x) => a + (x === q ? 0 : x.cutBy[q.id] || 0), 0));
+    const n = room.co.n, kind = room.kind, max = room.co.all, ms = this.now() - room.startAt, l = room.players.filter((q) => q.playing), all = l.map((q) => q.kills + l.reduce((a, x) => a + (x === q ? 0 : x.cutBy[q.id] || 0), 0));
     l.forEach((q, i) => { q.rank = 0; q.kills = all[i]; });              // 切った数は、だれのマットの紙でも、切った人の分に数える
-    return Object.assign(this.close(room, why), { n });
+    // ランキングの数：協力エンドレスは「枚数 → 切った紙」、協力ボスラッシュは「たおしたボスの数」（同じなら速い順）
+    const cut = Math.min(99999, all.reduce((a, b) => a + b, 0)), team = kind === 'coop' ? { kind, v: n * 100000 + cut } : { kind, v: why === 'win' ? TEAM_BOSSES : Math.max(0, n - 1) };
+    return Object.assign(this.close(room, why), { n, team: Object.assign(team, { t: Math.max(1, ms), w: n, n: Math.max(1, max) }) });
   }
 
   /**
@@ -375,7 +379,7 @@ class KamikiriRooms {
 
 /** つなぎ。返り値の stop() は検査の後片づけ用 */
 function mountKamikiri(app, io, opts) {
-  const R = new KamikiriRooms(opts);
+  const R = new KamikiriRooms(opts), onTeam = opts && opts.onTeam;
   const nsp = io.of('/kamikiri');
   const flow = (room) => 'kk:' + room.code;
   const state = (room) => nsp.to(flow(room)).emit('state', R.view(room));
@@ -388,7 +392,14 @@ function mountKamikiri(app, io, opts) {
     finish(room, r);
     team(room);
   }
-  function finish(room, r) { if (r && r.list) nsp.to(flow(room)).emit('end', { list: r.list, why: r.why, n: r.n || 0 }); }
+  function finish(room, r) {
+    if (!r || !r.list) return;
+    nsp.to(flow(room)).emit('end', { list: r.list, why: r.why, n: r.n || 0 });
+    if (!r.team || !r.team.v || !onTeam) return;
+    let ids = [];
+    try { ids = onTeam(r.team) || []; } catch (e) { console.error('[kamikiri] 協力の結果をランキングへ渡す所で例外:', e.message); }
+    room.players.filter((q) => q.sock && r.list.some((x) => x.id === q.id)).forEach((q, i) => { if (ids[i]) nsp.to(q.sock).emit('rank', { b: r.team.kind, id: ids[i] }); });
+  }
   /** 協力：数え直して、変わったことを知らせる */
   function team(room) {
     const r = R.team(room);

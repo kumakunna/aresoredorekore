@@ -413,10 +413,11 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     await a.ask('fly', { s: [-5, 9e9, 'x', 4], w: 999, l: 9 }); const g = await until(() => b.got.fly.length === 2 && b.last('fly'), '直して届く'); assertEqual(JSON.stringify([g.s, g.w, g.l]), JSON.stringify([[0, 1000, 0, 4], 80, 3])); await a.ask('down', { w: 1 }); assert(!(await a.ask('fly', { s: [1, 2, 3, 4], w: 11, l: 0 })).ok); await done(srv, ps);
   });
 
-  await r.test('11 協力ボスラッシュ：9体をたおすと全勝で終わる', async () => {
+  await r.test('11 協力ボスラッシュ：10体をたおすと全勝で終わる。画面の数とそろっている', async () => {
     const srv = await startTestServer(), ps = await team(srv, ['あか', 'あお'], 'cobo');
-    for (let n = 1; n <= 9; n++) { for (const p of ps) await p.ask('picked'); await until(() => ps[0].last('wave') && ps[0].last('wave').n === n, n + '体目'); assertEqual(ps[1].got.end.length, 0); await ps[n % 2].ask('hit', { w: n, end: true }); }
-    const e = await until(() => ps[1].last('end'), '全勝'); assertEqual(e.why, 'win'); assertEqual(e.n, 9); assertEqual(ps[0].got.clear.length, 8, '最後は「次へ」が出ない'); await done(srv, ps);
+    const N = require('../kamikiri-room').TEAM_BOSSES, page = fs.readFileSync(path.join(__dirname, '..', 'public', 'kamikiri', 'index.html'), 'utf8'); assertEqual(N, 10); assert(page.includes('const TEAMB=' + N + ';'), '画面の数とちがう');
+    for (let n = 1; n <= N; n++) { for (const p of ps) await p.ask('picked'); await until(() => ps[0].last('wave') && ps[0].last('wave').n === n, n + '体目'); assertEqual(ps[1].got.end.length, 0); await ps[n % 2].ask('hit', { w: n, end: true }); }
+    const e = await until(() => ps[1].last('end'), '全勝'); assertEqual(e.why, 'win'); assertEqual(e.n, N); assertEqual(ps[0].got.clear.length, N - 1, '最後は「次へ」が出ない'); await done(srv, ps);
   });
 
   await r.test('11 協力でない時は協力の頼みが、協力の間は対戦の頼みが、通らない', async () => {
@@ -429,6 +430,11 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     const srv = await startTestServer({ raceTailMs: 80, raceMaxMs: 80, bossTailMs: 420 }), ps = await party(srv, ['あか', 'あお', 'きい']); await ps[0].ask('rule', { kind: 'boss' }); await begin(ps); assertEqual(ps[1].last('go').kind, 'boss');
     await ps[1].ask('run', { d: 2400, u: 0, ms: 0 }); await ps[2].ask('run', { d: 3100, u: 0, ms: 0 }); await until(() => ps[0].last('run'), '進んだ所'); await sleep(160); assertEqual(ps[0].got.end.length, 0, 'レースの長さで終わってはいけない');
     const g = await ps[0].ask('goal', { ms: 150 }); assertEqual(g.rank, 1); await sleep(160); assertEqual(ps[0].got.end.length, 0, 'まだ待つ'); const e = await until(() => ps[1].last('end'), '決着'); assertEqual(e.list.map((q) => q.name).join(), 'あか,きい,あお'); assert(ps[1].last('fin').left > 300, '残り時間：' + ps[1].last('fin').left); await done(srv, ps);
+  });
+
+  await r.test('13 画面は、部品（src/kamikiri/）をつないだ物と同じ', () => {
+    const { build, PARTS } = require('../src/kamikiri/build'), page = fs.readFileSync(path.join(__dirname, '..', 'public', 'kamikiri', 'index.html'), 'utf8');
+    assert(PARTS.length > 20, '部品が少なすぎる'); assert(build() === page, '部品か画面のどちらかだけが直っている。部品を直して node src/kamikiri/build.js');
   });
 
   r.finish();

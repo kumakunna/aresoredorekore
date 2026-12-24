@@ -65,7 +65,7 @@ const 点 = (r) => ids.map((id) => r.points[id]).join('');
 
   await r.test('人数：端末の表（GAMES・MODES）とサーバーの RULES が一対（食い違うと、押せるのに始まらない）', async () => {
     const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-    const g = /\{ id:'onaji',\s+title:'[^']+',\s+icon:'[^']+', sub:'[^']+', maxPlayers:(\d+) \}/.exec(html);
+    const g = /\{ id:'onaji',\s+title:'[^']+',\s+icon:'[^']+', sub:'[^']+', maxPlayers:(\d+)(?:,[^}]*)? \}/.exec(html);
     assert(g, 'GAMES の onaji を読めた');
     assertEqual(+g[1], L.RULES.MAX_PLAYERS, 'GAMES の上限');
     const ms = Array.from(html.matchAll(/\{id:"onaji-\w+".*?game:'onaji', minPlayers:(\d+), maxPlayers:(\d+)/g));

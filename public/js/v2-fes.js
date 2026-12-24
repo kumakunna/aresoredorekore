@@ -323,7 +323,7 @@
         '<p class="v2-hint v2-c">' + e(R.長押しで) + '</p>'
       : '<button type="button" class="v2-btn is-pri" data-fes-act="ready">' + e(R.準備OK) + '</button>';
     return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
-      '<div class="v2-in">' +
+      '<div class="v2-in' + (plain ? ' is-scroll is-plainready' : '') + '">' +
         // 指示79 束3：版の無い長い名前（のぞき見ワードウルフ・早押しトーナメント）は、1〜2字だけ次の行に落ちないように1行に縮める
         '<div class="v2-hd"><div class="v2-hd-ttl">' + (plain && !g.edition ? '<span class="v2-hd-g v2-cut" data-v2-fit>' + e(g.name) + '</span>' : gnameHtml(g, 'v2-hd-g')) + '</div><div class="v2-arrow"></div></div>' +
         V.rulesHtml(g.rules) +
@@ -711,14 +711,14 @@
         '<div class="v2-trules">' + (g.rules || []).slice(0, 3).map(function (r) {
           return '<div class="v2-trule"><span class="v2-trule-ri">' + V.ruleIc(r[0]) + '</span><span class="v2-trule-t" data-v2-wrap>' + V.phrase(r[1]) + '</span></div>';
         }).join('') + '</div>' +
-        '<div class="v2-tgrid ' + (n >= 10 ? 'is-c4' : 'is-c3') + '">' + ps.map(function (m) {
+        '<div class="v2-tgrid ' + (n >= 10 ? 'is-c4' : 'is-c3') + (n > 16 ? ' is-r5' : '') + '">' + ps.map(function (m) {
           return '<div class="v2-tmem is-sm ' + (m.ready ? 'is-ok' : 'is-wait') + '">' + V.avHtml(m.icon) + '<div class="v2-tmem-who"><div class="v2-tmem-nm v2-cut" data-v2-fit="42">' + e(m.name) + '</div></div>' +
             '<span class="v2-tmem-st">' + (m.ready ? V.icon('check') : '…') + '</span></div>';
         }).join('') + '</div></div>' +
       '<div class="v2-qrside">' + qrHtml(view, 'is-sm', f.plain ? UiText.HOME.TV.QR : R.つぎの回に) + '</div></div>' +
       V.tbandHtml([
         { lab: UiText.V2.準備OK, num: t.count, small: '/' + t.total + UiText.V2.人 },
-        { lab: そろった ? R.そろった : R.準備中, val: 待ち, grow: true }
+        { lab: そろった ? R.そろった : R.準備中, val: 待ち, grow: true, fit: !!f.block }
       ].concat(f.plain ? [{ lab: UiText.HOME.TV.コード, val: view.code, valEn: true }] : []), cdHtml(view, true)));
   }
   /** F12 結果（TV）。成功は名前の壁が金色、爆発は暗く静かに。責めない言い方 */

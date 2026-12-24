@@ -714,7 +714,7 @@
       if (i) h += '<div class="v2-tslash"></div>';
       h += '<div class="v2-tcell' + (c.grow ? ' is-grow' : '') + '"><span class="v2-tlab' + (c.en ? ' v2-en' : '') + '">' + esc(c.lab) + '</span>';
       if (c.num != null) h += '<span class="v2-tnum v2-num">' + digits(c.num) + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</span>';
-      else h += '<span class="v2-tval v2-cut' + (c.valEn ? ' v2-en' : '') + '">' + esc(c.val) + '</span>';
+      else h += '<span class="v2-tval v2-cut' + (c.valEn ? ' v2-en' : '') + '"' + (c.fit ? ' data-v2-fit' : '') + '>' + esc(c.val) + '</span>';
       h += '</div>';
     });
     if (end) h += '<div class="v2-tslash"></div><div class="v2-band-end">' + end + '</div>';

@@ -522,6 +522,7 @@
      いままで右上の小さな数字だったので、残り時間が視界に入らなかった。
      大きくするだけで「あと何秒か」が説明しながらでも分かる */
   #scr-play .timer-chip{font-size:38px;padding:2px 20px;letter-spacing:.04em;}
+  @media (max-width:370px){ #scr-play .timer-chip{font-size:28px;padding:2px 12px;} }   /* 指示79 束2：となりに 🏁 が並ぶので、せまい画面では右上の ⚙ の下にもぐらないように */
   /* 残り10秒。赤く脈打たせて、見ただけで終わりが近いと分かるようにする */
   #scr-play .timer-chip.hurry{
     color:var(--stamp);border-color:var(--stamp);
@@ -5204,6 +5205,8 @@
   /* ---- 部品の見本（scr-v2-parts） ---- */
   .v2 .v2-in.is-scroll{overflow-y:auto;scrollbar-width:none;}
   .v2 .v2-in.is-scroll::-webkit-scrollbar{display:none;}
+  /* 指示79 束3：ふだんの部屋の「ルールと準備OK」はボタンが2つ。背の低いスマホで、2つめが下の帯に隠れないように */
+  @media (max-height:620px){ .v2 .v2-in.is-plainready{gap:10px;padding-top:8px;padding-bottom:6px;} .v2 .v2-in.is-plainready .v2-spacer{margin-top:-10px;} .v2 .v2-in.is-plainready .v2-btn{min-height:48px;} }
   .v2 .v2-parts{display:flex;flex-direction:column;gap:22px;padding-bottom:12px;}
   .v2 .v2-parts-sec{display:flex;flex-direction:column;gap:10px;}
   .v2 .v2-parts-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
@@ -6246,6 +6249,10 @@
   .v2 .v2-trules .v2-trule-ri{width:48px;height:48px;border-radius:14px;font-size:32px;}
   /* 10人からは名前の札を4列に（ルールを1行ずつにした分、16人で名前の札が下の帯にもぐらない） */
   .v2 .v2-tvB .v2-tgrid.is-c4{grid-template-columns:repeat(4,minmax(0,1fr));}
+  /* 指示79 束3：ふだんの部屋は20人まで入れる。17人からは5段になるので、札を低くして下の帯にかけない（文化祭は16人まで） */
+  .v2 .v2-tvB .v2-tgrid.is-r5{row-gap:8px;}
+  .v2 .v2-tvB .v2-tgrid.is-r5 .v2-tmem.is-sm{height:64px;padding:2px 10px;gap:8px;}
+  .v2 .v2-tvB .v2-tgrid.is-r5 .v2-av{width:46px;height:46px;font-size:40px;}
   .v2 .v2-trule{display:flex;align-items:center;gap:14px;background:var(--wc);border-radius:24px;padding:16px 18px;font-weight:900;font-size:42px;line-height:1.3;}
   .v2 .v2-trule-ri{width:72px;height:72px;border-radius:20px;background:var(--wc2);display:flex;align-items:center;justify-content:center;flex:none;font-size:44px;line-height:1;}
   .v2 .v2-trule-t{min-width:0;}
@@ -8817,7 +8824,7 @@
         </details>
       </div>
       <div class="rt-room-sec rt-roster-sec">
-        <div class="tp-label">参加している人<span id="rtRoomCount">0人</span></div>
+        <div class="tp-label">参加している人　<span id="rtRoomCount">0人</span></div>
         <div id="rtMemberList"></div>
         <!-- 第32弾-E 第1部：2人組の記録の、控えめな一言 -->
         <div id="rtPairNote"></div>
@@ -9589,7 +9596,7 @@
         <div class="switch" id="wrLoversPickToggle"></div>
       </div>
       <div id="wrLoversPickBox" style="display:none;margin-top:14px;">
-        <div class="tp-label">恋人にする2人をえらぶ<span id="wrLoversCount">0 / 2</span></div>
+        <div class="tp-label">恋人にする2人をえらぶ　<span id="wrLoversCount">0 / 2</span></div>
         <div class="handicap-picker" id="wrLoversGrid"></div>
         <div class="mic-status" id="wrLoversWarn" style="margin-top:10px;"></div>
       </div>
@@ -16051,6 +16058,12 @@
     // 指示68-2 第5節：解除中の新しい画面から出たら、赤い縁と心拍を外す（今までの画面の rtBombLeaveScreen と同じ役目）
     if(prevScreen && (prevScreen.id === 'scr-v2-fes-lobby' || prevScreen.id === 'scr-v2-fes-tv') && id !== prevScreen.id){
       el('app').classList.remove('bomb-danger'); stopBombHeart();
+      // 指示79 束3：結果で開いた「答え合わせ」は画面の外（UiKit）に出る。次のゲームの上に残さない（前は rtBombLeaveScreen が閉じていた）
+      if(!fesRoom() && typeof UiKit !== 'undefined' && UiKit.closeWhere) UiKit.closeWhere(function(n){ return !!n.querySelector('.bv-list'); });
+    }
+    // 指示79 束3：ルールの「くわしく見る」を開いたまま移ったら閉じる（次に同じゲームのルールを出した時に、開いた形で出さない）
+    if(prevScreen && prevScreen.id === 'scr-rt-rules' && id !== 'scr-rt-rules'){
+      Array.prototype.forEach.call(prevScreen.querySelectorAll('.v2-sheet.is-open'), function(sh){ V2.close(sh); });
     }
     // 第33弾 B-2：人狼の部屋画面を離れたら、演出の引き金もリセットする。
     // 残しておくと、あとで戻った瞬間に古い変わり目の演出が出てしまう
@@ -18228,11 +18241,14 @@
   function renderRtRules(){
     var room = rt && rt.state.room, scr = el('scr-rt-rules');
     if(!room || !rtPickedGame()) return;
+    // 「くわしく見る」を読んでいる位置を残す（だれかが準備OK を押すたびに描き直すので、上まで巻きもどっていた）
+    var 読む所 = function(){ return scr.querySelector('.v2-rsheet.is-open .v2-sbody'); }, 前 = 読む所(), 位置 = 前 ? 前.scrollTop : 0;
     var back = fesKeep(scr), out = V2Fes.phone(fesView(room));
     scr.innerHTML = out.html;
     fesWorld(scr, out.world);
     back();
     V2.mount(scr);
+    if(位置 && 読む所()) 読む所().scrollTop = 位置;
   }
   async function rtRulesOk(b){
     var key = rtRulesKey();
@@ -27491,9 +27507,11 @@
       return '<span class="opt-tag">'+t.icon+' '+escapeHtml(t.label)+'</span>';
     }).join('');
     var est = estimatePlayMinutes();
+    // AI が読む・AI がヒントを出す遊び方は、説明する人がいない。1回の長さ（時計の分）だけを書く
+    if(est.perRound && isAIDescribe()) est = { min: Math.max(1, Math.round(((state.timerEnabled && state.customTimer) || (modeById(state.selectedModeId) || {}).timer || 180) / 60)), ひと番: true };
     el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b>　'+escapeHtml(names)+
       '<div class="ready-est" id="readyEst">⏳ ' +
-        (est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分</div>' +
+        (est.ひと番 ? '1回 だいたい ' : est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分</div>' +
       (tags ? '<div class="opt-tag-row">'+tags+'</div>' : '');
     resetHoldRing();
     // 指示57：手渡しの「準備OKの前」はここ（2-4）。
@@ -30947,13 +30965,14 @@
   // 時計が動いている時は、となりの ⏸ との押しまちがいで番が終わらないように、たずねる（たずねている間は時計を止める）
   el('endRoundBtn').addEventListener('click', async function(){
     if(!state.timerEnabled) return finishPlayRound();
-    var gen = playGen, ran = play.running, T = UiText.V2.番を終える;
+    // AI の返事を待って止まっている時計も「動いていた」と数えて預かる（預からないと、返事が来た時に、たずねている裏で動き出す）
+    var gen = playGen, ran = play.running || !!play.aiPausedPlayTimer, T = UiText.V2.番を終える;
     if(play.remaining <= 0) return;
-    if(ran){ clearInterval(play.interval); play.running = false; }
+    if(ran){ clearInterval(play.interval); play.running = false; play.aiPausedPlayTimer = false; }
     var yes = await UiKit.confirm(T.見出し, T.本文, { ok: T.はい, cancel: T.いいえ });
     if(!playAlive(gen)) return;
     if(yes) finishPlayRound();
-    else if(ran) startPlayTimer();
+    else if(ran){ if(play.aiLoading) play.aiPausedPlayTimer = true; else startPlayTimer(); }
   });
 
   function getStat(name){
@@ -33654,7 +33673,7 @@
     // 指示68-2 第5節：TV が解除中をこの画面で見ていたら「見ていた」（決着で今までの画面に移った最初の1枚を、
     // 見始めの静かな1枚にしない＝終わりの演出が出る）。のこりライフ1の縁の脈打ちも TV で（第47弾 47-6 を引き継ぐ）
     if(!lab && view.game === 'bomb' && view.data && view.data.phase === 'play'){
-      bombV2Saw = !view.you.bench;   // 途中で入って待っている人には、決着の演出を出さない（指示79 束3）
+      bombV2Saw = !(f.plain && view.you.bench);   // ふだんの部屋で途中から入って待っている人には、決着の演出を出さない（指示79 束3）。文化祭は前のまま、待つ人のスマホにも出る
       if(f.plain) rtOnce('fes:bomb:end:' + f.round + ':' + cur, false);   // ふだんの部屋は回の番号が無い。2試合目の決着でも出るように外す
       // 解除中は今までの画面が描かれないので、そこが持つ「もう出した」の印をここで外す（外さないと2試合目の決着で出ない）
       rtOnce('bomb:teamEnd', false); rtOnce('big:bomb:ended', false);
@@ -33666,7 +33685,11 @@
       }
     }
     // 決着したら教え方を閉じる（画面が変わらないので goTo では受けられない・renderRtBomb と同じ・指示57）
-    if(!lab && f.plain && f.phase === 'result' && typeof TutorialKit !== 'undefined') TutorialKit.stop('gone');
+    // 心拍と赤い縁もここで止める。演出の中だけで止めると、同じ成績が2回つづいた時（演出の印が同じ）に鳴りつづける
+    if(!lab && f.plain && f.phase === 'result'){
+      if(typeof TutorialKit !== 'undefined') TutorialKit.stop('gone');
+      stopBombHeart(); el('app').classList.remove('bomb-danger');
+    }
     // 指示68-2 第1節：クイズ解除（協力版）の決着。結果の画面の上に幕を下ろしてから演出（演出 → 結果の順）
     var gd = view.data;
     // 指示79 束3：ふだんの部屋は、つなぎ直して決着だけが届いた人にも出す（盤が配られている＝遊んでいた・第47弾 47-1 の「事実で出す」）

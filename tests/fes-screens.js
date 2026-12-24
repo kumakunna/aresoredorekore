@@ -1021,6 +1021,20 @@ async function 入った(o) {
     win.close();
   });
 
+  await r.test('指示79 束3：文化祭で「つぎの回」を待っている人のスマホにも、前と同じに終わりの演出が出る（ふだんの部屋の決まりを持ちこまない）', async () => {
+    const { win, doc } = await 入った();
+    const 遊ぶ = FesScenes.view('fes2-play'), 待つ人 = (v) => Object.assign({}, v.you, { bench: 'missed' });
+    win.__rtFake.fire('room:update', 遊ぶ.room);
+    win.__rtFake.fire('fes:you', 待つ人(遊ぶ));
+    await sleep(win, 150);
+    const lab = FesScenes.view('fes2-boom');
+    win.__rtFake.fire('room:update', lab.room);
+    win.__rtFake.fire('fes:you', 待つ人(lab));
+    await sleep(win, 150);
+    assertEqual(doc.querySelectorAll('.fx-finale').length, 1, '待っている人にも1回出る');
+    win.close();
+  });
+
   // 指示71-2 で見つけた：文化祭の待合の「アイコン・二つ名をかえる」（data-v2-open と data-fes-act="look" の両方）を押しても、シートが開かなかった。
   // 文化祭の押した時の処理が先に待合を描き直し、そのあと v2 の部品が、もう無いボタンからシートを探していた（本物の Chrome で見た）
   await r.test('F5 着替え：文化祭の待合で「アイコン・二つ名をかえる」を押すと、着替えのシートが開く', async () => {

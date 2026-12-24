@@ -187,6 +187,9 @@ const BUILD = {
   // 指示79 束3：ふだんの部屋のルールと準備OK・クイズ解除の結果（スマホ・TV）
   'fes2-ready-plain': (o) => lab(ふだん準備(o), 'scr-v2-fes-lobby'),
   'fes2-tv-ready-plain': (o) => lab(ふだん準備(o), 'scr-v2-fes-tv', 'tv'),
+  // ふだんの部屋は20人まで入れる。クイズ解除は16人までなので、人数が多すぎる理由も出る
+  'fes2-ready-plain20': (o) => lab(ふだん準備(Object.assign({ host: true }, o, { n: 20 })), 'scr-v2-fes-lobby'),
+  'fes2-tv-ready-plain20': (o) => lab(ふだん準備(Object.assign({}, o, { n: 20 })), 'scr-v2-fes-tv', 'tv'),
   'fes2-result-plain': (o) => { const r = 部屋(o.n || 6, o.long); クイズ解除を終える(r, true); r.fes = null; return lab(r, 'scr-v2-fes-lobby'); },
   'fes2-boom-plain': (o) => { const r = 部屋(o.n || 6, o.long); クイズ解除を終える(r, false); r.fes = null; return lab(r, 'scr-v2-fes-lobby', 'm2'); },
   'fes2-tv-result-plain': (o) => { const r = 部屋(o.n || 6, o.long); クイズ解除を終える(r, true); r.fes = null; return lab(r, 'scr-v2-fes-tv', 'tv'); },
@@ -264,7 +267,7 @@ const SCENES = [
   ['fes2-safety', 'phone', 'f1'], ['fes2-cd', 'phone', 'f10'], ['fes2-tv-cd', 'tv', 't10'],
   ['fes2-join', 'phone', 'f2a'], ['fes2-join-on', 'phone', null], ['fes2-join-bad', 'phone', 'f2b'],
   ['fes2-lobby', 'phone', 'f3'], ['fes2-fb', 'phone', 'f4'], ['fes2-fbmini', 'phone', null],
-  ['fes2-play', 'phone', 'f11'], ['fes2-play16', 'phone', null], ['fes2-result16', 'phone', null], ['fes2-tv-result16', 'tv', null], ['fes2-tv-play16', 'tv', null], ['fes2-tv-play-plain', 'tv', null], ['fes2-ready-plain', 'phone', null], ['fes2-tv-ready-plain', 'tv', null], ['fes2-result-plain', 'phone', null], ['fes2-boom-plain', 'phone', null], ['fes2-tv-result-plain', 'tv', null], ['fes2-tv-play-cut', 'tv', null], ['fes2-tv-play-last', 'tv', null], ['fes2-tv-play', 'tv', 't11'],
+  ['fes2-play', 'phone', 'f11'], ['fes2-play16', 'phone', null], ['fes2-result16', 'phone', null], ['fes2-tv-result16', 'tv', null], ['fes2-tv-play16', 'tv', null], ['fes2-tv-play-plain', 'tv', null], ['fes2-ready-plain', 'phone', null], ['fes2-tv-ready-plain', 'tv', null], ['fes2-ready-plain20', 'phone', null], ['fes2-tv-ready-plain20', 'tv', null], ['fes2-result-plain', 'phone', null], ['fes2-boom-plain', 'phone', null], ['fes2-tv-result-plain', 'tv', null], ['fes2-tv-play-cut', 'tv', null], ['fes2-tv-play-last', 'tv', null], ['fes2-tv-play', 'tv', 't11'],
   ['fes2-look', 'phone', 'f5a'], ['fes2-look-icon', 'phone', 'f5b'], ['fes2-look-name', 'phone', 'f5c'],
   ['fes2-vote', 'phone', 'f7'], ['fes2-vote-t', 'phone', null], ['fes2-voted', 'phone', null], ['fes2-decide', 'phone', 'f8'], ['fes2-decide-one', 'phone', null], ['fes2-ready', 'phone', 'f9'], ['fes2-readied', 'phone', null],
   ['fes2-wait', 'phone', null], ['fes2-result', 'phone', 'f12'], ['fes2-boom', 'phone', null], ['fes2-quit', 'phone', 'f13'], ['fes2-staff', 'phone', 'f14'],

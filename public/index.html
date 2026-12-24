@@ -6649,7 +6649,7 @@
   /* ===== 指示80 束5：ほかの画面の PC の形（.is-pc）。台は箱の中と同じ 1440×810。中身はスマホの形と同じ物 ===== */
   /* 下から出るシートは、まん中の幅に */
   .v2.is-pc .v2-sheet:not(.v2-bx-sheet){left:50%;right:auto;width:560px;margin-left:-280px;}
-  .v2.v2-around .v2-sheet:not(.is-open){box-shadow:none;}   /* 閉じている間、窓の下のふちに影だけが見えるため */
+  .v2.v2-around:not(.is-tvjoin) .v2-sheet:not(.is-open){box-shadow:none;}   /* 閉じている間、窓の下のふちに影だけが見えるため */
   .v2.is-pc .v2-brand{display:none;}
   /* ゲームをえらぶ */
   .v2 .v2-pk .v2-hd-ttl wbr{display:none;}   /* 1行に入る（nowrap だけでは、文節の切れ目で折れる） */
@@ -34887,7 +34887,7 @@
     var scr = el('scr-v2-home'), old = boxTitleEl(); if(old) old.remove();
     home.nine = home.nine || BoxGames.nine(BoxGames.GAMES, boxInner());
     v.nine = home.nine;
-    scr.insertAdjacentHTML('beforeend', V2Box.title(v));
+    scr.insertAdjacentHTML('beforeend', V2Box.title(v)); V2.breaks(boxTitleEl());
     Array.prototype.forEach.call(scr.children, function(c){ if(!c.hasAttribute('data-box-title')) c.inert = true; });
     boxTitleFit();
     if(move) V2Move.gather(boxTitleEl(), back);
@@ -34968,7 +34968,7 @@
     var scr = el('scr-v2-home'), list = scr.querySelector('[data-box-list]'), roll = boxRoll(scr), y = roll.scrollTop;
     v = v || boxView();
     var html = V2Box.list(v);
-    if(list.__html !== html){ list.innerHTML = html; list.__html = html; }   // 同じ中身なら描き直さない（出てくる途中の札が、とんで見えないように）
+    if(list.__html !== html){ list.innerHTML = html; list.__html = html; V2.breaks(list); }   // 同じ中身なら描き直さない（出てくる途中の札が、とんで見えないように）
     roll.scrollTop = top ? 0 : y;
     var strip = scr.querySelector('[data-box-strip]'), x = strip.scrollLeft; strip.innerHTML = V2Box.strip(v); strip.scrollLeft = x;
     if(top){ var on = strip.querySelector('[aria-selected="true"]'); if(on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - 60); }

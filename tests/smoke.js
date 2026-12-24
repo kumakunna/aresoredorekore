@@ -51,6 +51,8 @@ async function gotoModeScreen(win, doc, gameId) {
     await waitScreen(win, doc, 'scr-game', 3000);
   }
   pickGame(doc, gameId);
+  // 指示79 束2：2本目からは、ここで「メンバーを入力しなおしますか？」と聞く。答えて次の画面へ移るまで待つ
+  await waitFor(win, () => ['scr-setup', 'scr-mode'].indexOf(activeScreen(doc)) >= 0, 4000, '名前かモードの画面へ');
   await sleep(win, 60);
   await fillPlayerForm(win, doc, PLAYERS); // 初回だけプレイヤー設定を通る
   await waitScreen(win, doc, 'scr-mode', 4000);
@@ -148,9 +150,9 @@ async function startModeWithTimerOff(win, doc, id) {
       next.click();
       await sleep(win, 60);
     }
-    // 話し合い（既存のプレイ画面を流用）→ 手動で終了して投票へ
+    // 話し合い（既存のプレイ画面を流用）→ 長押しで終えて投票へ（🏁 は話し合いでは出ない）
     await waitScreen(win, doc, 'scr-play', 5000);
-    click(doc, 'endRoundBtn');
+    await holdPress(win, doc, 'wolfDiscussBtn');
     await waitScreen(win, doc, 'scr-wolf-pass', 6000);
 
     // 投票：1人ずつ誰かに投票する
@@ -1313,7 +1315,7 @@ async function startModeWithTimerOff(win, doc, id) {
     const { win, doc, errors } = await launch();
     await openCassette(win, doc, 'aresoredorekore');
     await waitScreen(win, doc, 'scr-setup', 3000);
-    assert(/「部屋」から始めて/.test(el(doc, 'scr-setup').textContent),
+    assert(/「部屋をつくる」から始めて/.test(el(doc, 'scr-setup').textContent),
       '先に「部屋」から始める道があることを伝える');
     // 止めはしない（ポップアップにしない）
     assertEqual(doc.querySelectorAll('#scr-setup .overlay.show').length, 0, '進行は止めない');

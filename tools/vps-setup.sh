@@ -57,12 +57,10 @@ say "5. .env（秘密の値。ここで作る）"
 if [ -f "$APP_DIR/.env" ]; then
   echo ".env は既にあります。作り直したい時は消してから流し直してください"
 else
-  # 合言葉とAPIキーは、公開リポジトリに書けない。ここで手で入れてもらう
-  read -rp "登録コード（合言葉／カンマ区切りで複数可）: " REG
+  # APIキーは、公開リポジトリに書けない。ここで手で入れてもらう（登録は、だれでも。閉めるのは /kanri・指示80）
   read -rp "Gemini APIキー（後で入れるなら空のままEnter）: " GKEY
   SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
   cat > "$APP_DIR/.env" <<ENVEOF
-REGISTER_CODE=${REG}
 SESSION_SECRET=${SECRET}
 GEMINI_API_KEY=${GKEY}
 NODE_ENV=production

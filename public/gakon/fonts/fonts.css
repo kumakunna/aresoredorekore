@@ -1,0 +1,5 @@
+/* tools/box-fonts.js が作る（手で直さない）。使っている字だけの書体。ここに無い字は、端末の書体で出る。SIL Open Font License：OFL.txt */
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:500;font-display:swap;src:url(rounded-500.woff2) format("woff2")}
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:800;font-display:swap;src:url(rounded-800.woff2) format("woff2")}
+@font-face{font-family:"Dela Gothic One";font-weight:400;font-display:swap;src:url(dela.woff2) format("woff2")}
+@font-face{font-family:"DotGothic16";font-weight:400;font-display:swap;src:url(dot.woff2) format("woff2")}

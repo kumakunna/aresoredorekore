@@ -4,7 +4,7 @@
  * 部品は v2-kit.js（window.V2）、字は ui-text.js の HOME。名前は必ず V2.esc を通す（落とし穴43）。
  * 押すものは data-home-act="◯◯"（index.html が1か所で受ける）。
  *
- *   home(o)    E1 入口         o：{ back（もどれる部屋のコード）, who（ログイン名）, open（もう開いている部屋のコード） }
+ *   joinCta(code, tv)  E2 の「入る」のボタン：{ ok, label, box（数字4けた＝箱のゲームの部屋） }
  *   join(o)    E2 部屋に入る   o：{ step:'code'|'name', code, name, err, busy, tv, peek }
  *   room(v)    E3・E4 待合（スマホ）  roomTv(v)  TV の待合（選んでいる間も変えない）
  *   pick(p)    ゲームをえらぶ（一覧 → 1本ずつのページ）
@@ -45,30 +45,14 @@
     return h.replace('class="v2-hd"', 'class="' + cls + '"');
   }
 
-  // ===================== E1 入口 =====================
-  function home(o) {
-    o = o || {};
-    var H = U().入口, V = K();
-    return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
-      '<div class="v2-in is-noband">' +
-        '<div class="v2-elogo v2-a-rise">' + e(H.ロゴ[0]) + '<br>' + e(H.ロゴ[1]) + '</div>' +
-        (o.who ? '<p class="v2-hint">' + e(o.who + H.ログイン中) + '</p>' : '') +
-        '<div class="v2-spacer"></div>' +
-        (o.back ? '<button type="button" class="v2-btn is-lite v2-a-rise" data-home-act="back">' + V.icon('door') + '<span>' + e(H.もどる前 + o.back + H.もどる後) + '</span></button>' : '') +
-        // 自分から出た部屋に、同じ人としてもどる（その日のうち・部屋がある間だけ・指示63 2-1）
-        (o.ret ? '<button type="button" class="v2-btn is-lite v2-a-rise" data-home-act="return">' + V.icon('refresh') + '<span>' + e(o.ret) + '</span></button>' : '') +
-        '<button type="button" class="v2-btn is-pri v2-ebig v2-a-rise" data-home-act="make">' + V.icon('tv') +
-          '<span class="v2-ebig-t"><span>' + e(H.つくる) + '</span><small>' + e(H.つくる説明) + '</small></span></button>' +
-        '<button type="button" class="v2-btn is-sec v2-ebig v2-a-rise" data-home-act="join">' + V.icon('door') +
-          '<span class="v2-ebig-t"><span>' + e(H.入る) + '</span><small>' + e(H.入る説明) + '</small></span></button>' +
-        '<button type="button" class="v2-btn is-lite v2-a-rise" data-home-act="one">' + V.icon('phone') + '<span>' + e(H['1台']) + '</span></button>' +
-        // 11/11 くまくんの決め：いちばん最初の画面の下に、お問い合わせ（字は ui-text.js の CONTACT）
-        V.contactHtml() +
-      '</div>' +
-      V.scrimHtml(true) + (o.dlg || '');
-  }
+  // E1 入口は、指示80 束3 で「箱の中」（v2-box.js）になった
 
   // ===================== E2 部屋に入る（コード → 名前） =====================
+  /** 「入る」のボタン。6文字そろったら入れる。数字4けたの時だけ、カミキリの部屋（指示80 3-6）。続けて打てば今までどおり */
+  function joinCta(code, tv) {
+    var J = U().入る, n = String(code || '').length, g = !tv && /^[0-9]{4}$/.test(code) ? BoxGames.byId('kamikiri') : null;
+    return { ok: !!g || n === 6, box: g, label: g ? g.name + UiText.BOX.の部屋に入る : n === 6 ? J.入る : J.あと + (6 - n) + J.文字 };
+  }
   function join(o) {
     o = o || {};
     var J = U().入る, V = K();
@@ -85,7 +69,7 @@
         '<div class="v2-spacer"></div>' +
         '<button type="button" class="v2-btn is-pri" data-home-act="join-go"' + (o.busy ? ' disabled' : '') + '>' + e(o.code + J.に入る) + '</button>';
     } else {
-      var code = String(o.code || '').toUpperCase().slice(0, 6), n = code.length;
+      var code = String(o.code || '').toUpperCase().slice(0, 6), n = code.length, cta = joinCta(code, o.tv);
       var boxes = '';
       for (var i = 0; i < 6; i++) boxes += '<b class="' + (i === n ? 'is-cur' : '') + '">' + e(code.charAt(i)) + '</b>';
       h += hd('', o.tv ? J.TV見出し : J.見出し, true) +
@@ -95,8 +79,8 @@
         '</label>' +
         (o.tv ? '' : '<button type="button" class="v2-btn is-lite v2-a-rise" data-home-act="qr">' + V.icon('camera') + '<span>' + e(J.QRを読む) + '</span></button>') +
         '<div class="v2-spacer"></div>' +
-        '<button type="button" class="v2-btn' + (n === 6 ? ' is-pri' : '') + '" data-home-act="code-go"' + (n === 6 && !o.busy ? '' : ' disabled') + ' data-home-left>' +
-          e(n === 6 ? J.入る : J.あと + (6 - n) + J.文字) + '</button>';
+        '<button type="button" class="v2-btn' + (cta.ok ? ' is-pri' : '') + '" data-home-act="code-go"' + (cta.ok && !o.busy ? '' : ' disabled') + ' data-home-left>' +
+          e(cta.label) + '</button>';
     }
     h += '</div>' + V.scrimHtml() +
       V.sheetHtml({ id: 'v2QrHow', title: J.QRを読む, body: '<p class="v2-lead">' + e(J.QRの案内) + '</p><div class="v2-qrscan" data-home-scan></div>',
@@ -366,5 +350,5 @@
         btns: [{ label: N.とじる確定, pri: true, act: 'next-close-ok' }, { label: N.やめる }] }) : '');
   }
 
-  return { home: home, join: join, room: room, roomTv: roomTv, pick: pick, cta: ctaHtml, opts: opts, ohead: ohead, optItems: optItems, decided: decided, next: next, meta: meta };
+  return { join: join, joinCta: joinCta, room: room, roomTv: roomTv, pick: pick, cta: ctaHtml, opts: opts, ohead: ohead, optItems: optItems, decided: decided, next: next, meta: meta };
 });

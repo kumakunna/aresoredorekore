@@ -13,7 +13,9 @@
  *   time   1回の長さ（決まっていなければ書かない）
  *   color  選んだ時に広がる色 [上, 下]　　light  明るい色の地（字を黒くする）
  *   trial  true：まだ「おためし」（作った人のほかに、最後まで遊んだ人がいない）
- *   added  箱に入れた日（新しい順に使う）
+ *   added  箱に入れた日（新しい順に使う。PARTY の日は、いちばん後ろにするためだけの物）
+ *   shot   'ph'：写真（public/img/box/<id>.jpg）が縦長の時だけ書く
+ *   faces・shots（PARTY だけ） 絵の中の4つ・右の画面の写真3枚（世界の名前。最後の1枚がいちばん手前）
  *
  * 画面も通信も知らない（node でも読める・tests/box-games.js）。版の数字はここに書かない（tests/version.js）
  */
@@ -30,7 +32,8 @@
   ];
   /** みんなであれこれ：部屋で遊ぶパーティーゲーム集（中身は index.html の CASSETTES）。フォルダを持たない */
   var PARTY = { id: 'party', party: true, name: 'みんなであれこれ', yomi: 'みんなであれこれ', words: 'パーティー あつまれ', cat: 'party',
-    blurb: 'みんなのスマホで遊ぶ、パーティーゲーム集', ppl: '2〜16人', who: 'friend', color: ['#ff8f5e', '#dc3f27'], added: '2026-01-01' };   // added は、新しい順でいちばん後ろにするためだけの日
+    blurb: 'みんなのスマホで遊ぶ、パーティーゲーム集', ppl: '2〜16人', who: 'friend', color: ['#ff8f5e', '#dc3f27'], added: '2026-01-01',
+    faces: ['bomb', 'pittari', 'wolf', 'soroe'], shots: ['onaji', 'soroe', 'bomb'] };
   var GAMES = [
     { id: 'kamikiri', name: 'カミキリ', yomi: 'かみきり', words: '虫 むし 折り紙 おりがみ 対戦 協力', cat: 'action', blurb: '虫を飛ばして、折り紙の敵をまとめて切る',
       ppl: '1人・友だちと8人まで', who: 'both', color: ['#2c8c79', '#0f4d42'], trial: true, added: '2026-12-23' },

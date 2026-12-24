@@ -1,0 +1,10 @@
+[
+ {"name": "80-3a 打つたびに、さがす箱ごと描き直す", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "boxSet({ q: e.target.value });", "to": "{ boxSet({ q: e.target.value }); boxS.pc = null; renderV2Home(); }", "expect": "5 名前でさがす"},
+ {"name": "80-3b 変換を決める Enter で、始まってしまう", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "!boxS.pc || e.isComposing || e.keyCode === 229 ||", "to": "!boxS.pc ||", "expect": "8 PC のキー"},
+ {"name": "80-3c 重なりが開いている間も、キーがうしろを動かす", "file": "public/index.html", "suite": "tests/box-screens.js", "from": " || V2.topLayer(el('scr-v2-home'))) return;\n    var q = boxQ()", "to": ") return;\n    var q = boxQ()", "expect": "9 PC のキー"},
+ {"name": "80-3d もどって来た時、「行く途中」のまま", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "    if(!e.persisted) return;\n    boxS.going = false;", "to": "    if(!e.persisted) return;", "expect": "12 ブラウザの"},
+ {"name": "80-3e 行く前に、アドレスへ印を残さない", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "    try{ history.replaceState(null, '', '/?box=' + id); }catch(e){}\n", "to": "", "expect": "7 PC"},
+ {"name": "80-3f PC でも共有の画面を出す", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "if(navigator.share && !boxS.pc){", "to": "if(navigator.share){", "expect": "13 共有"},
+ {"name": "80-3g 中のゲームが、検索に出ない", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "BoxGames.norm(boxS.q) ? base.concat(inner) : base", "to": "base", "expect": "5 名前でさがす"},
+ {"name": "80-3h /?box= でも、ロゴを出す", "file": "public/index.html", "suite": "tests/box-screens.js", "from": "play = !LOGO_OFF && !/[?&](fes|room|tv|box|login)=/", "to": "play = !LOGO_OFF && !/[?&](fes|room|tv|login)=/", "expect": "11 /?box="}
+]

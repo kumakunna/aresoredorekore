@@ -6501,12 +6501,147 @@
   .v2 .v2-hd.is-free .v2-arrow{margin-right:14px;}
   /* 入るたびに一度だけ出す「ポン」（人が入った札）。演出の速さに従う */
   .v2 .v2-born{animation:v2-pop-in calc(.35s * var(--fx-scale)) var(--v2-pop) both;}
-  /* E1 入口：題字と、大きな2つ＋小さな1つ */
-  .v2 .v2-elogo{font-weight:900;font-size:50px;line-height:1.02;letter-spacing:-.02em;margin-top:52px;}
-  .v2 .v2-ebig{min-height:76px;justify-content:flex-start;gap:14px;padding-left:18px;text-align:left;}
-  .v2 .v2-ebig .v2-ic{width:26px;height:26px;}
-  .v2 .v2-ebig-t{display:flex;flex-direction:column;align-items:flex-start;gap:7px;}
-  .v2 .v2-ebig-t small{font-size:13px;font-weight:800;opacity:.85;}
+  /* ===== 指示80 束3：箱の中（なにで遊ぶ？）。見本 docs/指示80/見本/。組み立ては public/js/v2-box.js =====
+     スマホの形：上（見出し・もどる・さがす・種類）は動かず、下だけを巻く。PC の形（.is-pc）：1440×810 の台を、窓に入る大きさで、まん中に */
+  .v2 .v2-bx-pc [hidden],.v2 .v2-bx-sp [hidden]{display:none;}
+  .v2 .v2-in.v2-bx-sp{padding-bottom:0;gap:12px;}
+  .v2 .v2-bx-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;margin:0 -6px;padding:2px 6px calc(22px + var(--v2-safe-b));}
+  .v2 .v2-bx-scroll::-webkit-scrollbar,.v2 .v2-bx-list::-webkit-scrollbar,.v2 .v2-bx-strip::-webkit-scrollbar{display:none;}
+  .v2 .v2-bx-list{display:flex;flex-direction:column;gap:11px;}
+  .v2 .v2-bx-list > *{flex:none;}
+  .v2 .v2-bx-backs{display:flex;flex-direction:column;gap:8px;}
+  .v2 .v2-bx-backs:empty{display:none;}
+  .v2 .v2-btn.v2-bx-back{min-height:50px;border-radius:14px;background:#1A1A1A;border-color:#1A1A1A;color:#FFFFFF;font-size:16px;}
+  /* さがす・絞り込み */
+  .v2 .v2-bx-find{display:flex;gap:8px;flex:none;}
+  .v2 .v2-bx-q{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:3px solid var(--wi);border-radius:14px;background:rgba(255,255,255,.94);padding:0 6px 0 12px;}
+  .v2 .v2-bx-q > .v2-ic{width:21px;height:21px;}
+  .v2 .v2-bx-q input{flex:1;min-width:0;width:100%;border:0;background:none;outline:none;min-height:44px;padding:0;font:800 16px/1.3 var(--v2-jp);color:var(--wi);-webkit-appearance:none;appearance:none;user-select:text;-webkit-user-select:text;}
+  .v2 .v2-bx-q input::placeholder{color:#6D5F45;opacity:1;font-size:15px;letter-spacing:-.02em;}
+  .v2 .v2-bx-q input::-webkit-search-cancel-button{display:none;}
+  .v2 .v2-bx-q:focus-within{outline:4px solid #2B6CFF;outline-offset:2px;}
+  .v2 .v2-bx-x{flex:none;width:36px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;padding:0;cursor:pointer;}
+  .v2 .v2-bx-x .v2-ic{width:18px;height:18px;}
+  .v2 .v2-bx-fb{flex:none;min-width:50px;display:flex;align-items:center;justify-content:center;gap:6px;border:3px solid var(--wi);border-radius:14px;background:rgba(255,255,255,.6);color:var(--wi);padding:0 10px;font-weight:900;font-size:14px;white-space:nowrap;cursor:pointer;}
+  .v2 .v2-bx-fb .v2-ic{width:20px;height:20px;}
+  .v2 .v2-bx-fb.is-on{background:var(--wi);color:var(--won);}
+  /* 種類の札（横に送る）と、枠の中の札 */
+  .v2 .v2-bx-strip{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-right:30px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);}
+  .v2 .v2-bx-c{flex:none;min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;border:2.5px solid rgba(0,0,0,.24);background:rgba(255,255,255,.55);color:#1A1A1A;font-weight:900;font-size:14px;white-space:nowrap;cursor:pointer;}
+  .v2 .v2-bx-c[aria-selected="true"],.v2 .v2-bx-c[aria-pressed="true"]{background:#1A1A1A;color:#FFFFFF;border-color:#1A1A1A;}
+  .v2 .v2-bx-c small{font-size:12px;font-weight:800;opacity:.75;}
+  .v2 .v2-bx-x:active,.v2 .v2-bx-fb:active,.v2 .v2-bx-c:active{transform:scale(.95);}
+  .v2 .v2-bx-pick{display:flex;flex-wrap:wrap;gap:8px;}
+  .v2 .v2-bx-sheet h3{margin:20px 0 12px;font-weight:900;font-size:16px;line-height:1.3;}
+  .v2 .v2-bx-sheet h3:first-child{margin-top:6px;}
+  .v2 .v2-bx-sheet .v2-sfoot{display:grid;grid-template-columns:auto 1fr;gap:10px;padding-bottom:calc(18px + var(--v2-safe-b));}
+  /* 見出しと線・札 */
+  .v2 .v2-bx-lab{display:flex;align-items:center;gap:12px;margin:5px 0 0;font-weight:900;font-size:15px;line-height:1.4;}
+  .v2 .v2-bx-lab::after{content:"";flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.14);}
+  .v2 .v2-bx-t{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;text-align:left;}
+  .v2 .v2-bx-t small{font-weight:800;font-size:13px;line-height:1.45;}
+  .v2 .v2-bx-n{font-weight:900;font-size:19px;line-height:1.2;}
+  .v2 .v2-bx-nl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
+  .v2 .v2-bx-trial{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;background:#1A1A1A;color:#FFFFFF;font-weight:900;font-size:12px;line-height:1;white-space:nowrap;}
+  .v2 .v2-bx-card{display:flex;border:3px solid var(--wi);border-radius:18px;background:rgba(255,255,255,.9);}
+  .v2 .v2-bx-go{flex:1;min-width:0;display:flex;align-items:center;gap:13px;border:0;border-radius:15px;background:none;color:inherit;padding:9px 0 9px 9px;text-align:left;cursor:pointer;}
+  .v2 .v2-bx-go:active{transform:scale(.98);}
+  .v2 .v2-bx-go .v2-tile{width:66px;height:66px;background-size:cover;}
+  .v2 .v2-bx-go small{color:var(--ws);}
+  .v2 .v2-bx-sh{flex:none;width:52px;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:none;color:inherit;padding:0;cursor:pointer;}
+  .v2 .v2-bx-sh .v2-ic{width:22px;height:22px;}
+  .v2 .v2-bx-sh:active{transform:scale(.92);background:rgba(0,0,0,.08);}
+  .v2 .v2-bx-fold{background:linear-gradient(180deg,#FFD9A8,#FFB273);}
+  .v2 .v2-bx-fg{position:absolute;inset:11%;display:grid;grid-template-columns:1fr 1fr;gap:8%;}
+  .v2 .v2-bx-fg .v2-tile{width:100%;height:auto;aspect-ratio:1;}
+  /* みんなであれこれ（スマホの大きい札）。明るい橙の上の白い字は、うすい影で読めるようにする */
+  .v2 .v2-bx-party{display:grid;gap:10px;border:3px solid #1A1A1A;border-radius:22px;padding:14px;color:var(--wi);background:linear-gradient(180deg,var(--wt),var(--wb));}
+  .v2 .v2-bx-ph{display:flex;align-items:center;gap:13px;text-shadow:0 1px 3px rgba(110,20,0,.55);}
+  .v2 .v2-bx-ph > .v2-tile{width:74px;height:74px;}
+  .v2 .v2-bx-ph .v2-bx-n{font-size:25px;white-space:nowrap;}
+  .v2 .v2-btn.v2-bx-btn{min-height:58px;justify-content:flex-start;gap:9px;padding:8px 6px 8px 10px;border-radius:14px;font-weight:900;font-size:15.5px;}
+  .v2 .v2-btn.v2-bx-btn .v2-ic{width:21px;height:21px;}
+  .v2 .v2-btn.v2-bx-btn.is-big{min-height:74px;gap:14px;padding:8px 18px;border-radius:16px;font-size:19px;}
+  .v2 .v2-btn.v2-bx-btn.is-big .v2-ic{width:27px;height:27px;}
+  .v2 .v2-btn.v2-bx-btn small{font-size:12px;}
+  .v2 .v2-btn.v2-bx-btn.is-big small{font-size:13px;}
+  .v2 .v2-btn.is-white{background:#FFFFFF;border-color:transparent;color:#1A1A1A;}
+  .v2 .v2-btn.is-glass{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.55);color:inherit;}
+  .v2 .v2-bx-party .v2-btn.is-glass,.v2 .v2-bx-d.is-party .v2-btn.is-glass{background:rgba(90,10,0,.26);}   /* 見本は白いガラス。橙の上の小さい白い字が 3:1 しか無かったので、暗い側へ（4.5:1 をこえる） */
+  .v2 .v2-bx-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .v2 .v2-bx-two .v2-bx-btn .v2-bx-t{white-space:nowrap;}   /* 「部屋に入／る」「コードかQR／で」と折らない */
+  .v2 .v2-bx-none{padding:30px 8px;text-align:center;font-weight:900;font-size:17px;line-height:1.6;user-select:text;-webkit-user-select:text;}
+  .v2 .v2-bx-none p{margin:0 0 20px;overflow-wrap:anywhere;}
+  .v2 .v2-bx-none .v2-btn{width:auto;margin:0 auto;padding:8px 26px;background:#FFFFFF;}
+  .v2 .v2-bx-foot{display:flex;flex-direction:column;gap:8px;margin-top:20px;text-align:center;}
+  .v2 .v2-bx-foot p{margin:0;}
+  /* PC の形 */
+  .app:has(.v2.is-pc.active){max-width:none;}
+  .v2 .v2-in.v2-bx-pc{inset:auto;left:0;top:0;width:1440px;height:810px;padding:0;display:grid;grid-template:100% / 432px 1fr;gap:0;transform-origin:0 0;transform:translate(var(--bx,0),var(--by,0)) scale(var(--bk,1));}
+  .v2 .v2-bx-side{min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px;padding:28px 0 56px 34px;}
+  .v2 .v2-bx-top{position:relative;flex:none;width:366px;}
+  .v2 .v2-bx-top .v2-corner{top:-10px;right:0;}
+  .v2 .v2-bx-top .v2-hd-ttl{font-size:38px;margin-top:0;}
+  .v2 .v2-bx-pc .v2-bx-find,.v2 .v2-bx-pc .v2-bx-strip{width:366px;}
+  .v2 .v2-bx-pc .v2-bx-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;gap:10px;margin-left:-10px;padding:4px 0 16px 10px;
+    -webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent);}
+  .v2 .v2-bx-pc .v2-bx-lab{width:366px;margin-top:6px;font-size:17px;}
+  .v2 .v2-bx-pc .v2-bx-lab:first-child{margin-top:0;}
+  .v2 .v2-bx-pc .v2-bx-none{width:366px;}
+  .v2 .v2-bx-row{display:flex;align-items:center;gap:16px;width:366px;text-align:left;border:4px solid var(--wi);border-radius:20px;background:rgba(255,255,255,.86);color:var(--wi);padding:7px 14px 7px 9px;cursor:pointer;}
+  .v2 .v2-bx-row .v2-tile{width:54px;height:54px;background-size:cover;}
+  .v2 .v2-bx-row .v2-bx-n{font-size:22px;white-space:nowrap;}
+  .v2 .v2-bx-row small{font-size:14px;opacity:.85;}
+  .v2 .v2-bx-row.is-top{padding:11px 14px 11px 11px;}
+  .v2 .v2-bx-row.is-top > .v2-tile{width:74px;height:74px;}
+  .v2 .v2-bx-row.is-top .v2-bx-fg .v2-tile{width:100%;height:auto;}
+  .v2 .v2-bx-row.is-top .v2-bx-n{font-size:25px;}
+  .v2 .v2-bx-row:hover{transform:translateX(8px);}
+  .v2 .v2-bx-row[aria-selected="true"]{background:var(--wi);color:#FFFFFF;transform:translateX(26px);}
+  .v2 .v2-bx-row[aria-selected="true"]::after{content:"";margin-left:auto;border-left:13px solid var(--wb);border-top:9px solid transparent;border-bottom:9px solid transparent;}
+  .v2 .v2-bx-row:active{transform:scale(.98);}
+  .v2 .v2-bx-keys{flex:none;width:366px;display:flex;justify-content:space-between;margin:0;font-weight:800;font-size:13px;line-height:1.5;color:var(--ws);white-space:nowrap;}
+  .v2 .v2-bx-keys kbd{display:inline-block;font:900 12px/1 var(--v2-jp);border:2px solid currentColor;border-radius:6px;padding:4px 6px;margin:0 4px 0 0;background:rgba(255,255,255,.6);}
+  .v2 .v2-bx-pc .v2-bx-foot{position:absolute;left:34px;bottom:14px;width:366px;height:34px;justify-content:flex-end;gap:7px;margin:0;text-align:left;}
+  .v2 .v2-bx-pc .v2-contact{text-align:left;}
+  .v2 .v2-bx-view{position:relative;margin:26px 26px 26px 0;border:4px solid #1A1A1A;border-radius:34px;overflow:hidden;}
+  .v2 .v2-bx-d{position:absolute;inset:-1px;color:var(--wi);background:linear-gradient(180deg,var(--wt),var(--wb));}
+  .v2 .v2-bx-d > .v2-tile{position:absolute;left:48px;top:42px;width:126px;height:126px;background-size:cover;box-shadow:0 0 0 5px rgba(255,255,255,.9),0 14px 24px rgba(0,0,0,.26);z-index:2;}
+  .v2 .v2-bx-dt{position:absolute;left:208px;right:30px;top:50px;z-index:2;display:flex;flex-direction:column;gap:22px;}
+  .v2 .v2-bx-dn{display:flex;align-items:center;gap:18px;font-weight:900;font-size:70px;line-height:1.05;letter-spacing:-.02em;white-space:nowrap;}
+  .v2 .v2-bx-dn > span:first-child{min-width:0;}
+  .v2 .v2-bx-dn .v2-bx-trial{height:32px;font-size:16px;padding:0 14px;background:rgba(0,0,0,.55);letter-spacing:0;}
+  .v2 .v2-bx-db{margin:0;font-weight:800;font-size:22px;line-height:1.4;}
+  .v2 .v2-bx-chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .v2 .v2-bx-chips > span{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 15px;border-radius:999px;background:color-mix(in srgb,var(--wi) 18%,transparent);font-weight:900;font-size:16px;line-height:1;white-space:nowrap;}
+  .v2 .v2-bx-chips .v2-ic{width:17px;height:17px;}
+  .v2 .v2-bx-d.is-party .v2-bx-dt{text-shadow:0 1px 4px rgba(110,20,0,.5);}
+  .v2 .v2-bx-acts{position:absolute;left:48px;bottom:40px;width:226px;z-index:2;display:grid;gap:12px;}
+  .v2 .v2-bx-d.is-party .v2-bx-acts{width:326px;}
+  .v2 .v2-bx-d.is-inner .v2-bx-acts{width:256px;}
+  .v2 .v2-bx-pc .v2-btn.v2-bx-btn{min-height:66px;border-width:4px;border-radius:20px;padding:8px 8px 8px 12px;font-size:17px;}
+  .v2 .v2-bx-pc .v2-btn.v2-bx-btn.is-big{min-height:104px;padding:10px 20px;font-size:26px;}
+  .v2 .v2-bx-pc .v2-btn.v2-bx-btn.is-big .v2-ic{width:34px;height:34px;}
+  .v2 .v2-bx-pc .v2-btn.v2-bx-btn.is-big small{font-size:14px;}
+  .v2 .v2-bx-play{display:flex;align-items:center;justify-content:center;gap:12px;min-height:100px;border:0;border-radius:26px;background:var(--wi);color:var(--wt);font-weight:900;font-size:32px;line-height:1.2;cursor:pointer;}
+  .v2 .v2-bx-play .v2-ic{width:34px;height:34px;}
+  .v2 .v2-bx-d.is-inner .v2-bx-play{font-size:26px;}
+  .v2 .v2-bx-share{display:flex;align-items:center;justify-content:center;gap:10px;height:66px;border:4px solid currentColor;border-radius:22px;background:none;color:inherit;font-weight:900;font-size:20px;cursor:pointer;}
+  .v2 .v2-bx-share .v2-ic{width:25px;height:25px;}
+  .v2 .v2-bx-play:hover,.v2 .v2-bx-share:hover{transform:scale(1.04);}
+  .v2 .v2-bx-play:active,.v2 .v2-bx-share:active{transform:scale(.96);}
+  .v2 .v2-bx-shot{position:absolute;right:-52px;bottom:34px;width:700px;aspect-ratio:16/9;border:9px solid #FFFFFF;border-radius:26px;background:#FFFFFF center/cover;transform:rotate(3deg);box-shadow:0 26px 50px rgba(0,0,0,.36);}
+  .v2 .v2-bx-shot.is-ph{width:262px;aspect-ratio:390/600;right:190px;bottom:-40px;border-radius:36px;background-position:50% 0;transform:rotate(5deg);}
+  .v2 .v2-bx-d.is-party .v2-bx-shot{width:590px;right:-26px;bottom:46px;}
+  .v2 .v2-bx-d.is-party .v2-bx-shot.is-b1{width:450px;right:190px;bottom:262px;transform:rotate(-7deg);}
+  .v2 .v2-bx-d.is-party .v2-bx-shot.is-b2{width:420px;right:-66px;bottom:290px;transform:rotate(9deg);}
+  /* 絞り込みの枠：PC は札の右どなり（台と同じ倍率）。スマホは下からのシートのまま */
+  .v2.is-pc .v2-bx-sheet{left:calc(var(--bx) + 418px * var(--bk));top:calc(var(--by) + 92px * var(--bk));right:auto;bottom:auto;width:560px;max-height:none;border:4px solid #1A1A1A;border-radius:26px;
+    transform-origin:0 0;transform:translateX(-26px) scale(var(--bk));opacity:0;visibility:hidden;}
+  .v2.is-pc .v2-bx-sheet.is-open{transform:scale(var(--bk));opacity:1;visibility:visible;}
+  .v2.is-pc .v2-bx-sheet .v2-grab{display:none;}
+  .v2.is-pc .v2-bx-sheet .v2-bx-c{min-height:44px;font-size:16px;padding:0 16px;}
+  .v2.is-pc .v2-dlg{left:50%;right:auto;width:560px;margin-left:-280px;}
   /* E2 部屋に入る：6つの箱（本物の入力欄は上に重ねて透明にする。打つと箱に字が入る） */
   .v2 .v2-code6{position:relative;display:flex;gap:6px;}
   .v2 .v2-code6 b{flex:1;height:58px;border:3px solid var(--wl);border-radius:12px;background:#fff;color:#141414;display:flex;align-items:center;justify-content:center;
@@ -7854,7 +7989,7 @@
     try{
       var pr = JSON.parse(localStorage.getItem('acac-app-prefs') || '{}') || {};
       var d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-      play = !LOGO_OFF && !/[?&](fes|room|tv)=/.test(location.search || '') && pr.fxSpeed !== 'skip' && localStorage.getItem('acac-logo-day') !== day;
+      play = !LOGO_OFF && !/[?&](fes|room|tv|box|login)=/.test(location.search || '') && pr.fxSpeed !== 'skip' && localStorage.getItem('acac-logo-day') !== day;
       if(play){ localStorage.setItem('acac-logo-day', day); window.__logoAt = Date.now(); }
     }catch(e){ play = false; }
     // 動かさない時は still：読みこみが長い時だけ、止まったロゴを静かに出す（CSS の doorSplash）
@@ -10537,6 +10672,9 @@
 <script src="js/quiz2-logic.js"></script>
 <script src="js/v2-quiz2.js"></script>
 <script src="js/v2-home.js"></script>
+<!-- 指示80 束3：箱の中（表とさがし方・画面の組み立て） -->
+<script src="js/box-games.js"></script>
+<script src="js/v2-box.js"></script>
 <!-- 指示57：初プレイのチュートリアル。置き場は UiKit と同じ #uiLayerRoot -->
 <script src="js/tutorial.js"></script>
 <script src="js/emoji.js"></script>
@@ -10852,6 +10990,7 @@
       // 幕（.cassette-warp）が広がる色＝そのカセットの地の色、という約束もあるので、
       // 世界の色だけ足して遊ぶ画面をクリームのままにはできない——.app.theme-aresore も作った
       theme:'aresore',
+      yomi:'あれそれどれこれ', words:'説明 せつめい', shot:'ph',   // 箱の中（指示80）の検索と写真（縦長）
       blurb:'ことばで説明して当てる' },
     // 話して探る遊びなので、ことばの段にも正体の段にも並べる
     { id:'jinro',           genre:'hide', alsoGenre:['word'], ready:true,  icon:'🐺', title:'人狼ゲーム',
@@ -10859,6 +10998,7 @@
       // 第20弾-7-1：このカセットを選んだ時点から専用テーマにする
       theme:'wolf',
       // 第18弾で人数上限を撤廃した（手渡しの回数が人数に比例して増えないため）
+      yomi:'じんろうげーむ', words:'ワードウルフ', shot:'ph',
       blurb:'正体を隠して探り合う' },
     // 第27弾：爆弾解除。
     //
@@ -10868,6 +11008,7 @@
       games:['bomb'],
       // 第28弾-2：このカセットを選んだ時点から、制御盤の見た目にする
       theme:'bomb',
+      yomi:'ばくだんかいじょ', words:'クイズ解除',
       blurb:'問題を解いて、爆発を止める' },
     // 第30弾：クイズ王。4つとも1人1台・部屋が必須（全員が別々の画面を同時に見る遊びなので、
     // 1台を回す手渡しでは成立しない）
@@ -10920,15 +11061,18 @@
     { id:'onaji',           genre:'word',  ready:true, icon:'🤝', title:'みんなと同じ',
       games:['onaji'],
       theme:'onaji',
+      yomi:'みんなとおなじ', words:'多数決 たすうけつ',
       blurb:'お題に答えて、みんなと同じ答えをねらう' },
     // 指示68-4：ボタン1つの2本。指示71-3 で、ふだんの「ゲームをえらぶ」にも出す（テスト中の印を外した）
     { id:'pittari',         genre:'brain', ready:true, icon:'🏁', title:'ぴったり10秒',
       games:['pittari'],
       theme:'pittari',
+      yomi:'ぴったりじゅうびょう', words:'時間 じかん',
       blurb:'心の中で10秒数えて、ぴったりで止める' },
     { id:'soroe',           genre:'move',  ready:true, icon:'🎆', title:'そろえて発射',
       games:['soroe'],
       theme:'soroe',
+      yomi:'そろえてはっしゃ', words:'ロケット',
       blurb:'全員で同じ瞬間に押して、ロケットを飛ばす' },
     { id:'deal-soon-3',     genre:'deal',  ready:false, icon:'？' },
     { id:'move-soon-1',     genre:'move',  ready:false, icon:'？' },
@@ -16186,7 +16330,7 @@
    * ログインしている人は今までどおり通信しないので、待たされない。
    */
   // 指示80：箱のゲーム（カミキリなど）の「ログインする」から来た人の、帰る所。行き先は、箱の表にあるゲームだけ（よそのサイトへ飛ばさない）
-  var boxLogin = (function(){ var m = /[?&]login=([a-z0-9]+)/.exec(location.search || ''); return m && ['kamikiri'].indexOf(m[1]) !== -1 ? '/' + m[1] + '/?vs=1' : ''; })();
+  var boxLogin = (function(){ var m = /[?&]login=([a-z0-9]+)/.exec(location.search || ''), g = m && BoxGames.byId(m[1]); return g ? BoxGames.path(g) + '?vs=1' : ''; })();
   async function requireLogin(why, backTo){
     if(loggedIn()) return true;
     if(await checkAuth()) return true; // 思い込みかもしれないので、一度だけ確かめる
@@ -33032,7 +33176,7 @@
   function logoToday(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function logoWanted(){
     if(LOGO_OFF || fxSpeed() === 'skip') return false;
-    if(/[?&](fes|room|tv)=/.test(location.search || '')) return false;
+    if(/[?&](fes|room|tv|box|login)=/.test(location.search || '')) return false;
     try{ return localStorage.getItem(LOGO_DAY_KEY) !== logoToday(); }catch(e){ return false; }
   }
   /**
@@ -34576,12 +34720,182 @@
   }
 
   // ===================== E1 入口 =====================
+  // 指示80 束3：入口の中身は「箱の中」（なにで遊ぶ？）。組み立ては public/js/v2-box.js、ならべ方・検索は BoxGames.find。
+  // boxS：打った字・種類・だれと・ならび順・選んでいる札の id（描き直し・形の入れかわり・ほかの画面から戻った時も残す）
+  var boxS = { q: '', cat: 'all', who: 'all', sort: 'cat', sel: BoxGames.PARTY.id, pc: null, w: 0, going: false, det: '', find: false };
+  (function(){ var m = /[?&]box=([a-z0-9]+)/.exec(location.search || ''); if(m && BoxGames.byId(m[1])){ boxS.sel = m[1]; boxS.find = true; } })();
+  /** 指示80 3-3：PC の形にするか（窓が 1000×600 いじょうで横長。TV の役の端末には当てない） */
+  function boxIsPc(){
+    var w = window.innerWidth || 0, h = window.innerHeight || 0;
+    // 横長のタブレットで打っている間は、キーボードで低くなっただけで形を変えない（打っている箱が消える）
+    if(boxS.pc && w === boxS.w && boxTyping()) return true;
+    return w >= 1000 && h >= 600 && w > h && !rtIsBigScreen();
+  }
+  function boxQ(){ return document.querySelector('#scr-v2-home [data-box-q]'); }
+  function boxTyping(){ var i = boxQ(); return !!i && document.activeElement === i; }
+  /** みんなであれこれの中のゲーム（一覧に出している物だけ）。さがした時に、箱のゲームといっしょに出る */
+  function boxInner(){
+    return CASSETTES.filter(shelfReady).map(function(c){
+      return { id: 'in-' + c.id, inner: c.id, world: c.theme || 'wait', name: (c.title || '').replace(/<br>/g, ''), yomi: c.yomi, words: c.words,
+        label: genreLabel(cassetteGenres(c)[0]), cat: 'party', blurb: c.blurb || '', ppl: homePpl(c), who: 'friend', shot: c.shot };
+    });
+  }
+  function boxView(){
+    var base = [BoxGames.PARTY].concat(BoxGames.GAMES), inner = boxInner(), P = BoxGames.PARTY;
+    var r = BoxGames.find(BoxGames.norm(boxS.q) ? base.concat(inner) : base, boxS);
+    var pc = boxIsPc(), sel = r.list.filter(function(g){ return g.id === boxS.sel; })[0];
+    // PC は、右の画面にいつも1本出す：選んでいた物が一覧から外れたら、残った物のいちばん上
+    if(!sel && pc && r.list.length) sel = r.list[0];
+    if(sel) boxS.sel = sel.id;
+    sel = sel || base.concat(inner).filter(function(g){ return g.id === boxS.sel; })[0] || P;
+    return { pc: pc, f: boxS, groups: r.groups, list: r.list, n: r.list.length, all: base.length, sel: sel, party: P, partyN: inner.length,
+      cats: BoxGames.CATS.map(function(c){ return { id: c.id, label: c.label, n: base.filter(function(g){ return g.cat === c.id; }).length }; }).filter(function(c){ return c.n; }),
+      back: home.back, ret: home.ret, who: loggedIn() ? state.displayName : null };
+  }
+  /** 箱の中を描く。形（スマホ／PC）が同じ間は、変わる所だけを描き直す（打っている箱はそのまま） */
   function renderV2Home(){
     var scr = el('scr-v2-home'); if(!scr) return;
-    scr.innerHTML = V2Home.home({ back: home.back, ret: home.ret, who: loggedIn() ? state.displayName : null });
+    var v = boxView(), inp = boxQ();
+    if(!inp || boxS.pc !== v.pc){
+      var typing = boxTyping(), at = inp ? inp.selectionStart : 0, sheet = scr.querySelector('[data-v2-id="v2BoxF"].is-open');
+      boxS.pc = v.pc; boxS.det = boxDetKey(v);
+      scr.classList.toggle('is-pc', v.pc);
+      scr.innerHTML = V2Box.shell(v);
+      if(typing){ inp = boxQ(); inp.focus(); try{ inp.setSelectionRange(at, at); }catch(e){} }
+      if(sheet) V2.open(scr.querySelector('[data-v2-id="v2BoxF"]'));
+      boxS.find = boxS.find || v.sel.id !== v.party.id;
+    } else {
+      Array.prototype.forEach.call(scr.querySelectorAll('[data-box-back]'), function(b){ b.innerHTML = V2Box.back(v); });
+      var who = scr.querySelector('[data-box-who]'); who.hidden = !v.who; who.innerHTML = V2Box.who(v);
+      boxRelist(v);
+    }
+    boxS.w = window.innerWidth;
+    boxFit(scr);
     V2.mount(scr);
+    if(boxS.find){
+      boxS.find = false; boxFindSel(scr);
+      // 書体が後から届くと札の高さが変わる。まだ巻いていなければ、もう一度合わせる
+      var roll = scr.querySelector('[data-box-scroll]') || scr.querySelector('[data-box-list]'), y0 = roll.scrollTop;
+      if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if(roll.isConnected && roll.scrollTop === y0) boxFindSel(scr, true); });
+    }
     homeKeepAsk();
   }
+  function boxDetKey(v){ return v.sel.id + '|' + (v.back || '') + '|' + (v.ret || ''); }
+  /** さがす・種類・絞り込みを変えた時：一覧・種類の札・右の画面・枠の本数だけ */
+  function boxRelist(v, top){
+    var scr = el('scr-v2-home'), list = scr.querySelector('[data-box-list]'), roll = scr.querySelector('[data-box-scroll]') || list, y = roll.scrollTop;
+    v = v || boxView();
+    list.innerHTML = V2Box.list(v);
+    roll.scrollTop = top ? 0 : y;
+    var strip = scr.querySelector('[data-box-strip]'), x = strip.scrollLeft; strip.innerHTML = V2Box.strip(v); strip.scrollLeft = x;
+    if(top){ var on = strip.querySelector('[aria-selected="true"]'); if(on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - 60); }
+    scr.querySelector('[data-v2-open="#v2BoxF"]').classList.toggle('is-on', V2Box.narrowed(v));
+    scr.querySelector('[data-box-act="clear"]').hidden = !boxS.q;
+    Array.prototype.forEach.call(scr.querySelectorAll('[data-box-set]'), function(b){ b.setAttribute('aria-pressed', String(boxS[b.getAttribute('data-box-set')] === b.getAttribute('data-v'))); });
+    scr.querySelector('[data-box-n]').textContent = V2Box.count(v);
+    boxDet(v);
+  }
+  /** 右の大きな画面（PC）。選んでいる物が変わった時だけ描き直す */
+  function boxDet(v){
+    var d = document.querySelector('#scr-v2-home [data-box-det]'), k = boxDetKey(v);
+    if(!d || boxS.det === k) return;
+    boxS.det = k; d.innerHTML = V2Box.det(v); V2.mount(d);
+  }
+  /** PC：1440×810 の台を、窓に入るいちばん大きい倍率で、まん中に（V2.fitTv と同じ考え）。絞り込みの枠も同じ倍率で台に付いていく（CSS の --bk・--bx・--by） */
+  function boxFit(scr){
+    var W = window.innerWidth, H = window.innerHeight, k = Math.min(W / 1440, H / 810);
+    scr.style.setProperty('--bk', k.toFixed(4)); scr.style.setProperty('--bx', ((W - 1440 * k) / 2).toFixed(1) + 'px'); scr.style.setProperty('--by', ((H - 810 * k) / 2).toFixed(1) + 'px');
+  }
+  /** 選んでいる札が見える所まで、一覧を巻く（mid：まん中に置く） */
+  function boxFindSel(scr, near){
+    var list = scr.querySelector('[data-box-scroll]') || scr.querySelector('[data-box-list]'), c = scr.querySelector('[data-box-id="' + boxS.sel + '"]');
+    if(!list || !c || !list.clientHeight) return;
+    var y = c.offsetTop - list.offsetTop, h = c.offsetHeight, top = list.scrollTop;
+    if(!near) list.scrollTop = Math.max(0, y - (list.clientHeight - h) / 2);
+    else if(y - 40 < top) list.scrollTop = Math.max(0, y - 40);
+    else if(y + h + 20 > top + list.clientHeight) list.scrollTop = y + h + 20 - list.clientHeight;
+  }
+  function boxSet(o){ Object.assign(boxS, o); boxRelist(null, true); }
+  function boxClear(){ boxSet({ q: '', cat: 'all', who: 'all', sort: 'cat' }); boxQ().value = ''; }
+  function boxStep(d){
+    var C = ['all'].concat(boxView().cats.map(function(c){ return c.id; }));
+    boxSet({ cat: C[(C.indexOf(boxS.cat) + d + C.length) % C.length] });
+  }
+  /** PC：札を選ぶ */
+  function boxSelect(id){
+    var scr = el('scr-v2-home');
+    boxS.sel = id;
+    Array.prototype.forEach.call(scr.querySelectorAll('[data-box-list] [data-box-id]'), function(b){ b.setAttribute('aria-selected', String(b.getAttribute('data-box-id') === id)); });
+    boxFindSel(scr, true);
+    boxDet(boxView());
+  }
+  /** 決める：箱のゲームはそのページへ、みんなであれこれの中のゲームは「そのゲームのページ」へ */
+  function boxPlay(id){
+    var g = BoxGames.byId(id);
+    if(!g){
+      var i = boxInner().filter(function(x){ return x.id === id; })[0];
+      if(i) homeOne(i.inner);
+      return;
+    }
+    if(boxS.going) return;
+    boxS.going = true; boxS.sel = id;
+    // ブラウザの「もどる」で、箱の中のそのゲームの所へもどる
+    try{ history.replaceState(null, '', '/?box=' + id); }catch(e){}
+    boxGo(BoxGames.path(g));
+  }
+  /** ほかのページへ行く所は、ここ1か所（検査は window.__boxGo を置いて、行き先だけを見る） */
+  function boxGo(url){ if(window.__boxGo) window.__boxGo(url); else location.href = url; }
+  /** 共有：スマホは共有の画面、PC はリンクを写す（box-kit.js の share と同じ分け方） */
+  function boxShare(id){
+    var g = BoxGames.byId(id); if(!g) return;
+    var url = location.origin + BoxGames.path(g);
+    if(navigator.share && !boxS.pc){ navigator.share({ title: g.name, url: url }).catch(function(){}); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ showFlash(UiText.BOX.写しました); }, function(){});
+  }
+  window.addEventListener('resize', function(){ if(homeCur() === 'scr-v2-home') renderV2Home(); });
+  // ブラウザの「もどる」で、前の画面がそのまま生き返った時：行く途中の形を残さず、いる部屋・ログインも見直す
+  window.addEventListener('pageshow', function(e){
+    if(!e.persisted) return;
+    boxS.going = false;
+    if(homeCur() !== 'scr-v2-home') return;
+    boxFindSel(el('scr-v2-home'), true);
+    checkAuth().catch(function(){}).then(function(){ if(homeCur() === 'scr-v2-home') enterV2Home(); });
+  });
+  document.addEventListener('input', function(e){
+    if(e.target.matches && e.target.matches('#scr-v2-home [data-box-q]')) boxSet({ q: e.target.value });
+  });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#scr-v2-home button'); if(!b) return;
+    var A = function(n){ return b.getAttribute('data-box-' + n); }, act = A('act');
+    if(act === 'clear'){ boxQ().value = ''; boxSet({ q: '' }); boxQ().focus(); }
+    else if(act) boxClear();
+    else if(A('cat')) boxSet({ cat: A('cat') });
+    else if(A('set')){ var o = {}; o[A('set')] = b.getAttribute('data-v'); boxSet(o); }
+    else if(A('play')) boxPlay(A('play'));
+    else if(A('share')) boxShare(A('share'));
+    else if(A('id')){ if(A('id') !== boxS.sel) boxSelect(A('id')); else if(A('id') !== BoxGames.PARTY.id) boxPlay(A('id')); }
+  });
+  // PC のキー。**先に見る**（capture）：重なりを閉じる Esc を、同じ1回で検索の Esc にも使わない
+  document.addEventListener('keydown', function(e){
+    if(homeCur() !== 'scr-v2-home' || !boxS.pc || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if((typeof UiKit !== 'undefined' && UiKit.anyOpen()) || el('settingsOverlay').classList.contains('show') || V2.topLayer(el('scr-v2-home'))) return;
+    var q = boxQ(), inQ = e.target === q, k = e.key;
+    if(k === 'Escape'){ if(inQ && !boxS.q) q.blur(); else if(boxS.q){ q.value = ''; boxSet({ q: '' }); } return; }
+    if(k === '/' && !inQ){ e.preventDefault(); q.focus(); return; }
+    if((k === 'ArrowLeft' || k === 'ArrowRight') && !inQ){ e.preventDefault(); boxStep(k === 'ArrowRight' ? 1 : -1); return; }
+    var L = boxView().list.map(function(g){ return g.id; }), i = L.indexOf(boxS.sel), n = L.length;
+    if(!n) return;
+    if(k === 'ArrowDown' || k === 'ArrowUp'){
+      e.preventDefault(); boxSelect(L[(i + (k === 'ArrowDown' ? 1 : n - 1)) % n]);
+      if(!inQ && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // 前に押した札に、つぎの Enter が当たらないように
+    }
+    else if(k === 'Enter' && (inQ || !(e.target.closest && e.target.closest('button,a')))){
+      e.preventDefault();
+      if(boxS.sel === BoxGames.PARTY.id) homeMakeRoom(); else boxPlay(boxS.sel);
+    }
+  }, true);
+  // 検査と写真の道具が、部屋の返事を待たずに「もどる道」の形を見る窓
+  window.boxProbe = { inner: boxInner, isPc: boxIsPc, back: function(o){ home.back = o.back || null; home.ret = o.ret || null; renderV2Home(); } };
   /** 入口に来た：「さっきの部屋にもどる」は、サーバーが「まだ名簿にいる」と答えてから出す（落とし穴14-b） */
   async function enterV2Home(){
     home.back = null; home.ret = null;
@@ -34650,9 +34964,10 @@
     }
     goTo(rtWantScreen());
   }
-  async function homeOne(){
+  /** focus：開いておくゲーム（箱の中で、みんなであれこれの中のゲームを押した時） */
+  async function homeOne(focus){
     if(await homeRoomStillOpen('one')) return;
-    home.pick.open = false; home.pick.focus = null;
+    home.pick.open = false; home.pick.focus = focus || null;
     goTo('scr-v2-pick');
   }
 
@@ -34676,8 +34991,14 @@
     V2.mount(scr);
   }
   /** コードの6文字がそろって「入る」：部屋を覗く → 文化祭なら文化祭の入り方、TV ならそのまま、ほかは名前へ */
+  /**
+   * 「入る」のボタン（v2-home.js の join と同じ決まり）。指示80 3-6：あつまれのコードは6文字、カミキリは数字4けた。
+   * 数字4けたの時だけ、カミキリの部屋へ送る。TV として入る時は、あつまれの部屋だけ
+   */
+  function homeJoinCta(v){ return V2Home.joinCta(v, home.join.tv); }
   async function homeJoinCode(){
-    var j = home.join, J = homeT().入る;
+    var j = home.join, J = homeT().入る, c4 = homeJoinCta(j.code).box;
+    if(c4){ boxGo(BoxGames.path(c4) + '?r=' + j.code); return; }
     if(j.code.length !== 6 || j.busy) return;
     if(!(rt && rt.available())){ j.err = J.つながらない; renderV2Join(); return; }
     j.busy = true; j.err = ''; renderV2Join();
@@ -35188,7 +35509,7 @@
       box.classList.remove('is-bad');
       Array.prototype.forEach.call(box.querySelectorAll('b'), function(b, i){ b.textContent = v.charAt(i); b.classList.toggle('is-cur', i === v.length); });
       var btn = el('scr-v2-join').querySelector('[data-home-left]');
-      if(btn){ btn.disabled = v.length !== 6; btn.classList.toggle('is-pri', v.length === 6); btn.textContent = v.length === 6 ? J.入る : J.あと + (6 - v.length) + J.文字; }
+      if(btn){ var 行く = homeJoinCta(v); btn.disabled = !行く.ok; btn.classList.toggle('is-pri', 行く.ok); btn.textContent = 行く.label; }
       return;
     }
     if(t.matches('[data-home-name]')){
@@ -35200,7 +35521,7 @@
   document.addEventListener('keydown', function(e){
     if(typeof UiKit !== 'undefined' && UiKit.anyOpen()) return;   // 重なりが開いている間は引き下がる（第41弾）
     if(e.key !== 'Enter' || !e.target.matches) return;
-    if(e.target.matches('[data-home-code]') && home.join.code.length === 6){ e.preventDefault(); homeJoinCode(); }
+    if(e.target.matches('[data-home-code]') && homeJoinCta(home.join.code).ok){ e.preventDefault(); homeJoinCode(); }
     else if(e.target.matches('[data-home-name]')){ e.preventDefault(); homeJoinGo(); }
   });
   document.addEventListener('click', async function(e){
@@ -35231,7 +35552,12 @@
     if(!b) return;
     var act = b.getAttribute('data-home-act'), who = b.getAttribute('data-home-who');
     // E1
-    if(act === 'make') homeMakeRoom();
+    if(act === 'make'){
+      // 箱の中で選んだゲーム（みんなであれこれの中）から部屋をつくった時は、「ゲームをえらぶ」でそのゲームのページから始まる
+      var want = boxInner().filter(function(x){ return x.id === b.getAttribute('data-box-for'); })[0];
+      home.pick.focus = want ? want.inner : null;
+      homeMakeRoom();
+    }
     else if(act === 'join') openV2Join({});
     else if(act === 'return'){
       var last = rt && rt.lastRoom ? rt.lastRoom() : null;

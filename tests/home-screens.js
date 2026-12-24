@@ -43,7 +43,7 @@ const 一覧の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [dat
   const r = createRunner('home-screens：ふだんの画面（指示66-3）');
 
   // ===================== E1 入口 =====================
-  await r.test('E1 入口：押せるのは「部屋をつくる」「部屋に入る」「1台で遊ぶ」の3つだけ。ログインと設定は右上の⚙の中', async () => {
+  await r.test('E1 入口：部屋のボタンは「部屋をつくる」「部屋に入る」「1台で遊ぶ」の3つだけ。ログインと設定は右上の⚙の中', async () => {
     const t = await launch({ fakeSocket: true, atEntry: true });
     assertEqual(activeScreen(t.doc), 'scr-v2-home', '扉のあとは新しい入口');
     const acts = Array.from(t.doc.querySelectorAll('#scr-v2-home .v2-in [data-home-act]')).map((b) => b.dataset.homeAct);

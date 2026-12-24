@@ -1488,7 +1488,8 @@ function pickCart(doc, id) {
     // 入口の3つは、ボタンの中の小さな字が行き先を言う（見本 E1）
     const { win, doc, errors } = await launch({ atEntry: true });
     assertEqual(activeScreen(doc), 'scr-v2-home', '扉のつぎの画面');
-    assert(/あつまれ/.test(doc.querySelector('#scr-v2-home .v2-elogo').textContent), 'アプリの名前が大きく出ている');
+    // 指示80 束3：入口は「箱の中」になった（アプリの名前は、束4 のタイトルに大きく出す）
+    assertEqual(doc.querySelector('#scr-v2-home .v2-hd-ttl').textContent, 'なにで遊ぶ？', '何をする画面かが、大きく出ている');
     const make = doc.querySelector('#scr-v2-home [data-home-act="make"]');
     const join = doc.querySelector('#scr-v2-home [data-home-act="join"]');
     const one = doc.querySelector('#scr-v2-home [data-home-act="one"]');

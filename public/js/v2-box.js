@@ -1,0 +1,159 @@
+/* v2-box.js — 箱の中（「なにで遊ぶ？」・指示80 束3）の組み立て。見本は docs/指示80/見本/
+ *
+ * ここは **HTML の字を組むだけ**（v2-home.js と同じ分け方）。いまの事実を集める所・押した時の動きは index.html の「箱の中」。
+ * ならべ方・検索・絞り込みは box-games.js の BoxGames.find だけ。ここに、もう1つ書かない。
+ * 字は ui-text.js の BOX、ゲームの名前は box-games.js の表（みんなであれこれの中のゲームは CASSETTES）から来る。
+ *
+ * v：{ pc, f:{q,cat,who,sort}, groups, n（いま出ている本数）, all（ぜんぶの本数）, sel（選んでいる札）, party（みんなであれこれ）, partyN（中の本数）,
+ *      cats:[{id,label,n}], back, ret, who }
+ * 札 g：BoxGames の1行。みんなであれこれの中のゲームは { inner:カセットの id, world, label } を持つ
+ *
+ *   shell(v)   画面ぜんぶ（スマホの形・PC の形）。形が入れかわる時だけ描く
+ *   list / strip / back / who / det / panel   その中の1か所ずつ（打つ箱は描き直さない：字が消える・キーボードが閉じる）
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.V2Box = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  function T() { return (typeof UiText !== 'undefined' && UiText.BOX) || {}; }
+  function H() { return (typeof UiText !== 'undefined' && UiText.HOME && UiText.HOME.入口) || {}; }
+  function K() { return V2; }
+  function e(s) { return V2.esc(s); }
+
+  // ---------- 絵 ----------
+  function tile(g, cls) {
+    cls = 'v2-tile' + (cls ? ' ' + cls : '');
+    if (g.party) return '<span class="' + cls + ' v2-bx-fold"><span class="v2-bx-fg">' + g.faces.map(function (w) { return K().tile(w); }).join('') + '</span></span>';
+    if (g.inner) return K().tile(g.world, cls.slice(8));
+    return '<span class="' + cls + '" style="background-image:url(' + e(BoxGames.icon(g)) + ')"></span>';
+  }
+  /** そのゲームの色（--wt 上・--wb 下・--wi 字）。中のゲームは、世界の色（.v2-w-◯◯）をそのまま借りる */
+  function world(g) { return g.inner ? ' v2-w-' + g.world : ''; }
+  function paint(g) { return g.inner ? '' : ' style="--wt:' + e(g.color[0]) + ';--wb:' + e(g.color[1]) + ';--wi:' + (g.light ? '#1A1A1A' : '#FFFFFF') + '"'; }
+  function shot(g, cls) {
+    return '<div class="v2-bx-shot' + (g.shot === 'ph' ? ' is-ph' : '') + (cls ? ' ' + cls : '') + '" style="background-image:url(img/box/' + e(g.world || g.id) + '.jpg)"></div>';
+  }
+  function trial(g) { return g.trial ? '<span class="v2-bx-trial">' + e(T().おためし) + '</span>' : ''; }
+  function chips(g, first) {
+    return '<div class="v2-bx-chips"><span>' + e(first || g.label || BoxGames.catLabel(g.cat)) + '</span><span>' + K().icon('people') + e(g.ppl) + '</span>' +
+      (g.time ? '<span>' + K().icon('timer') + e(g.time) + '</span>' : '') + '</div>';
+  }
+
+  // ---------- 部屋の3つ（前の入口にあったボタン） ----------
+  function btn(act, cls, icon, label, small, extra) {
+    return '<button type="button" class="v2-btn v2-bx-btn ' + cls + '" data-home-act="' + act + '"' + (extra || '') + '>' + K().icon(icon) +
+      '<span class="v2-bx-t"><span>' + e(label) + '</span>' + (small ? '<small>' + e(small) + '</small>' : '') + '</span></button>';
+  }
+  function three() {
+    var t = T(), h = H();
+    return btn('make', 'is-white is-big', 'tv', h.つくる, h.つくる説明) +
+      '<div class="v2-bx-two">' + btn('join', 'is-glass', 'door', h.入る, h.入る説明) + btn('one', 'is-glass', 'phone', t['1台'], t['1台の説明']) + '</div>';
+  }
+
+  // ---------- いちばん上（もどる道）・ログイン中の名前 ----------
+  /** いる部屋／さっきの部屋。あったら、ほかより先に目に入る所（スマホは検索の上・PC は部屋をつくるの上） */
+  function back(v) {
+    var h = H();
+    return (v.back ? '<button type="button" class="v2-btn v2-bx-back" data-home-act="back">' + K().icon('door') + '<span>' + e(h.もどる前 + v.back + h.もどる後) + '</span></button>' : '') +
+      (v.ret ? '<button type="button" class="v2-btn v2-bx-back" data-home-act="return">' + K().icon('refresh') + '<span>' + e(v.ret) + '</span></button>' : '');
+  }
+  function who(v) { return v.who ? e(v.who + H().ログイン中) : ''; }
+
+  // ---------- さがす・種類 ----------
+  function find(v) {
+    var t = T();
+    return '<div class="v2-bx-find"><label class="v2-bx-q">' + K().icon('find') +
+        '<input type="search" data-box-q value="' + e(v.f.q) + '" placeholder="' + e(t.さがす + '（' + v.all + t.本 + '）') + '" aria-label="' + e(t.さがす説明) + '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">' +
+        '<button type="button" class="v2-bx-x" data-box-act="clear" aria-label="' + e(t.消す) + '"' + (v.f.q ? '' : ' hidden') + '>' + K().icon('close') + '</button></label>' +
+      '<button type="button" class="v2-bx-fb' + (narrowed(v) ? ' is-on' : '') + '" data-v2-open="#v2BoxF" aria-label="' + e(t.絞り込み) + '">' + K().icon('tune') + (v.pc ? '' : '<span>' + e(t.絞り込み) + '</span>') + '</button></div>';
+  }
+  function narrowed(v) { return v.f.who !== 'all' || v.f.sort !== 'cat'; }
+  function strip(v) {
+    return [{ id: 'all', label: T().ぜんぶ }].concat(v.cats).map(function (c) {
+      return '<button type="button" class="v2-bx-c" role="tab" aria-selected="' + (v.f.cat === c.id) + '" data-box-cat="' + e(c.id) + '">' + e(c.label) + '</button>';
+    }).join('');
+  }
+
+  // ---------- 一覧 ----------
+  function nm(g) { return '<b class="v2-bx-n" data-box-name>' + e(g.name) + '</b>'; }
+  /** PC の札：押すと選ぶ（もう一度押すと決める） */
+  function row(v, g) {
+    var t = T(), sub = g.party ? v.partyN + t.本 + '・' + g.ppl : g.inner ? v.party.name + t.の中 : v.f.sort === 'cat' ? g.ppl : BoxGames.catLabel(g.cat);
+    return '<button type="button" class="v2-bx-row' + (g.party ? ' is-top' : '') + '" role="option" tabindex="-1" aria-selected="' + (g.id === v.sel.id) + '" data-box-id="' + e(g.id) + '">' + tile(g) +
+      '<span class="v2-bx-t">' + nm(g) + '<small>' + e(sub) + '</small></span></button>';
+  }
+  /** スマホの札：押したらすぐ始まる。右の印は共有 */
+  function card(v, g) {
+    var t = T();
+    return '<div class="v2-bx-card" data-box-id="' + e(g.id) + '"><button type="button" class="v2-bx-go" data-box-play="' + e(g.id) + '">' + tile(g) +
+        '<span class="v2-bx-t"><span class="v2-bx-nl">' + nm(g) + trial(g) + '</span><small>' + e(g.inner ? v.party.name + t.の中 : g.blurb) + '</small></span></button>' +
+      (g.inner ? '' : '<button type="button" class="v2-bx-sh" data-box-share="' + e(g.id) + '" aria-label="' + e(g.name + t.を共有) + '">' + K().icon('share') + '</button>') + '</div>';
+  }
+  function partyCard(v, hide) {
+    var g = v.party;
+    return '<div class="v2-bx-party" data-box-id="' + e(g.id) + '"' + paint(g) + (hide ? ' hidden' : '') + '><div class="v2-bx-ph">' + tile(g) +
+      '<span class="v2-bx-t">' + nm(g) + '<small>' + e(v.partyN + T().本 + '・' + g.ppl) + '</small></span></div>' + three() + '</div>';
+  }
+  function list(v) {
+    var t = T(), seen = false;
+    var h = v.groups.map(function (x) {
+      return '<p class="v2-bx-lab">' + e(x.label) + '</p>' + x.list.map(function (g) { if (g.party) seen = true; return v.pc ? row(v, g) : g.party ? partyCard(v) : card(v, g); }).join('');
+    }).join('');
+    if (!v.n) h = '<div class="v2-bx-none" data-box-none><p>' + e(v.f.q ? '「' + v.f.q + '」' + t.見つかりません : t.ありません) + '</p><button type="button" class="v2-btn is-sec" data-box-act="all">' + e(t.ぜんぶ出す) + '</button></div>';
+    // 部屋をつくる・入る・1台で遊ぶ は、一覧から外れている間も画面の中に置いておく（ほかの道と検査が、これを押す）
+    return h + (v.pc || seen ? '' : partyCard(v, true));
+  }
+
+  // ---------- 右の大きな画面（PC） ----------
+  function head(g, first) {
+    return tile(g, 'is-big') + '<div class="v2-bx-dt"><div class="v2-bx-dn"><span data-v2-fit>' + e(g.name) + '</span>' + trial(g) + '</div><p class="v2-bx-db">' + e(g.blurb) + '</p>' + chips(g, first) + '</div>';
+  }
+  function partyDet(v, hide) {
+    var g = v.party;
+    return '<div class="v2-bx-d is-party"' + paint(g) + (hide ? ' hidden' : '') + '>' + g.shots.map(function (w, i) { return shot({ id: w }, i === 0 ? 'is-b1' : i === 1 ? 'is-b2' : ''); }).join('') +
+      head(g, v.partyN + T().本) + '<div class="v2-bx-acts"><div class="v2-bx-backs" data-box-back>' + back(v) + '</div>' + three() + '</div></div>';
+  }
+  function gameDet(v, g) {
+    var t = T(), h = H(), n = e(g.id);
+    return '<div class="v2-bx-d' + (g.inner ? ' is-inner' : '') + world(g) + '"' + paint(g) + '>' + shot(g) + head(g) + '<div class="v2-bx-acts"><div class="v2-bx-backs" data-box-back>' + back(v) + '</div>' +
+      '<button type="button" class="v2-bx-play" data-box-play="' + n + '">' + K().icon(g.inner ? 'info' : 'play') + '<span>' + e(g.inner ? t.このゲームへ : t.あそぶ) + '</span></button>' +
+      (g.inner ? btn('make', 'is-glass', 'tv', h.つくる, '', ' data-box-for="' + n + '"') : '<button type="button" class="v2-bx-share" data-box-share="' + n + '">' + K().icon('share') + '<span>' + e(t.共有) + '</span></button>') + '</div></div>';
+  }
+  function det(v) { return v.sel.party ? partyDet(v) : gameDet(v, v.sel) + partyDet(v, true); }
+
+  // ---------- 絞り込みの枠 ----------
+  function opts(v, key, L) {
+    return '<div class="v2-bx-pick">' + L.map(function (o) {
+      return '<button type="button" class="v2-bx-c" data-box-set="' + key + '" data-v="' + e(o.id) + '" aria-pressed="' + (v.f[key] === o.id) + '">' + e(o.label) + (o.n ? '<small>' + o.n + '</small>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function panel(v) {
+    var t = T();
+    return '<h3>' + e(t.種類) + '</h3>' + opts(v, 'cat', [{ id: 'all', label: t.ぜんぶ }].concat(v.cats)) +
+      '<h3>' + e(t.だれと) + '</h3>' + opts(v, 'who', [{ id: 'all', label: t.ぜんぶ }, { id: 'solo', label: t.ひとりで }, { id: 'friend', label: t.友だちと }]) +
+      '<h3>' + e(t.ならび) + '</h3>' + opts(v, 'sort', [{ id: 'cat', label: t.種類ごと }, { id: 'new', label: t.新しい順 }, { id: 'name', label: t.名前順 }]);
+  }
+  function count(v) { return v.n + T().本を見る; }
+
+  // ---------- 画面ぜんぶ ----------
+  function shell(v) {
+    var t = T(), V = K(), hd = V.hdHtml('', t.見出し);
+    var ls = '<div class="v2-bx-list" data-box-list' + (v.pc ? ' role="listbox" aria-label="' + e(t.見出し) + '"' : '') + '>' + list(v) + '</div>';
+    var st = '<div class="v2-bx-strip" data-box-strip role="tablist" aria-label="' + e(t.種類) + '">' + strip(v) + '</div>';
+    var whoP = '<p class="v2-hint" data-box-who' + (v.who ? '' : ' hidden') + '>' + who(v) + '</p>';
+    var body = v.pc
+      ? '<div class="v2-in v2-bx-pc" data-box-form="pc"><div class="v2-bx-side"><div class="v2-bx-top">' + hd + V.cornerHtml({}) + '</div>' + find(v) + st + ls +
+          '<p class="v2-bx-keys">' + [['↑', '↓', t.キー.えらぶ], ['←', '→', t.種類], ['/', '', t.キー.さがす], ['Enter', '', t.キー.決める]].map(function (k) {
+            return '<span><kbd>' + k[0] + '</kbd>' + (k[1] ? '<kbd>' + k[1] + '</kbd>' : '') + e(k[2]) + '</span>';
+          }).join('') + '</p>' +
+          '</div><div class="v2-bx-view" data-box-det>' + det(v) + '</div><div class="v2-bx-foot">' + whoP + V.contactHtml() + '</div></div>'
+      : V.brandHtml() + V.cornerHtml({}) + '<div class="v2-in is-noband v2-bx-sp" data-box-form="sp">' + hd + '<div class="v2-bx-backs" data-box-back>' + back(v) + '</div>' + find(v) + st +
+          '<div class="v2-bx-scroll" data-box-scroll>' + ls + '<div class="v2-bx-foot">' + whoP + V.contactHtml() + '</div></div></div>';
+    return V.bgHtml() + body + V.scrimHtml() +
+      V.sheetHtml({ id: 'v2BoxF', cls: 'v2-bx-sheet', title: t.絞り込み, body: '<div data-box-panel>' + panel(v) + '</div>',
+        foot: '<button type="button" class="v2-btn is-sec" data-box-act="reset">' + e(t.もとに) + '</button><button type="button" class="v2-btn is-pri" data-box-n data-v2-close>' + e(count(v)) + '</button>' }) +
+      V.scrimHtml(true);
+  }
+  return { shell: shell, list: list, strip: strip, back: back, who: who, det: det, panel: panel, count: count, narrowed: narrowed };
+});

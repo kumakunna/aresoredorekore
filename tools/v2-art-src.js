@@ -13,6 +13,10 @@ var ICONS = {
   back:'<path '+S+' d="M19 12H5M11 6l-6 6 6 6"/>',
   next:'<path '+S+' d="M5 12h14M13 6l6 6-6 6"/>',
   chev:'<path '+S+' d="M9 5l7 7-7 7"/>',
+  // 指示80 束3：箱の中（さがす・絞り込み・共有。見本の絵）
+  find:'<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M15.6 15.6L21 21M17.5 10.2a7.3 7.3 0 1 1-14.6 0 7.3 7.3 0 0 1 14.6 0z"/>',
+  tune:'<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M3 7h9M20 7h1M3 17h2M13 17h8"/><circle cx="16" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="9" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2.8"/>',
+  share:'<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/>',
   check:'<path '+S+' stroke-width="3" d="M5 12.5l4.5 4.5L19 7"/>',
   info:'<circle '+S+' cx="12" cy="12" r="9"/><path '+S+' d="M12 11v6"/><circle fill="currentColor" cx="12" cy="7.6" r="1.5"/>',
   rules:'<rect '+S+' x="5" y="3" width="14" height="18" rx="2.5"/><path '+S+' d="M9 8h6M9 12h6M9 16h4"/>',

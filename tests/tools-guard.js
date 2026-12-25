@@ -6,6 +6,9 @@
 // 物差し（check.js の K1・K2・K5・K6・K7）が効くかは、実ブラウザでしか測れないので tools/v2-shot.js が毎回自分で確かめる（K9）
 
 const { createRunner, assert, assertEqual } = require('./harness');
+const cp = require('child_process');
+const fs = require('fs');
+const path = require('path');
 const { 古い入口なら } = require('../tools/cdp');
 const { labHtml } = require('../tools/v2-lab/serve');
 
@@ -37,6 +40,17 @@ const { labHtml } = require('../tools/v2-lab/serve');
     assert(a.length > 20, '自分の問題が入っている');
     assertEqual(a, b, '2回作っても同じ問題');
     assert(/Math\.random=\(function 乱数/.test(labHtml({ scene: 'fes2-play' })), 'ページの中の乱数にも種を決める');
+  });
+
+  await r.test('--quick（短い検査を全部）：長い検査の表に、もう無い名前が残っていない。表に無い検査は、必ず走る（落とし穴4・20）', async () => {
+    const 一覧 = (...a) => cp.execFileSync(process.execPath, ['tools/run-tests.js', '--list', ...a], { cwd: path.join(__dirname, '..'), encoding: 'utf8' })
+      .split('\n').map((x) => (/\]\s+(\S+\.js)$/.exec(x) || [])[1]).filter(Boolean);
+    const 全部 = 一覧(), 短い = 一覧('--quick');
+    const 表 = /const 長い = \[([\s\S]*?)\]/.exec(fs.readFileSync(path.join(__dirname, '..', 'tools/run-tests.js'), 'utf8'))[1].match(/'[^']+'/g).map((x) => x.slice(1, -1) + '.js');
+    assertEqual(表.filter((f) => 全部.indexOf(f) < 0).join('・'), '', '長い検査の表に残っている、もう無い名前');
+    assertEqual(全部.filter((f) => 短い.indexOf(f) < 0).sort().join('・'), 表.slice().sort().join('・'), '--quick で休むのは、表にある物だけ');
+    assert(短い.length > 80, '短い検査は全部走る（いま ' + 短い.length + '本）');
+    assertEqual(一覧('--quick', '--with', 'shelf,aresore').filter((f) => 短い.indexOf(f) < 0).sort().join('・'), 'aresore-lap.js・aresore.js・shelf.js', '--with で、長い検査を足せる');
   });
 
   r.finish();

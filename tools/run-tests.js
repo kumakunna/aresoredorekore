@@ -28,6 +28,8 @@
 //   node tools/run-tests.js --only shelf   # 名前に shelf を含むものだけ
 //   node tools/run-tests.js --short    # 赤のスイートと、まとめ・赤・最後の1行だけ（判定は同じ）
 //   node tools/run-tests.js --limit-min 20   # 1本の時間切れ（分）。既定20
+//   node tools/run-tests.js --quick          # 短い検査を全部（長い検査は回さない。小さい直しの時・下の「長い」）
+//   node tools/run-tests.js --quick --with shelf,aresore   # ＋名前にこの字を含む長い検査も
 //
 // ── 並走の決めごと（落とし穴11の読み直し）────────────
 //
@@ -94,8 +96,26 @@ function 単独か(f) {
   return null;
 }
 
+/**
+ * **--quick（短い検査を全部）**：くまくんの決め 2026-12-25「小さい直しは、関係する検査だけ。全部は、大きく変えた時と1日1回」。
+ *
+ * 133本の時間の9割を、30秒をこえる28本が使っている。のこりの105本は合わせて10分くらいなので、選ばずに毎回ぜんぶ回す
+ * （v3.02 の全部の検査で見つかった赤4件のうち3件は、関係するとは思わなかった短い検査だった）。
+ * 長い物は、さわった所に関わる物だけを --with で足す（どれを足すかは docs/道具の使い方.md の表）。
+ *
+ * **手で持つのは、長い物の表だけ。**表に無い物は短いとみなして必ず走るので、新しい検査が静かに外れることはない（落とし穴4・20）。
+ * 測ったのは 2026-12-25（クラウドの2コア・2本並走）
+ */
+const 長い = ['rt-screens', 'smoke', 'clear-fx', 'now-line', 'wolf-vote', 'aresore-lap', 'fes-screens', 'shelf', 'fixes52', 'aresore',
+  'fes-rejoin', 'settings', 'fixes79', 'realtime-auction', 'box-screens', 'home-screens', 'bomb-finale', 'fixes48', 'fixes45', 'fes-tv-watch',
+  'tier-gate', 'realtime-soroe', 'tutorial', 'fes', 'realtime-pittari', 'secrecy-gates', 'realtime-falsetrue', 'fes-revive'].map((f) => f + '.js');
+const 速く = !!opt('quick', false);
+const 足す = opt('with', null);
 // `--only shelf,smoke` のように , で区切ると、どれかを含むものを走らせる
-const 対象 = すべて.filter((f) => !絞り || 絞り === true || String(絞り).split(',').some((x) => f.indexOf(x) >= 0));
+const どれかを含む = (字, f) => !!字 && 字 !== true && String(字).split(',').some((x) => x && f.indexOf(x) >= 0);
+const 絞った = すべて.filter((f) => !絞り || 絞り === true || どれかを含む(絞り, f));
+const 休み = 絞った.filter((f) => 速く && 長い.indexOf(f) >= 0 && !どれかを含む(足す, f));
+const 対象 = 絞った.filter((f) => 休み.indexOf(f) < 0);
 const 単独組 = 対象.filter((f) => 単独か(f));
 const 並走組 = 対象.filter((f) => !単独か(f));
 
@@ -195,7 +215,7 @@ function 印字(r) {
 
 (async function main() {
   const t0 = Date.now();
-  console.log('■ 全スイート（' + 対象.length + '本／並走上限 ' + 並走上限 +
+  console.log('■ ' + (速く ? '短い検査' : '全スイート') + '（' + 対象.length + '本／並走上限 ' + 並走上限 +
     '／空きメモリ ' + (os.freemem() / 1073741824).toFixed(1) + 'GB）');
   if (単独組.length) console.log('  単独で回す ' + 単独組.length + '本：' + 単独組.map((f) => f.replace(/\.js$/, '')).join('・'));
   console.log('');
@@ -233,6 +253,9 @@ function 印字(r) {
   console.log('  終了コード  ' + (終了コード異常.length ? '異常 ' + 終了コード異常.length + '本：' +
     終了コード異常.map((r) => r.file + '(' + (r.signal || r.code) + ')').join('・') : 'すべて0'));
   console.log('  かかった時間 ' + ((Date.now() - t0) / 1000).toFixed(1) + '秒');
+  if (休み.length) console.log('  回していない ' + 休み.length + '本（長い検査）：' + 休み.map((f) => f.replace(/\.js$/, '')).join('・'));
+  const 長くなった = 速く ? 結果.filter((r) => r.ms > 60000 && 長い.indexOf(r.file) < 0) : [];
+  if (長くなった.length) console.log('  1分をこえた：' + 長くなった.map((r) => r.file).join('・') + '  ← tools/run-tests.js の「長い」に足すこと');
   const 回し直し = 結果.filter((r) => r.回し直した);
   if (回し直し.length) {
     console.log('  **回し直し  ' + 回し直し.length + '本**：' +
@@ -284,7 +307,8 @@ function 印字(r) {
     && 合計件数 > 0
     && 合計成功 === 合計件数;
   console.log('');
-  console.log(緑 ? '緑：スイート数・件数・終了コードの3つがそろいました。' :
+  // 長い検査を休んだ時は、全部を回した時の1行（門の証拠に使う）と見分けがつくように書く
+  console.log(緑 ? (休み.length ? '緑（短い検査だけ。長い検査 ' + 休み.length + '本は回していない）' : '緑') + '：スイート数・件数・終了コードの3つがそろいました。' :
     '赤：スイート数・件数・終了コードのどれかが欠けています。');
   process.exit(緑 ? 0 : 1);
 })();

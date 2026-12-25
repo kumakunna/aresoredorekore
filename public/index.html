@@ -626,6 +626,9 @@
   .p-name{flex:1;font-weight:700;font-size:15px;}
   .p-score{font-family:'DotGothic16', monospace;font-size:24px;color:var(--stamp-deep);min-width:34px;text-align:right;}
   .score-actions{display:flex;flex-direction:column;gap:10px;margin-top:auto;}
+  .score-actions.is-two{flex-direction:row;}   /* 指示82：「おわる」「もう1周」。設定の画面の「もどる」「つぎへ」と同じ並び */
+  .score-actions.is-two > .btn{flex:1;margin-top:0;}
+  .score-actions.is-two > .btn-outline{flex:none;width:116px;}
 
   /* 第32弾-C-3：手渡しの順番。誰の次に誰かが分かれば、スマホが止まらない */
   .wolf-order{
@@ -801,7 +804,7 @@
     font-size:clamp(30px,11vw,52px);line-height:1.25;
     text-shadow:0 3px 18px rgba(0,0,0,0.30);
   }
-  .fx-banner-sub{margin-top:12px;font-size:16px;font-weight:700;opacity:.92;line-height:1.6;}
+  .fx-banner-sub{margin-top:12px;font-size:16px;font-weight:700;opacity:.92;line-height:1.6;white-space:pre-line;}   /* 改行（\n）で2行に分けられる（指示82） */
   .fx-banner-skip{
     position:absolute;bottom:26px;left:0;right:0;
     font-size:11.5px;opacity:.65;letter-spacing:.08em;
@@ -8245,6 +8248,7 @@
   #app.is-dress.v2-w-aresore .screen:not(.v2) .wolf-handoff > .wolf-handoff-label{margin-top:auto;}
   #app .dr.dr .wolf-handoff-label{font-weight:900;font-size:18px;line-height:1.4;letter-spacing:0;color:var(--wi);}
   #app .dr.dr .wolf-handoff-name{margin:8px 0 12px;font-family:var(--v2-jp);font-weight:900;font-size:clamp(30px,calc((min(100vw,460px) - 52px) / var(--n,5)),60px);line-height:1.15;color:var(--wi);text-shadow:none;overflow-wrap:anywhere;}
+  #app .dr.dr .wolf-handoff-sub:has(+ .is-note){margin-bottom:4px;}
   #app .dr.dr .wolf-handoff-sub{margin:0 0 22px;text-wrap:balance;font-weight:900;font-size:16px;line-height:1.55;color:var(--wi);}
   #app .dr.dr .wolf-order{gap:6px;margin:0 0 20px;font-weight:900;font-size:13px;color:var(--wi);}
   #app .dr.dr .wo-sep{display:none;}
@@ -8348,6 +8352,11 @@
   #app .dr.dr .p-score{padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:26px;line-height:1.1;color:var(--wi);}
   #app .dr.dr .player-row:first-child{border:3px solid var(--wi);background:var(--wc2);}
   #app .dr.dr .reveal-title{margin:0 0 18px;font-family:var(--v2-jp);font-weight:900;font-size:40px;line-height:1.25;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .reveal-title > small{display:block;font-size:20px;line-height:1.4;overflow-wrap:anywhere;}
+  /* 指示82：つぎの人へのボタンは、ほかの画面と同じ下の位置。点の一覧は、残った場所の真ん中（人が多い時は、上から並べて下へ送れる） */
+  #app .dr#scr-reveal > .reveal-title{margin-top:auto;}
+  #app .dr#scr-reveal > .reveal-list{margin-bottom:auto;}
+  #app .dr#scr-reveal > .btn-main{margin-top:18px;position:sticky;bottom:0;flex:none;}
 
   /* ---------- 8. あれそれどれこれ・話し合い（scr-play） ---------- */
   #app .dr.dr .play-topbar{min-height:44px;padding:0 48px 0 0;margin-bottom:16px;}
@@ -9079,14 +9088,14 @@
 
   <!-- 4c: 設定ウィザード・出題者 -->
   <div class="screen" id="scr-set-describer">
-    <div class="wiz-head"><span class="wiz-step" id="wizStepDescriber"></span><h2 class="scr-title">出題者</h2></div>
-    <p class="wiz-lead">出題する人を決めておくと進行がスムーズです（任意）。</p>
+    <div class="wiz-head"><span class="wiz-step" id="wizStepDescriber"></span><h2 class="scr-title">説明する人</h2></div>
+    <p class="wiz-lead">えらばなければ、名簿の順に、全員が1回ずつ説明します。</p>
     <div class="wiz-body">
       <div class="describer-section" id="describerSection">
-        <div class="tp-label">出題者（任意）</div>
+        <div class="tp-label">ずっと同じ人が説明する時だけ えらぶ</div>
         <div class="handicap-picker" id="describerChips"></div>
-        <div class="toggle-row-mini" id="describerScoreRow" style="display:none;">
-          <div class="mic-status">伝わったら出題者にもボーナス得点</div>
+        <div class="toggle-row-mini" id="describerScoreRow">
+          <div class="mic-status">当ててもらえたら、説明した人にも1点<span id="describerScoreNote"></span></div>
           <div class="switch" id="describerScoreToggle"></div>
         </div>
       </div>
@@ -10509,16 +10518,18 @@
   </div>
 
   <!-- 6.5: あれそれどれこれの手渡し（第32弾-C-2）
-       カウントダウンの直後に1回だけ入る。
+       1人の番の始めに、いつも入る。
        ここまで「誰が説明するのか」が画面のどこにも出ないまま
        いきなりお題が出ていたので、初めての人が固まっていた。
-       この画面がやることは1つ（スマホを渡す）だけにしてある。 -->
+       この画面がやることは1つ（スマホを渡す）だけにしてある。
+       指示82：3-2-1 は、受け取った人がここを押してから鳴る（前は、渡す前に数え終わっていた） -->
   <div class="screen" id="scr-topic-pass">
     <div class="wolf-handoff">
       <div class="wolf-handoff-label">📱 スマホをわたす</div>
       <div class="wolf-handoff-name" id="topicPassName">-</div>
       <div class="wolf-handoff-sub" id="topicPassSub">この人が説明します</div>
-      <button class="btn btn-main" id="topicPassBtn">わたしました</button>
+      <div class="wolf-handoff-sub is-note">受け取った人が押すと、3・2・1 で始まります</div>
+      <button class="btn btn-main" id="topicPassBtn">うけとった！ スタート</button>
     </div>
   </div>
 
@@ -10883,9 +10894,11 @@
 
   <!-- 8: reveal -->
   <div class="screen" id="scr-reveal">
-    <div class="reveal-title">ラウンド終了！</div>
+    <div class="reveal-title" id="revealTitle">ラウンド終了！</div>
     <div class="wolf-result-topic" id="survivalBanner" style="display:none;"></div>
     <div class="reveal-list" id="revealList"></div>
+    <!-- 指示82：まだ説明していない人がいる時だけ出る。押すと「スマホをわたす」へ（1周が終わった時は、自分で結果へ進む） -->
+    <button class="btn btn-main" id="revealNextBtn" style="display:none;"></button>
   </div>
 
   <!-- 9: score -->
@@ -10898,7 +10911,9 @@
     <div class="score-actions">
       <!-- 第32弾-C-7：出口は「つぎは？」画面に一本化した。
            結果を見る画面と、次を決める画面を分ける（原則A） -->
+      <!-- 指示82：あれそれどれこれは「もう1周」と「おわる」（出し分けは enterScore）。ほかのゲームは今までどおり「つぎは？」だけ -->
       <button class="btn btn-main" id="toNextBtn">つぎは？</button>
+      <button class="btn btn-main" id="lapAgainBtn" style="display:none;"></button>
     </div>
   </div>
 
@@ -11378,7 +11393,7 @@
   var MODES = [
     {id:"normal", icon:"🙂", title:"通常プレイ", sub:"3分ラウンド・封印ワードなし", timer:180, advanced:false, strict:false, oneWord:false,
       opts:{describe:'human', seal:'none', survival:false, showSeal:true},
-      bullets:["出題者がお題を言葉だけで説明する","ほかの人はお題が何かを当てる","名前を言う・見せる・ジェスチャーは禁止","制限時間内にたくさん当てよう"]},
+      bullets:["1人が、お題を言葉だけで説明する","ほかの人は、お題が何かを当てる","名前を言う・見せる・ジェスチャーは禁止","当てた人と、説明した人に1点ずつ（2人の時は、当てた人だけ）","全員が1回ずつ説明したら、結果が出る"]},
     {id:"seal",   icon:"🔒", title:"封印ワード",   sub:"3分ラウンド・禁止ワードを自動表示", timer:180, advanced:true, strict:false, oneWord:false,
       opts:{describe:'human', seal:'on', survival:false, showSeal:true},
       bullets:["通常プレイと同じルールで説明・回答する","お題ごとに禁止ワードが自動で表示される","禁止ワードを使わずに説明しよう"]},
@@ -11502,7 +11517,7 @@
       bullets:["1対1のトーナメント形式","問題は対戦する2人の端末へ同時に届く","読み上げか、文字で出すかをえらべる","早押しの判定はサーバーが受け取った順","先に決めた数だけ正解した方が勝ち上がり","人数が奇数だと不戦勝が出ることがある"]},
     {id:"survival", icon:"💀", title:"サバイバル勝ち抜き戦", sub:"毎ラウンド最下位が脱落・最後の1人が優勝", timer:180, advanced:false, strict:false, oneWord:false, survival:true,
       opts:{describe:'human', seal:'none', survival:true, showSeal:true},
-      bullets:["通常プレイと同じルールで進める","毎ラウンド最下位が脱落する（同点なら全員）","脱落した人は、以降のラウンドで得点できない","最後まで残った1人が優勝"]},
+      bullets:["順番に説明して、ほかの人が当てる（通常プレイと同じ）","番ごとに、当てた数がいちばん少ない人が脱落（同点なら全員）","説明した人は、その番は脱落しない","のこり2人になったら、1回ずつ説明して、多く当てた人が優勝"]},
     {id:"buzzer", icon:"🥊", title:"早押しトーナメント", sub:"1vs1勝ち抜き・先に3問正解した方が勝ち", advanced:false, strict:false, oneWord:false, buzzer:true, hidden:true, game:'buzzer',
       bullets:["1対1のトーナメント形式","早く正解した方が1ポイント","先に3ポイントで勝ち上がり","人数が奇数だと不戦勝が出ることがある","最後まで勝ち残った1人が優勝"]},
     // ---- 第38弾：相場オークション（作り直し）。どちらも1人1台・部屋が必須 ----
@@ -14236,6 +14251,7 @@
       state.needPlayerSetup = false;
       goTo('scr-setup');
     } else {
+      lapFresh();   // 指示82：「おわる」で終えた勝負のあとなら、0点から
       goTo('scr-mode');
     }
   }
@@ -14376,7 +14392,8 @@
     // 新しいカセットが増えるたびに足し忘れて素通りする（第43弾で11モードが該当した）
     // noSettings：始める前に決めることが無いゲーム（指示79 1-1）。お題も問題の数も時間も進行役が持っている。
     //   「どう遊ぶ？」のボタンは「これで遊ぶ」1つになり、設定の画面を1枚も通らない（modeSteps がこの印を見る）
-    { id:'aresoredorekore', title:'あれそれどれこれ', icon:'🎴', sub:'ことばで説明して当てる', maxPlayers:8, usesTopicPool:true, playOptions:true },
+    { id:'aresoredorekore', title:'あれそれどれこれ', icon:'🎴', sub:'ことばで説明して当てる', maxPlayers:8, usesTopicPool:true, playOptions:true,
+      quickStart:true },   // 指示82：設定（5枚）はとばして始める。変えたい人だけ「設定を変える」から開く（どう遊ぶ？の画面）
     { id:'wordwolf',        title:'ワードウルフ',       icon:'🐺', sub:'1人だけ違うお題・話し合って探り合う', maxPlayers:0 },
     { id:'wolfrole',        title:'人狼',               icon:'🌙', sub:'役職を配って夜と昼をくり返す・進行役は不要', maxPlayers:0 }, // 0＝上限なし
     // 第27弾：カセット「爆弾解除」の中の1つ目のゲーム。
@@ -14558,8 +14575,8 @@
     customTimer: null,
     timerEnabled: true,
     hardMode: false,
-    describerPlayerId: null,
-    describerScores: false,
+    describerPlayerId: null,   // ずっと同じ人が説明する時だけ入る。null ＝ 名簿の順に全員（指示82）
+    describerScores: true,     // 当ててもらえたら、説明した人にも1点（指示82・くまくんの答え 2026-12-25）
     wolfCount: 1,
     wolfAware: false,
     seenRules: {},
@@ -17353,8 +17370,14 @@
     v2ScrollHint(scr.querySelector('.v2-oscroll'));
     // 指示79 1-1：決めることが無いゲームは、ボタンを1つだけに（「つぎへ（設定）」と「おまかせで始める」を並べない）
     var 決めない = !modeSteps(sel).length;
-    el('modeNextBtn').textContent = 決めない ? UiText.HOME.えらぶ.これで : UiText.HOME.えらぶ.設定へ;
-    el('modeAutoBtn').style.display = 決めない ? 'none' : '';
+    // 指示82：設定をとばして始めるゲーム（GAMES の印 quickStart）は、大きいボタンが「これで遊ぶ」、小さいほうが「設定を変える」。
+    // **2つのボタンの役目は変えない**（modeNextBtn＝設定を開く・modeAutoBtn＝とばす）。字・大きさ・並びだけを入れかえる
+    var とばす = !決めない && !!gameById(state.selectedGameId).quickStart, 開く = el('modeNextBtn'), すぐ = el('modeAutoBtn'), E = UiText.HOME.えらぶ;
+    開く.textContent = 決めない ? E.これで : とばす ? E.設定を変える : E.設定へ;
+    すぐ.textContent = とばす ? E.これで : E.おまかせ;
+    すぐ.style.display = 決めない ? 'none' : '';
+    [[開く, !とばす], [すぐ, とばす]].forEach(function(b){ b[0].classList.toggle('is-pri', b[1]); b[0].classList.toggle('is-lite', !b[1]); });
+    開く.parentNode.insertBefore(とばす ? すぐ : 開く, とばす ? 開く : すぐ);
     renderScorePreview();
     renderModeRoomNote();
   }
@@ -18245,7 +18268,10 @@
   });
   function applyModeDefaults(){
     var m = modeById(state.selectedModeId);
+    // 指示82：設定をとばすゲームでは、設定を開いて決めた時間を、次の「これで遊ぶ」で黙って元にもどさない（遊び方を変えたら、その遊び方の時間から）
+    if(gameById(gameIdForMode(m.id)).quickStart && state.timerFor === m.id && state.customTimer) return;
     state.customTimer = m.timer || 180;
+    state.timerFor = null;
   }
   function startWizard(){
     applyModeDefaults();
@@ -18282,6 +18308,7 @@
     state.wizIndex--; goTo._back = true; gotoWizardStep();
   }
   function finishWizard(){
+    if(state.wizSteps && state.wizIndex > 0 && state.wizIndex >= state.wizSteps.length) state.timerFor = state.selectedModeId;   // 指示82：設定を最後まで通った（とばした時は、数え番が 0 のまま）
     /**
      * 指示60 B-2：**部屋では、ここでルールを挟まない。**
      * 待合に戻ると、進行役も含めた全員が部屋のルール画面（scr-rt-rules・「準備OK」）を通る。
@@ -18636,13 +18663,15 @@
     el('describerChips').innerHTML = state.players.map(function(p){
       return '<span class="hp-chip'+(state.describerPlayerId===p.id?' on':'')+'" data-id="'+p.id+'">'+escapeHtml(p.name)+'</span>';
     }).join('');
-    el('describerScoreRow').style.display = state.describerPlayerId ? 'flex' : 'none';
     el('describerScoreToggle').classList.toggle('on', state.describerScores);
+    el('describerScoreNote').textContent = state.players.length < 3 ? '（2人の時は、いつも同じ点になるので入りません）' : '';
   }
   el('describerChips').addEventListener('click', function(e){
     var chip = e.target.closest('.hp-chip');
     if(!chip) return;
     state.describerPlayerId = (state.describerPlayerId === chip.dataset.id) ? null : chip.dataset.id;
+    // 指示82：順番に説明する時は「説明した人にも1点」が始めの形。ずっと同じ人だと、その人がいつも1位になるので、始めは切っておく（下のスイッチで入れられる）
+    state.describerScores = !state.describerPlayerId;
     renderDescriberPicker();
   });
   el('describerScoreToggle').addEventListener('click', function(){
@@ -18785,6 +18814,7 @@
     // おまかせ：設定は飛ばすが、初回のルール説明は飛ばさない。
     // （ここで直接 scr-ready へ行くと、はじめて遊ぶモードでも説明が出ないままになる）
     if(!guardPlayersForFlow()) return;
+    state.wizIndex = 0;   // 設定は通っていない（finishWizard が見る）
     applyModeDefaults();
     finishWizard();
   });
@@ -28399,7 +28429,10 @@
       var wt = m.wolfMulti ? (state.wmCfg.turnLimit || 3) : 1;
       return { min: round(wt * (sec + 60) + n * 15 + 60), perRound: false };
     }
-    // あれそれどれこれ系：終わりを決めずに遊ぶので、1ラウンドあたりで出す
+    // 勝ち抜き：1人の番ごとに1人ずつ減って、最後の2人だけ2回（指示82）。AI が説明する時は、最後も1回
+    var 今の = m.id === state.selectedModeId;
+    if(今の ? optSurvival() : !!(m.opts && m.opts.survival)) return { min: round((今の && isAIDescribe() ? n - 1 : n) * (sec + 20)), perRound: false };
+    // あれそれどれこれ系：全員が1回ずつ説明する長さ（1周）で出す
     return { min: round(n * (sec + 20)), perRound: true };
   }
 
@@ -28410,8 +28443,8 @@
       return '<span class="opt-tag">'+t.icon+' '+escapeHtml(t.label)+'</span>';
     }).join('');
     var est = estimatePlayMinutes();
-    // AI が読む・AI がヒントを出す遊び方は、説明する人がいない。1回の長さ（時計の分）だけを書く
-    if(est.perRound && isAIDescribe()) est = { min: Math.max(1, Math.round(((state.timerEnabled && state.customTimer) || (modeById(state.selectedModeId) || {}).timer || 180) / 60)), ひと番: true };
+    // AI が読む・AI がヒントを出す遊び方と、ずっと同じ人が説明する設定は、全員に回らない。1回の長さ（時計の分）だけを書く
+    if(est.perRound && !lapRotates()) est = { min: Math.max(1, Math.round(((state.timerEnabled && state.customTimer) || (modeById(state.selectedModeId) || {}).timer || 180) / 60)), ひと番: true };
     el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b> '+escapeHtml(names)+
       '<div class="ready-est" id="readyEst">⏳ ' +
         (est.ひと番 ? '1回 だいたい ' : est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分</div>' +
@@ -28458,7 +28491,7 @@
     btn.addEventListener('pointercancel', onEnd);
     return { reset: reset };
   }
-  var readyHold = makeHoldButton('holdBtn', 'holdRing', function(){ goTo('scr-countdown'); });
+  var readyHold = makeHoldButton('holdBtn', 'holdRing', function(){ play.lapLast = null; lapStart(); startTurn(); });
   function resetHoldRing(){ readyHold.reset(); }
 
   // ===================== 6. countdown =====================
@@ -28510,12 +28543,8 @@
           } else if(m.auction){
             initAuctionRound();
             startAuctionRound();
-          } else if(needsTopicPass()){
-            // 第32弾-C-2：人が説明するモードは、スマホを出題者に渡してから始める。
-            // ここを飛ばすと、誰が説明するのか決まらないままお題が出てしまう
-            goTo('scr-topic-pass');
           } else {
-            goTo('scr-play');
+            goTo('scr-play');   // 人が説明する遊び方は、スマホを渡し終わってから数えている（指示82・startTurn）
           }
         }, fxMs(550));
       }
@@ -31517,12 +31546,67 @@
     play.roundStartScores = {};
     play.titlePending = {}; // 第26弾-4：お題ごとに数えた称号のぶんも、ラウンドごとに仕切り直す
     state.players.forEach(function(p){ play.roundStartScores[p.id] = p.score; });
-    if(!isAIDescribe() && state.describerPlayerId){
-      var idx = state.players.findIndex(function(p){ return p.id === state.describerPlayerId; });
-      play.describerIndex = (idx === -1) ? null : idx;
-    } else {
-      play.describerIndex = null;
-    }
+    // だれが説明するかは、番の始め（startTurn）で決まっている（指示82）
+  }
+  /**
+   * ===== 指示82：あれそれどれこれの「1周」（くまくんの答え 2026-12-25） =====
+   *
+   * 名簿の順に全員が1回ずつ説明したら1周。**1周が終わった所で、結果を出す。**
+   * 前は1人の番が終わるたびに結果と「つぎは？」が出て、遊びの終わりが無かった。
+   *   ・AI が説明する遊び方と、ずっと同じ人が説明する設定は、回す相手がいないので、1回で1周
+   *   ・勝ち抜き（サバイバル）は、優勝が決まるまで順番に回す。脱落した人には回らない（脱落の決め方は enterReveal）
+   *
+   * 覚えるのは「この1周で説明した人」と「1周の始めの点」の2つだけ。
+   * **境界は lapStart の1か所**（「長押しでスタート」と「もう1周」が呼ぶ）。人は id で覚えるので、
+   * 途中で名前を変えても、人をふやしても、へらしても、残りの人に正しく回る
+   */
+  function lapStart(){
+    play.lapDone = {};
+    play.lapStartScores = {};
+    state.players.forEach(function(p){ play.lapStartScores[p.id] = p.score; });
+    if(!state.players.some(function(p){ return p.eliminated; })) play.championAwarded = false;   // 新しい勝ち抜き
+  }
+  /** ずっと同じ人が説明する設定の、その人（名簿から抜けた人・脱落した人は数えない） */
+  function fixedDescriber(){
+    if(optSurvival()) return null;   // 勝ち抜きでは決められない（前の遊び方でえらんだ人が残っていても使わない）
+    return state.players.find(function(p){ return p.id === state.describerPlayerId && !p.eliminated; }) || null;
+  }
+  /** 順番に説明する遊び方か */
+  function lapRotates(){ return needsTopicPass() && !fixedDescriber(); }
+  /** 残っている人（脱落していない人） */
+  function lapAlive(){ return state.players.filter(function(p){ return !p.eliminated; }); }
+  /** この1周で、まだ説明していない人（名簿の順。勝ち抜きの最後の2人で、いま説明した人が続けてもう1回にならないように、その人だけは後ろ） */
+  function lapWaiting(){
+    var w = lapAlive().filter(function(p){ return !(play.lapDone || {})[p.id]; });
+    if(w.length > 1 && w[0].id === play.lapLast) w.push(w.shift());
+    return w;
+  }
+  /** 「◯◯さん」。名前がもう「くん」「ちゃん」などで終わっている人には足さない（「おじいちゃんさん」にしない） */
+  function nameSan(name){ return /(さん|くん|ちゃん|さま|様|君|先生)$/.test(name) ? name : name + 'さん'; }
+  function describerNow(){ return play.describerIndex != null ? (state.players[play.describerIndex] || null) : null; }
+  /** 次の番の始め。説明する人を決めて、スマホを渡す画面へ（渡す相手がいない遊び方は、そのまま 3-2-1 へ） */
+  function startTurn(){
+    turnDescriber();
+    goTo(needsTopicPass() ? 'scr-topic-pass' : 'scr-countdown');
+  }
+  function turnDescriber(){
+    var p = needsTopicPass() ? (fixedDescriber() || lapWaiting()[0] || null) : null;
+    play.describerIndex = p ? state.players.indexOf(p) : null;
+  }
+  /**
+   * 説明した人にも1点を入れるか。**2人の時は入れない**——当てた人も説明した人も、いつも同じ点になって、
+   * 勝ち負けが決まらない（勝ち抜きの最後の2人も同じで、いつまでも終わらない）
+   */
+  function describerGetsPoint(){ return !!state.describerScores && lapAlive().length >= 3; }
+  /** 名簿を直した時（⚙）：いま説明している人の場所を引き直す。抜けた人の番を待っていたら、次の人へ */
+  function lapAfterMembers(before){
+    if(!before) return;
+    var i = state.players.findIndex(function(p){ return p.id === before.id; });
+    play.describerIndex = i >= 0 ? i : null;
+    var cur = (document.querySelector('.screen.active') || {}).id;
+    if(cur === 'scr-topic-pass'){ if(i < 0) turnDescriber(); enterTopicPass(); }
+    else if(cur === 'scr-play') renderDescriber();
+    else if(cur === 'scr-reveal') revealNext();
   }
   /**
    * 第32弾-C-2：手渡し画面を挟むかどうか。
@@ -31530,18 +31614,18 @@
    * 渡す相手がいない（挟むと意味のないタップが1回増えるだけになる）。
    */
   function needsTopicPass(){
-    var m = modeById(state.selectedModeId) || {};
-    if(m.wolf || m.wolfRole || m.bomb || m.quiz || m.buzzer || m.auction) return false;
-    return !isAIDescribe();
+    // 指示82：聞かれる所が「数え終わった所」から「長押しの所」（全部のゲームが通る）に変わったので、
+    // 「ほかのゲームの印が1つも無ければ」ではなく「あれそれどれこれなら」で決める（足したゲームが黙って落ちてこない・落とし穴4）
+    return isOptionGame() && !isAIDescribe();
   }
   function enterTopicPass(){
-    var d = (play.describerIndex != null) ? state.players[play.describerIndex] : null;
-    el('topicPassName').textContent = d ? d.name : '出題する人';
-    el('topicPassSub').textContent = d
-      ? 'この人がお題を説明します'
-      : '説明する人にスマホをわたしてください';
+    var d = describerNow();
+    el('topicPassName').textContent = d ? d.name : '説明する人';
+    // 何人目かは、全員に1回ずつ回る時だけ（ずっと同じ人・勝ち抜きの時は、数える物が無い）
+    var まだ = lapWaiting().length, 人 = lapAlive().length;
+    el('topicPassSub').textContent = 'この人が説明します' + (d && lapRotates() && !optSurvival() ? '（' + 人 + '人中 ' + (人 - まだ + 1) + '人目）' : '');
   }
-  el('topicPassBtn').addEventListener('click', function(){ goTo('scr-play'); });
+  el('topicPassBtn').addEventListener('click', function(){ goTo('scr-countdown'); });
   function renderDescriber(){
     var box = el('describerBanner');
     if(play.describerIndex == null || !state.players[play.describerIndex]){
@@ -31552,6 +31636,7 @@
     box.textContent = '🎤 出題者：' + state.players[play.describerIndex].name;
   }
   function enterPlay(){
+    play.turnEnded = false;
     var mWolf = modeById(state.selectedModeId);
     if(mWolf.wolf && play.wolfPhase === 'discuss'){
       el('describerBanner').style.display = 'none';
@@ -31611,6 +31696,7 @@
     }
   }
   function nextTopic(){
+    play.correcting = false;
     try{ window.speechSynthesis.cancel(); }catch(e){} // #4：前のお題の読み上げを即停止してから次へ
     var topics = poolForTiers(effectiveTiers()); // ④：選択難易度で絞った統合プール
     if(!topics || topics.length === 0){
@@ -31809,6 +31895,8 @@
   }
   // タイマー満了 or 手動終了で、ラウンドを締める共通処理（②）
   function finishPlayRound(){
+    if(play.turnEnded) return;   // 指示82：時計なしの時、🏁 を続けて押すと2回ぶん終わっていた（結果の画面が2回来て、次の人の画面から引きもどされる）
+    play.turnEnded = true;
     play.remaining = 0; renderPlayTimer();
     clearInterval(play.interval); play.running = false;
     timesUpChime(); // #3：時間切れはニュートラルな音（不正解音ではない）
@@ -31898,26 +31986,34 @@
     if(delta > 0 && p.handicap) amount = delta * 2;
     p.score = Math.max(0, p.score + amount);
   }
-  function openChooser(){
-    if(play.aiLoading) return; // 問題1：AI生成中は進めない（保険）
+  /** 「だれが正解した？」。押した時（tap）は、当てる側が1人なら聞かずに点を入れる。声の判定からは、聞きまちがいを取り消せるように、いつも聞く */
+  function openChooser(tap){
+    if(play.aiLoading || play.correcting) return; // 問題1：AI生成中は進めない（保険）。正解の演出の間も、2回数えない
     try{ window.speechSynthesis.cancel(); }catch(e){} // #4：正解が出た瞬間に読み上げを止める
     var candidates = state.players.filter(function(p){ return !p.eliminated; });
     if(play.describerIndex != null){
       candidates = candidates.filter(function(p, i){ return state.players[play.describerIndex] && p.id !== state.players[play.describerIndex].id; });
     }
     if(candidates.length === 0){ logResult('correct'); nextTopic(); return; }
+    if(tap && candidates.length === 1){ pickCorrect(candidates[0].id); return; }   // 指示82：2人で遊ぶ時など
     el('pickerGrid').innerHTML = candidates.map(function(p){
       return '<button class="pk-btn" data-id="'+p.id+'">'+escapeHtml(p.name)+(p.handicap ? ' ★' : '')+'</button>';
     }).join('');
     el('correctPickerOverlay').classList.add('show');
   }
-  el('btnCorrect').addEventListener('click', openChooser);
+  /** 当ててもらえた：説明した人にも1点（指示82） */
+  function describerPoint(){
+    var d = describerNow();
+    if(d && describerGetsPoint()) scorePlayer(d.id, 1);
+  }
+  el('btnCorrect').addEventListener('click', function(){ openChooser(true); });
   el('pickerBackBtn').addEventListener('click', function(){
     el('correctPickerOverlay').classList.remove('show');
   });
   el('pickerSkipBtn').addEventListener('click', function(){
     if(!el('correctPickerOverlay').classList.contains('show')) return; // 連打二重処理防止
     noteOneHint(null); // 誰が当てたかは分からないが、出題側のぶんは数えられる
+    describerPoint();  // 説明した人の1点も同じ（指示82）
     logResult('correct');
     el('correctPickerOverlay').classList.remove('show');
     celebrateCorrect(null, null, function(){ nextTopic(); });
@@ -31946,18 +32042,19 @@
     var btn = e.target.closest('button[data-id]');
     if(!btn) return;
     if(!el('correctPickerOverlay').classList.contains('show')) return; // 連打で二重加点しない
-    var before = null;
-    var p = state.players.find(function(pp){ return pp.id === btn.dataset.id; });
-    if(p) before = p.score;
-    scorePlayer(btn.dataset.id, 1);
-    noteOneHint(btn.dataset.id);
+    pickCorrect(btn.dataset.id);
+  });
+  /** この人が当てた：点を入れて、褒めて、つぎのお題へ（つぎのお題が出るまで、もう1回は数えない） */
+  function pickCorrect(id){
+    play.correcting = true;
+    var p = state.players.find(function(pp){ return pp.id === id; }), before = p ? p.score : null;
+    scorePlayer(id, 1);
+    noteOneHint(id);
     logResult('correct', p ? p.name : null);
-    if(state.describerScores && play.describerIndex != null && state.players[play.describerIndex]){
-      scorePlayer(state.players[play.describerIndex].id, 1);
-    }
+    describerPoint();
     el('correctPickerOverlay').classList.remove('show');
     celebrateCorrect(p, before, function(){ nextTopic(); });
-  });
+  }
   /**
    * 第32弾-C-2 原則C：正解の瞬間は、画面いっぱいで褒めちぎる。
    * みんなが説明を頑張っているのは、この0.8秒のため。
@@ -31975,7 +32072,8 @@
       kind: 'good',
       icon: '⭕',
       text: topic || 'せいかい！',
-      sub: p ? (p.name + 'さん　＋' + gained + '点') : 'せいかい！',
+      sub: (p ? (nameSan(p.name) + '　＋' + gained + '点') : 'せいかい！') +
+        (describerNow() && describerGetsPoint() ? '\n説明した ' + nameSan(describerNow().name) + 'にも' : ''),   // 指示82
       ms: FX_MS.celebrate
     }).then(done);
   }
@@ -32165,6 +32263,9 @@
   // ===================== 8. reveal =====================
   function enterReveal(){
     if(play.interval) clearInterval(play.interval);
+    var 説明 = describerNow(), 勝ち抜き = optSurvival();
+    if(説明){ (play.lapDone = play.lapDone || {})[説明.id] = true; play.lapLast = 説明.id; }
+    el('revealTitle').innerHTML = 説明 ? '<small>' + escapeHtml(nameSan(説明.name)) + 'の番</small>おわり！' : 'ラウンド終了！';
     var rows = state.players.map(function(p){
       var start = play.roundStartScores[p.id] !== undefined ? play.roundStartScores[p.id] : p.score;
       return {p:p, start:start, delta:p.score - start};
@@ -32182,63 +32283,92 @@
     });
     var scoreDeltas = {};
     rows.forEach(function(r){ if(r.delta !== 0) scoreDeltas[r.p.name] = r.delta; });
+    // この番で入った点と、この1周で入った点（指示82）
+    var from = function(list){ return function(p){ var s = (list || {})[p.id]; return s === undefined ? 0 : p.score - s; }; };
+    var turnDelta = from(play.roundStartScores), lapDelta = from(play.lapStartScores);
 
     var banner = el('survivalBanner');
     banner.style.display = 'none';
-    if(optSurvival()){
-      var active = state.players.filter(function(p){ return !p.eliminated; });
+    if(勝ち抜き){
+      var active = lapAlive();
+      // 指示82：脱落は今までどおり番ごと。**比べるのは、その番に当てる側だった人だけ**（説明した人は、その番は脱落しない。
+      // 前は説明した人に点が入る道が無く、いつもその人が落ちていた）。
+      // 最後の2人は、当てる側が1人しかいないので、**1回ずつ説明してから、その2回で当てた数で比べる**
+      var 決勝 = active.length === 2 && lapRotates();
+      var 比べる = 決勝 ? active : active.filter(function(p){ return p !== 説明; }), 点 = 決勝 ? lapDelta : turnDelta;
       // 第26弾-4：「不屈」のために、このラウンドを最下位で迎えた人に印をつける。
       // 誰が最下位候補かの決め方は titles.js に置いてある（条件と同じ場所）
       TitleLogic.lastPlaceIds(active, play.roundStartScores).forEach(function(id){
         var p = state.players.find(function(x){ return x.id === id; });
         if(p) p.wasLastPlace = true;
       });
-      if(active.length > 1){
-        var deltaOf = function(p){
-          var s = play.roundStartScores[p.id] !== undefined ? play.roundStartScores[p.id] : p.score;
-          return p.score - s;
-        };
-        var minDelta = Math.min.apply(null, active.map(deltaOf));
-        var lowest = active.filter(function(p){ return deltaOf(p) === minDelta; });
-        if(lowest.length < active.length){
+      if(active.length > 1 && !(決勝 && lapWaiting().length)){
+        var minDelta = Math.min.apply(null, 比べる.map(点));
+        var lowest = 比べる.filter(function(p){ return 点(p) === minDelta; });
+        banner.style.display = 'block';
+        if(lowest.length < 比べる.length){
           lowest.forEach(function(p){ p.eliminated = true; });
-          banner.style.display = 'block';
           banner.innerHTML = '💀 脱落：<b>' + lowest.map(function(p){ return escapeHtml(p.name); }).join('、') + '</b>';
-          var stillActive = state.players.filter(function(p){ return !p.eliminated; });
+          var stillActive = lapAlive();
           if(stillActive.length === 1){
             banner.innerHTML += '<br>🏆 優勝：<b>' + escapeHtml(stillActive[0].name) + '</b>！';
           }
         } else {
-          banner.style.display = 'block';
-          banner.innerHTML = '🤝 全員同点のため、今回は脱落なし';
+          banner.innerHTML = '🤝 ' + (決勝 ? '同点！ もう1回ずつ' : '全員同点のため、今回は脱落なし');
         }
+        if(lapRotates()){
+          if(lapAlive().length === 2){
+            if(!決勝) banner.innerHTML += '<br>のこり2人！ 1回ずつ説明して決着';
+            lapStart();                                   // 最後の2人は、ここから数え直す
+          } else if(!lapWaiting().length) play.lapDone = {};   // 全員が説明し終わったら、また最初の人から
+        }
+      } else if(決勝){
+        banner.style.display = 'block';
+        banner.innerHTML = 'つぎの番で決着！';
       }
     }
+    // 結果へ進むか、次の人へ回すか。勝ち抜きは、優勝が決まるまで回す
+    play.toResult = !lapRotates() || (勝ち抜き ? lapAlive().length <= 1 : !lapWaiting().length);
+    revealNext();
 
     logRound(state.selectedModeId, scoreDeltas);
-    awardAresoreTitles(scoreDeltas);
+    var lapDeltas = null;
+    if(play.toResult && !勝ち抜き){ lapDeltas = {}; state.players.forEach(function(p){ if(lapDelta(p) !== 0) lapDeltas[p.name] = lapDelta(p); }); }
+    awardAresoreTitles(scoreDeltas, lapDeltas);
+    if(!play.toResult) return;   // まだ回る。「つぎは、◯◯さん」（revealNextBtn）を待つ
     /**
      * 指示60 A-2：**スコア画面に着いたら祝う相手**を、ここで決めておく（見せるのは enterScore）。
      *   ・サバイバル … 優勝が決まった回だけ（その人の名前）
-     *   ・それ以外 … このラウンドでいちばん点を取った人（同点なら全員）。**0点の回は祝わない**
+     *   ・それ以外 … いま、いちばん点が多い人（同点なら全員）。**0点の時は祝わない**
+     *     指示82：前は「このラウンドで いちばん」。1周で結果を出すようにしたので、👑 の付く人と同じにそろえた
      * スコア画面は何度でも開けるので、1回見せたら消す
      */
-    var 残り = state.players.filter(function(p){ return !p.eliminated; });
-    var 最高 = Math.max.apply(null, rows.map(function(r){ return r.delta; }).concat([0]));
-    if(optSurvival()){
+    var 残り = lapAlive();
+    var 最高 = Math.max.apply(null, state.players.map(function(p){ return p.score; }).concat([0]));
+    var いちばん = state.players.filter(function(p){ return p.score === 最高; });
+    if(勝ち抜き){
       play.clearNext = (残り.length === 1) ? { text: 残り[0].name, sub: '優勝！' } : null;
     } else if(最高 > 0){
-      play.clearNext = { text: rows.filter(function(r){ return r.delta === 最高; })
-        .map(function(r){ return r.p.name; }).join('・'),
-        sub: 'このラウンドの いちばん（+' + 最高 + '）' };
+      play.clearNext = いちばん.length === state.players.length
+        ? { text: 'みんな同点！', sub: 最高 + '点' }
+        : { text: いちばん.map(function(p){ return p.name; }).join('・'), sub: 'いちばん（' + 最高 + '点）' };
     } else {
       play.clearNext = null;
     }
     setTimeout(function(){ goTo('scr-score'); }, 2200);
   }
+  /** 番の終わりのボタン：つぎに説明する人の名前。⚙ で待っている人が全員抜けた時だけ「結果を見る」（行き止まりを作らない） */
+  function revealTo(){ return (optSurvival() && lapAlive().length <= 1) ? null : lapWaiting()[0] || null; }
+  function revealNext(){
+    var to = revealTo(), b = el('revealNextBtn');
+    b.style.display = play.toResult ? 'none' : '';
+    b.textContent = to ? 'つぎは、' + nameSan(to.name) : '結果を見る';
+  }
+  el('revealNextBtn').addEventListener('click', function(){ if(revealTo()) startTurn(); else goTo('scr-score'); });
   // ---- 第26弾-4：あれそれどれこれの称号を数える ----
-  // 1ラウンド終わるごとに呼ぶ。誰が「あなた」かの決め方は人狼カセットと同じ
-  function awardAresoreTitles(scoreDeltas){
+  // 1人の番が終わるごとに呼ぶ。誰が「あなた」かの決め方は人狼カセットと同じ
+  // 指示82：「勝ち」だけは1周の点で決める（番ごとに決めると、説明した人がいつも勝ちになる）。lapDeltas は1周の終わりの番だけ入る
+  function awardAresoreTitles(scoreDeltas, lapDeltas){
     var add = { plays: 1 };
     var seal = optSeal() !== 'none';
     var survival = optSurvival();
@@ -32250,24 +32380,23 @@
     var id = myPlayerId(state.players);
     var me = id ? state.players.find(function(p){ return p.id === id; }) : null;
     if(me){
-      // このラウンドで一番点を取った人を「勝ち」とみなす（0点だけの回は勝ちなし）
-      var best = 0;
-      Object.keys(scoreDeltas || {}).forEach(function(name){
-        if(scoreDeltas[name] > best) best = scoreDeltas[name];
-      });
-      if(best > 0 && scoreDeltas[me.name] === best){
+      // その1周で一番点を取った人を「勝ち」とみなす（0点だけの時は勝ちなし）
+      var top = function(d){ return Object.keys(d || {}).reduce(function(m, name){ return Math.max(m, d[name]); }, 0); };
+      var best = top(scoreDeltas), lapBest = top(lapDeltas);
+      if(lapBest > 0 && lapDeltas[me.name] === lapBest){
         add.wins = 1;
         // サバイバルの「勝ち」は優勝が決まった時に数えるので、ここでは足さない
         if(seal && !survival) add.sealedWins = 1;
         else if(!survival) add.normalWins = 1;
       }
       // 出題者か、当てた側か
-      if(state.describerPlayerId === me.id) add.asGiver = 1;
+      var giver = describerNow() === me;
+      if(giver) add.asGiver = 1;
       else if((scoreDeltas[me.name] || 0) > 0) add.asAnswerer = 1;
       // 出題者が自分の声で説明した回（AI読み上げ・AIヒントではない回）
-      if(state.describerPlayerId === me.id && optDescribe() === 'human') add.ownVoiceQuestions = 1;
+      if(giver && optDescribe() === 'human') add.ownVoiceQuestions = 1;
       // 封印ワード縛りのまま当ててもらえた
-      if(seal && state.describerPlayerId === me.id && best > 0) add.sealedSuccess = 1;
+      if(seal && giver && best > 0) add.sealedSuccess = 1;
     }
     // お題ごとに数えておいたぶん（ヒント1つで当てた／当てさせた）を合流させる
     Object.keys(play.titlePending || {}).forEach(function(k){
@@ -32300,10 +32429,13 @@
 
   // ===================== 9. score =====================
   function enterScore(){
-    var sorted = state.players.slice().sort(function(a,b){ return b.score - a.score; });
+    // 指示82：勝ち抜きで優勝が決まっていたら、その人がいちばん上（👑 もその人だけ）。合計の点は、脱落した人のほうが多いことがある
+    var 勝者 = (optSurvival() && lapAlive().length === 1) ? lapAlive()[0] : null;
+    var sorted = state.players.slice().sort(function(a,b){ return (b === 勝者) - (a === 勝者) || b.score - a.score; });
     el('scoreList').innerHTML = sorted.map(function(p){
       // 同じ点は同じ順位（指示79 束2。「みんなと同じ」の結果と同じ数え方）。直前の祝いは、同じ点の人をみんな「いちばん」と呼ぶ
-      var rank = sorted.filter(function(q){ return q.score > p.score; }).length + 1, top = rank === 1 && p.score > 0;
+      var rank = sorted.filter(function(q){ return q !== p && p !== 勝者 && (q === 勝者 || q.score > p.score); }).length + 1;
+      var top = 勝者 ? p === 勝者 : (rank === 1 && p.score > 0);
       var rankMark = top ? '👑' : rank;
       return '<div class="player-row'+(p.eliminated ? '" style="opacity:.5;' : '')+'">'+
         '<div class="rank'+(top ? ' gold':'')+'">'+rankMark+'</div>'+
@@ -32323,6 +32455,14 @@
     play.nextSurvival = champion ? 'champion' : (survivalOngoing ? 'ongoing' : null);
     el('scoreSub').textContent = survivalOngoing
       ? 'まだ決着していません' : 'みんなの結果';
+    // 指示82：あれそれどれこれは「もう1周」と「おわる」。決着した勝ち抜きと、ほかのゲームは、今までどおり「つぎは？」だけ
+    var 回る = isOptionGame() && !champion, 単位 = lapRotates() ? '1周' : '1回', また = el('lapAgainBtn'), 出口 = el('toNextBtn');
+    また.style.display = 回る ? '' : 'none';
+    また.textContent = survivalOngoing ? 'つぎの回へ' : 'もう' + 単位;
+    出口.textContent = 回る ? 'おわる' : 'つぎは？';
+    出口.classList.toggle('btn-main', !回る);
+    出口.classList.toggle('btn-outline', 回る);
+    出口.parentNode.classList.toggle('is-two', 回る);
     if(champion){
       el('scoreList').insertAdjacentHTML('afterbegin',
         '<div class="wolf-result-topic">🏆 <b>' + escapeHtml(active[0] ? active[0].name : '?') + '</b> の優勝です！</div>');
@@ -32381,7 +32521,28 @@
     }
     return lines;
   }
-  el('toNextBtn').addEventListener('click', function(){ goTo('scr-next'); });
+  el('toNextBtn').addEventListener('click', function(){
+    play.lapEnded = isOptionGame() && play.nextSurvival !== 'ongoing';   // 指示82：「おわる」を押した（次に始める時は 0点から）
+    goTo('scr-next');
+  });
+  // 「もう1周」：点はそのまま、また全員に回る。長押しははさまない（スマホを受け取った人が押してから数える）。
+  // 渡す相手がいない遊び方（AI が説明する）は、今までどおり「準備はいい？」から
+  el('lapAgainBtn').addEventListener('click', function(){
+    if(!needsTopicPass()){ goTo('scr-ready'); return; }
+    lapStart(); startTurn();
+  });
+  /**
+   * 指示82：「おわる」で終えた勝負のあとは、0点から始める（「もう一回」「ルールを変える」）。
+   * 記録は、終えた点で閉じて、次の勝負を新しく作る。**待たせない**ので、サーバーとのやりとりは裏でする
+   *（どちらも失敗を自分で受け止める）。使ったお題は忘れない（startMatch を使わない理由。50枚しか無いので、すぐ同じ物が出る）
+   */
+  function lapFresh(){
+    if(!play.lapEnded) return;
+    play.lapEnded = false;
+    var 点 = {};
+    state.players.forEach(function(p){ 点[p.name] = p.score; p.score = 0; p.eliminated = false; p.wasLastPlace = false; });
+    finishMatch(点).then(function(){ if(state.autoSaveRecords) return ensureMatch(); });
+  }
 
   // ===================== 9.5 つぎは？（第32弾-C 第7部） =====================
   /**
@@ -32482,6 +32643,7 @@
     // 第32弾-C：カウントダウンに直行させない。長押しの画面をはさむ。
     // 「もう一度」を押した人以外は、まだ心の準備ができていない。
     // 設定を選び直させないのが要点で、始まる合図まで飛ばすことではない
+    if(id === 'again' || id === 'mode') lapFresh();   // 指示82
     if(id === 'again'){ goTo('scr-ready'); return; }
     // 「ルールを変える」から来たモードの画面の ← は「つぎは？」へ（くまくんの決め 2026-10-25。goTo が scr-mode 以外へ移ると印は消える）
     if(id === 'mode'){ goTo.fromNext = true; goBack('scr-mode'); return; }
@@ -33525,6 +33687,7 @@
     // 第36弾 36-3：止めるのは play.interval だけではない（爆弾の時計・心拍・
     // 早押しの時計・人狼の話し合い…）。1か所に集めた後片付けを通す
     stopAllPlayTimers();
+    play.lapEnded = isOptionGame();   // 指示82：途中で終えた時も、次は 0点から
     el('settingsOverlay').classList.remove('show');
     askPlayerChange();  // 第12弾-7
     goTo('scr-v2-pick');  // 第12弾：次のゲームを選ぶ（指示66-3：ゲームをえらぶ一覧）
@@ -33596,6 +33759,7 @@
       if(!await UiKit.danger('この人たちを削除しますか？',
         names + '\nこの記録は元にもどせません', { ok: '削除する' })) return;
     }
+    var 説明中 = describerNow();   // 指示82：いま説明している人（名簿が変わると、場所の番号がずれる）
     state.players = settingsDraft.map(function(d, i){
       var existing = d.id ? state.players.find(function(p){ return p.id === d.id; }) : null;
       var name = (d.name || '').trim() || ('プレイヤー'+(i+1));
@@ -33607,6 +33771,7 @@
     playerDraft = state.players.map(function(p){ return { name:p.name, handicap:!!p.handicap }; });
     playerDraftCount = playerDraft.length;
     initSettingsPlayers();
+    lapAfterMembers(説明中);
     UiKit.toast('プレイヤーを更新しました');
   });
 

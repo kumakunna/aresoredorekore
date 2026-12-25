@@ -535,16 +535,38 @@ async function waitScreen(win, doc, id, timeout) {
   // 25か所のテストに同じタップを書き足すと必ずどこかを漏らすので、
   // 「遊ぶ画面を待っている時に手渡しに来たら通す」をここ1か所に置く。
   // 手渡しそのものは tests/aresore.js が正面から確かめている。
+  // 指示82：手渡しは 3-2-1 の**前**になったので、押したあとに数え終わるのを待つ
   if (id === 'scr-play') {
     await waitFor(win, () => activeScreen(doc) === id || activeScreen(doc) === 'scr-topic-pass',
       timeout, '画面 ' + id + ' へ遷移（現在: ' + activeScreen(doc) + '）');
     if (activeScreen(doc) === 'scr-topic-pass') {
       el(doc, 'topicPassBtn').click();
       await sleep(win, 30);
+      timeout = Math.max(timeout || 0, 8000);
     }
   }
+  // 指示82：あれそれどれこれは、全員が1回ずつ説明し終わってから結果が出る。結果を待っている時は、
+  // 残りの人の番を（何もせずに）終わらせて進める。1周の進み方そのものは tests/aresore-lap.js が正面から確かめている
+  if (id === 'scr-score') await passTurns(win, doc, timeout);
   await waitFor(win, () => activeScreen(doc) === id, timeout,
     '画面 ' + id + ' へ遷移（現在: ' + activeScreen(doc) + '）', id === 'scr-nightfall');
+}
+
+/** 番の終わりで止まっている間、つぎの人へ回して、その人の番をすぐ終わらせる（1周の終わりまで） */
+async function passTurns(win, doc, timeout) {
+  const 待っている = () => activeScreen(doc) === 'scr-reveal' && el(doc, 'revealNextBtn').style.display !== 'none';
+  for (let 番 = 0; 番 < 20; 番++) {
+    await waitFor(win, () => activeScreen(doc) === 'scr-score' || 待っている(), timeout,
+      '結果か、番の終わりまで進む（現在: ' + activeScreen(doc) + '）');
+    if (activeScreen(doc) === 'scr-score') return;
+    click(doc, 'revealNextBtn');
+    await waitScreen(win, doc, 'scr-play', 8000);
+    click(doc, 'endRoundBtn');
+    await sleep(win, 30);
+    const はい = doc.querySelector('.ui-layer .ui-panel [data-ui="ok"]');   // 時計が動いている時は、たずねる
+    if (はい) はい.click();
+    timeout = Math.max(timeout || 0, 8000);
+  }
 }
 
 function el(doc, id) {

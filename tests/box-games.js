@@ -1,7 +1,7 @@
 // tests/box-games.js — 箱の表と、さがし方（指示80）。画面は見ない（画面は tests/box-screens.js）
 'use strict';
 const fs = require('fs'), path = require('path');
-const { createRunner, assert, assertEqual } = require('./harness');
+const { createRunner, assert, assertEqual, cssRules, spacings } = require('./harness');
 const B = require('../public/js/box-games.js'), { GAMES: SAVE } = require('../box-save');
 const { missing } = require('../tools/box-fonts');
 const PUB = path.join(__dirname, '..', 'public');
@@ -64,6 +64,16 @@ const names = (r) => r.list.map((g) => g.name);
     });
   });
 
+  await r.test('8 余白は、4・8・12・16・24・32（大きい画面は 48・64・96 も）から選ぶ（2026-12-25 の決め。そのあとに入れたゲームから。決まりの外は1割まで）', async () => {
+    const 見る = (css) => { const x = spacings(cssRules(css.replace(/\/\*[\s\S]*?\*\//g, ''))); return x.外.length <= x.全部.length * 0.1 ? '' : x.外.length + '／' + x.全部.length + '（' + Array.from(new Set(x.外)).join('・') + '）'; };
+    B.GAMES.filter((g) => g.added > '2026-12-25').forEach((g) => {
+      const D = path.join(PUB, g.id), css = fs.readdirSync(D, { recursive: true }).map(String).filter((f) => /\.(css|html)$/.test(f))
+        .map((f) => { const s = fs.readFileSync(path.join(D, f), 'utf8'); return /css$/.test(f) ? s : Array.from(s.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)).map((m) => m[1]).join('\n'); }).join('\n');
+      assertEqual(見る(css), '', '「' + g.name + '」の、決まりの外の余白');
+    });
+    // まだ対象のゲームが無い間も、見方がこわれていないことを確かめる
+    assertEqual(見る('.a{padding:8px 16px;gap:12px}'), '', '決まりどおり'); assertEqual(見る('.a{padding:10px 8px}/* margin:7px */.b{gap:14px}'), '2／3（10・14）', '決まりの外');
+  });
   await r.test('7 タイトルの絵：9つまで。多い時は開くたびに変えて、いちばん新しい物はかならず入る', async () => {
     const G = (n, a) => ({ id: n, added: a }), solo = ['a', 'b', 'c', 'd', 'e', 'f'].map((x, i) => G(x, '2026-01-0' + (i === 3 ? 9 : i + 1))), inner = ['u', 'v', 'w', 'x', 'y', 'z'].map((x) => G(x)), ids = (L) => L.map((g) => g.id).join('');
     assertEqual(ids(B.nine(solo.slice(0, 3), inner)), 'abcuvwxyz', '9つなら全部、箱のゲームが先'); const 出た = new Set();

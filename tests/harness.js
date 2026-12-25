@@ -666,6 +666,21 @@ function cssRules(css) {
 }
 
 /**
+ * CSS の余白（padding・margin・gap）の数を、全部ならべる（px。`calc()` や `var()` の中と、マイナスの印は見ない）。
+ * 決まり（正本 12-6）：4・8・12・16・24・32（大きい画面は 48・64・96 も）。1〜3px は「ずれの直し」なので、外に数えない
+ * @returns {{ 全部:number[], 外:number[] }}
+ */
+function spacings(rules) {
+  const 決まり = [0, 1, 2, 3, 4, 8, 12, 16, 24, 32, 48, 64, 96], 全部 = [];
+  rules.forEach((x) => Array.from(x.body.matchAll(/(?:^|;)\s*(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z-]+)?\s*:\s*([^;]+)/g)).forEach((m) => {
+    let v = m[1], p;
+    do { p = v; v = v.replace(/[a-z-]+\([^()]*\)/g, ' '); } while (v !== p);   // 入れ子は、中から順に
+    Array.from(v.matchAll(/(\d+(?:\.\d+)?)px/g)).forEach((n) => 全部.push(+n[1]));
+  }));
+  return { 全部, 外: 全部.filter((n) => 決まり.indexOf(n) === -1) };
+}
+
+/**
  * 棚のカセットを開く。
  *
  * **1回目のタップは中央へ寄せるだけ**（中央でないと開かない仕様）。
@@ -1017,7 +1032,7 @@ function openDialog(doc) {
 module.exports = {
   makeRoomV2, joinRoomV2,
   launch, activeScreen, sleep, waitFor, waitScreen, el, click, fakeRects,
-  cssRules, openCassette, passGameSelect,
+  cssRules, spacings, openCassette, passGameSelect,
   autoDialog, openDialog,
   setupPlayers, fillPlayerForm, runWizardToPlay, pickGame, holdPress, passNightfall, passWrMeeting,
   endGameFromSettings, openAppSettings,

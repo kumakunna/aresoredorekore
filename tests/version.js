@@ -92,7 +92,8 @@ const ROOT = path.join(__dirname, '..');
     let 差, 前の版;
     try {
       // origin にまだ無いもの＝コミットした分と、まだコミットしていない分（押す時にはコミットになる）
-      差 = git(['diff', '--name-only', 'origin/main']).split(/\r?\n/).filter(Boolean);
+      // quotepath=off：そのままだと、日本語の名前のファイルが "docs/\343…" の形で返って、docs だけの変更なのに「版を上げて」と言われる（カミキリのチャットが見つけた・12/25）
+      差 = git(['-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/main']).split(/\r?\n/).filter(Boolean);
       前の版 = /VERSION = '([\d.]+)'/.exec(git(['show', 'origin/main:public/js/version.js']))[1];
     } catch (e) { console.log('  （git か origin/main が無いので見ない）'); return; }
     if (!差.length) return;   // origin と同じ：押すものが無い

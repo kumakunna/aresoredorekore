@@ -15,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { createRunner, assert, assertEqual, cssRules } = require('./harness');
+const { createRunner, assert, assertEqual, cssRules, spacings } = require('./harness');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 // **CSSだけを切り出す。**HTML全体を規則として読むと、JSの `{}` が
@@ -819,6 +819,18 @@ const PAIRS = [
     return bad;
   }
   const V2W = v2世界(CSS_ONLY);
+
+  await r.test('新しい見た目の余白：決まりの数（4・8・12・16・24・32…）のほかの数を、ふやさない（正本 12-6・2026-12-25 本人の決め）', async () => {
+    // **これから作る画面からの決まり。**いまある分は直さないので、数だけ覚えておいて、それより増えたら赤にする
+    const いま = 543;
+    const v2 = (css) => cssRules(css).filter((x) => x.sel.indexOf('.v2') !== -1);
+    const a = spacings(v2(CSS_ONLY));
+    assert(a.全部.length > 800, '余白を数えられている（' + a.全部.length + '）');   // 型(b)
+    assert(a.外.length <= いま, '決まりの外の余白が ' + a.外.length + '（いままで ' + いま + '）。足した規則の padding・margin・gap を、4・8・12・16・24・32（大きい画面は 48・64・96 も）から選び直す');
+    assert(a.外.length > いま - 30, '決まりの外の余白が ' + a.外.length + ' までへった。この検査の「いま」（' + いま + '）を下げておく');
+    // わざと外の数を足したら、ふえる（calc・var の中と、1〜3px は数えない）
+    assertEqual(spacings(v2(CSS_ONLY + '.v2 .x{padding:10px 8px 7px;margin:-18px 0 0 2px;gap:calc(10px + var(--a,5px)) 24px;width:77px}')).外.join(','), a.外.concat([10, 7, 18]).join(','), '足した3つ');
+  });
 
   await r.test('ΔE2000 の計算が、Sharma らの検証データで正しい値を返す（指示66-1・落とし穴19）', async () => {
     // 新しい世界の色の門（どの2つも ΔE2000 ≥ 10.8）は、この計算を信じて引く。

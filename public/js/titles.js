@@ -263,6 +263,7 @@
   // ---- 目録 ----
   // free:true は最初から使えるもの。それ以外は need(s) が真になったら手に入る。
   // hint は「どうすれば手に入るか」。まだ持っていない人にも見せる。
+  var 外したクイズ = 'クイズ王の前の4つ（外してある）';   // retired: の理由（指示82）
   var CATALOG = {
     icon: [
       { id: 'icon-default', cassette: null, emoji: '🙂', label: 'いつもの顔', free: true,
@@ -339,16 +340,19 @@
         need: function (s) { return s('bakudan', 'noMissClears') >= 1; } },
 
       // ---- 第32弾-B-2：クイズ王 ----
+      // 指示82：クイズ王をみんなの一覧に出した。中は「みんなで早答え」「数字ちかい方」の2つなので、外した4つ
+      // （クイズラッシュ・つぎつぎクイズ・とくとくクイズ・早押しトーナメント）でしか取れない物には retired: を付けて、
+      // まだ持っていない人の「取れる一覧」に出さない。4つを戻す時は、「外したクイズ」の印をぜんぶ外す
       { id: 'icon-quiz-1', cassette: 'quizou', emoji: '🎓', label: '挑戦者の証',
         hint: 'クイズ王カセットを1回あそぶ',
         need: function (s) { return s('quizou', 'plays') >= 1; } },
       { id: 'icon-quiz-10', cassette: 'quizou', emoji: '👑', label: 'クイズ王の証',
         hint: 'クイズ王カセットを通算10回あそぶ',
         need: function (s) { return s('quizou', 'plays') >= 10; } },
-      { id: 'icon-quiz-buzzer', cassette: 'quizou', emoji: '🥊', label: '早押し王の証',
+      { id: 'icon-quiz-buzzer', cassette: 'quizou', emoji: '🥊', label: '早押し王の証', retired: 外したクイズ,
         hint: '早押しトーナメントで優勝する',
         need: function (s) { return s('quizou', 'buzzerWins') >= 1; } },
-      { id: 'icon-quiz-muri', cassette: 'quizou', emoji: '🧠', label: '難問撃破の証',
+      { id: 'icon-quiz-muri', cassette: 'quizou', emoji: '🧠', label: '難問撃破の証', retired: 外したクイズ,
         // 指示58 2-4：むりなんだが は既定で出ない。条件は変えずに、取り方を一言そえる
         // クイズ王カセットは部屋で遊ぶので、効くのは進行役の設定
         hint: '「むりなんだが」の問題を正解する（進行役が設定で「マニアックな問題」をまぜると、ねらえます）',
@@ -558,19 +562,19 @@
         need: function (s) { return s('bakudan', 'comebacks') >= 1; } },
 
       // ---- 第32弾-B-2：クイズ王（瞬発力・記憶・リスク判断・反射神経）----
-      { id: 'first-shunsoku', cassette: 'quizou', label: '瞬速',
+      { id: 'first-shunsoku', cassette: 'quizou', label: '瞬速', retired: 外したクイズ,
         hint: 'クイズラッシュでラウンドに勝つ',
         need: function (s) { return s('quizou', 'rushWins') >= 1; } },
-      { id: 'first-hakushiki-quiz', cassette: 'quizou', label: '博識',
+      { id: 'first-hakushiki-quiz', cassette: 'quizou', label: '博識', retired: 外したクイズ,
         hint: 'むずかしい以上の問題を通算20問正解する',
         need: function (s) { return s('quizou', 'hardHits') >= 20; } },
-      { id: 'first-shunen', cassette: 'quizou', label: '執念',
+      { id: 'first-shunen', cassette: 'quizou', label: '執念', retired: 外したクイズ,
         hint: 'つぎつぎクイズで10個以上出す',
         need: function (s) { return s('quizou', 'listBest') >= 10; } },
-      { id: 'first-godan', cassette: 'quizou', label: '豪胆',
+      { id: 'first-godan', cassette: 'quizou', label: '豪胆', retired: 外したクイズ,
         hint: 'とくとくクイズで、ほとんど見えないうちに当てる',
         need: function (s) { return s('quizou', 'revealEarly') >= 1; } },
-      { id: 'first-denko', cassette: 'quizou', label: '電光',
+      { id: 'first-denko', cassette: 'quizou', label: '電光', retired: 外したクイズ,
         hint: '早押しトーナメントを、1問も落とさずに勝ち抜く',
         need: function (s) { return s('quizou', 'buzzerPerfect') >= 1; } },
 
@@ -690,19 +694,19 @@
         need: function (s) { return s('bakudan', 'wins') >= 1; } },
 
       // ---- 第32弾-B-2：クイズ王 ----
-      { id: 'last-hayauchi', cassette: 'quizou', label: '早撃ち',
+      { id: 'last-hayauchi', cassette: 'quizou', label: '早撃ち', retired: 外したクイズ,
         hint: '早押しトーナメントで通算5回優勝する',
         need: function (s) { return s('quizou', 'buzzerWins') >= 5; } },
       { id: 'last-monoshiri', cassette: 'quizou', label: '物知り',
         hint: 'クイズ王カセットを通算20回あそぶ',
         need: function (s) { return s('quizou', 'plays') >= 20; } },
-      { id: 'last-kiokujutsushi', cassette: 'quizou', label: '記憶術師',
+      { id: 'last-kiokujutsushi', cassette: 'quizou', label: '記憶術師', retired: 外したクイズ,
         hint: 'つぎつぎクイズで20個以上出す',
         need: function (s) { return s('quizou', 'listBest') >= 20; } },
-      { id: 'last-yomite', cassette: 'quizou', label: '読み手',
+      { id: 'last-yomite', cassette: 'quizou', label: '読み手', retired: 外したクイズ,
         hint: 'とくとくクイズで通算10問正解する',
         need: function (s) { return s('quizou', 'revealHits') >= 10; } },
-      { id: 'last-muso', cassette: 'quizou', label: '無双',
+      { id: 'last-muso', cassette: 'quizou', label: '無双', retired: 外したクイズ,
         hint: 'クイズラッシュで、パスを1回も使わずにラウンドを終える',
         need: function (s) { return s('quizou', 'rushNoPass') >= 1; } },
 

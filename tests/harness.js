@@ -559,8 +559,11 @@ async function passTurns(win, doc, timeout) {
     await waitFor(win, () => activeScreen(doc) === 'scr-score' || 待っている(), timeout,
       '結果か、番の終わりまで進む（現在: ' + activeScreen(doc) + '）');
     if (activeScreen(doc) === 'scr-score') return;
+    // 勝ち抜きの最後の2人は、点が分かれるまで続く。1人目の番で1つ当てて、決着させる
+    const 決着させる = /のこり2人|もう1回ずつ/.test(el(doc, 'survivalBanner').textContent) && el(doc, 'survivalBanner').style.display !== 'none';
     click(doc, 'revealNextBtn');
     await waitScreen(win, doc, 'scr-play', 8000);
+    if (決着させる) { click(doc, 'btnCorrect'); await sleep(win, 60); }
     click(doc, 'endRoundBtn');
     await sleep(win, 30);
     const はい = doc.querySelector('.ui-layer .ui-panel [data-ui="ok"]');   // 時計が動いている時は、たずねる

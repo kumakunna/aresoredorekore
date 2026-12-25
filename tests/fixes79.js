@@ -239,12 +239,12 @@ const 出ているボタン = (t) => ['modeNextBtn', 'modeAutoBtn'].map((id) => 
     assertNoErrors(t.errors, '🏁'); t.win.close();
   });
 
-  await r.test('束2-7：同じ点の人は同じ順位（👑・👑・3）。点が無い時は 👑 を付けない', async () => {
+  await r.test('束2-7：同じ点の人は同じ順位（👑・2・2。👑・👑・3 は aresore-lap）。点が無い時は 👑 を付けない', async () => {
     const t = await あれそれを遊ぶ({}, ['あき', 'びび', 'ちか']);
-    await 当てた(t, 0); await 当てた(t, 2);
+    await 当てた(t, 0); await 当てた(t, 1);   // 説明する あき のほかの、びび と ちか。あき にも1点ずつ入る（指示82）
     await 番を終える(t);
     const 並び = () => Array.from(t.doc.querySelectorAll('#scoreList .player-row')).map((x) => x.querySelector('.rank').textContent + ':' + x.querySelector('.p-score').textContent).join(' ');
-    assertEqual(並び(), '👑:1 👑:1 3:0', '同じ点は同じ順位');
+    assertEqual(並び(), '👑:2 2:1 2:1', '同じ点は同じ順位');
     assertNoErrors(t.errors, '順位'); t.win.close();
     const u = await あれそれを遊ぶ({}, ['あき', 'びび']);
     await 番を終える(u);

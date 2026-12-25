@@ -344,7 +344,7 @@ async function 決着した部屋に大画面で入る(t) {
     }));
     mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     try {
-      await setupPlayers(win, doc);
+      await setupPlayers(win, doc, ['あき', 'びび', 'ちか']);   // 2人だと、だれが当てたかを聞かない（指示82）
       await waitScreen(win, doc, 'scr-mode', 3000);
       click(doc, 'modeAutoBtn');
       await sleep(win, 80);

@@ -57,20 +57,25 @@ async function startPlay(win, doc, modeId, names) {
 }
 
 function topicText(doc) { return el(doc, 'topicName').textContent; }
+/** 「正解」のあと、だれが当てたかを聞かれていたら、いちばん上の人にする（当てる側が1人の時は聞かれない・指示82） */
+function だれかが当てた(doc) {
+  const b = doc.querySelector('#correctPickerOverlay.show #pickerGrid button[data-id]');
+  if (b) b.click();
+}
 
 (async function main() {
   const r = createRunner('aresore：あれそれどれこれの基本動作');
 
   await r.test('通常プレイ：お題が表示され、正解でスコアが入って次のお題へ進む', async () => {
     const { win, doc, errors } = await launch();
-    await startPlay(win, doc, 'normal');
+    await startPlay(win, doc, 'normal', ['あき', 'びび', 'ちか']);
     const first = topicText(doc);
     assert(first && first !== '-', 'お題が表示されている');
 
     click(doc, 'btnCorrect');
     await sleep(win, 60);
     const buttons = doc.querySelectorAll('#pickerGrid button[data-id]');
-    assertEqual(buttons.length, 2, '正解者を2人から選べる');
+    assertEqual(buttons.length, 2, '正解者を、説明した人（あき）のほかの2人から選べる');
     buttons[0].click();
     await waitFor(win, () => topicText(doc) !== first, 3000, 'お題が次に進む');
 
@@ -78,7 +83,7 @@ function topicText(doc) { return el(doc, 'topicName').textContent; }
     click(doc, 'endRoundBtn');
     await waitScreen(win, doc, 'scr-score', 8000);
     const scores = Array.from(doc.querySelectorAll('#scoreList .p-score')).map(e => parseInt(e.textContent, 10));
-    assertEqual(scores.filter(s => s === 1).length, 1, '1人だけ1点入っている');
+    assertEqual(scores.join(' '), '1 1 0', '当てた人と、説明した人に1点ずつ（指示82）');
     assertNoErrors(errors, '通常プレイで未捕捉の例外');
     win.close();
   });
@@ -315,7 +320,7 @@ function topicText(doc) { return el(doc, 'topicName').textContent; }
     const topic = topicText(doc);
     click(doc, 'btnCorrect');
     await sleep(win, 60);
-    doc.querySelector('#pickerGrid button[data-id]').click();
+    だれかが当てた(doc);
     await sleep(win, 80);
     const b = doc.querySelector('.fx-banner');
     assert(b, '画面いっぱいの演出が出る');
@@ -350,7 +355,7 @@ function topicText(doc) { return el(doc, 'topicName').textContent; }
     await waitFor(win, () => topicText(doc) !== '-', 3000, 'お題が出る');
     click(doc, 'btnCorrect');
     await sleep(win, 60);
-    doc.querySelector('#pickerGrid button[data-id]').click();
+    だれかが当てた(doc);
     doc.getElementById('app').dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
     await sleep(win, 120);
     click(doc, 'endRoundBtn');
@@ -407,7 +412,7 @@ function topicText(doc) { return el(doc, 'topicName').textContent; }
     await waitFor(win, () => topicText(doc) !== '-', 3000, 'お題が出る');
     click(doc, 'btnCorrect');
     await sleep(win, 60);
-    doc.querySelector('#pickerGrid button[data-id]').click();
+    だれかが当てた(doc);
     await sleep(win, 120);
     click(doc, 'endRoundBtn');
     await waitScreen(win, doc, 'scr-score', 8000);
@@ -417,9 +422,9 @@ function topicText(doc) { return el(doc, 'topicName').textContent; }
     const { win, doc, errors } = await launch();
     autoDialog(win, doc);
     await playToScore(win, doc);
-    // 結果の画面の出口は1つだけ（原則A）
-    assertEqual(doc.querySelectorAll('#scr-score .score-actions button').length, 1,
-      '結果の画面には出口が1つだけ');
+    // 結果の画面の出口は1つだけ（原則A）。あれそれどれこれだけは「おわる」と「もう1周」の2つ（くまくんの答え 2026-12-25・指示82）
+    assertEqual(Array.from(doc.querySelectorAll('#scr-score .score-actions button')).filter(b => b.style.display !== 'none').map(b => b.textContent).join('・'),
+      'おわる・もう1周', '結果の画面の出口');
     click(doc, 'toNextBtn');
     await waitScreen(win, doc, 'scr-next', 3000);
     const ids = Array.from(doc.querySelectorAll('#nextChoices [data-next]')).map(b => b.dataset.next);

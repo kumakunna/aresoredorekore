@@ -118,15 +118,16 @@ function pickCart(doc, id) {
   // 一覧に出す正本は CASSETTES の hidden: と testing:。画面の札（DOM）と homeProbe の両方を見る
   const 棚の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [data-home-card]')).map((e) => e.dataset.homeId);
   // 指示71-3（くまくんの決め3 2026-11-04）：文化祭の3本（みんなと同じ・ぴったり10秒・そろえて発射）も、ふだんの棚に出す
-  const 棚の3本 = ['aresoredorekore', 'jinro', 'bakudan', 'onaji', 'pittari', 'soroe'];
+  // 指示82（くまくんの答え 2026-12-25）：クイズ王（みんなで早答え・数字ちかい方）も、テスト中を外して出す
+  const 棚の3本 = ['aresoredorekore', 'jinro', 'bakudan', 'quizou', 'onaji', 'pittari', 'soroe'];
 
-  await r.test('門3：棚に並ぶのは決めた6本だけ（ゲストでも、ふつうのログインでも・指示71-3 で3本から6本）', async () => {
+  await r.test('門3：棚に並ぶのは決めた7本だけ（ゲストでも、ふつうのログインでも・指示71-3 で3本から6本・指示82 で7本）', async () => {
     const { win, doc, errors } = await launch();
     for (const [名, me] of [['ゲスト', null], ['ふつうのログイン', { username: 'taro', displayName: 'たろう' }]]) {
       win.authProbe(me);
       win.shelfShowProbe.showAll(false);
       await sleep(win, 30);
-      assertEqual(win.homeProbe().ready.slice().sort().join(','), 棚の3本.slice().sort().join(','), 名 + '：遊べるカセットは決めた6本');
+      assertEqual(win.homeProbe().ready.slice().sort().join(','), 棚の3本.slice().sort().join(','), 名 + '：遊べるカセットは決めた7本');
       assertEqual(win.homeProbe().testing.join(','), '', 名 + '：テスト中の札は出ない');
       const 札 = Array.from(new Set(棚の札(doc)));
       assert(札.length >= 1, 名 + '：一覧の札を数えられている（' + 札.length + '）');   // 型(b)
@@ -149,9 +150,8 @@ function pickCart(doc, id) {
     assert(!doc.querySelector('#scr-v2-pick [data-home-testing]'), 'ふつうのログインの一覧に「テスト中」の印が無い');
     win.authProbe({ username: 'kuma', displayName: 'くま', tester: true });
     await sleep(win, 30);
-    // 本物のテスト中はクイズ王2（11/6 のリハーサルで決める）。検査で印を付けた falsetrue と並んで出る。
-    // 指示71-3：みんなと同じ・ぴったり10秒・そろえて発射はテスト中を外し、ふつうの棚へ（テスト中の札には出ない）
-    assertEqual(win.homeProbe().testing.join(','), 'quizou,falsetrue', 'くまくんにはテスト中の札が出る');
+    // 指示82：クイズ王もテスト中を外したので、本物のテスト中は、いまは0本。検査で印を付けた falsetrue だけが出る
+    assertEqual(win.homeProbe().testing.join(','), 'falsetrue', 'くまくんにはテスト中の札が出る');
     assertEqual(win.homeProbe().ready.indexOf('falsetrue'), -1, 'ふつうの遊べる札には混ざらない');
     if (activeScreen(doc) === 'scr-v2-pick') {
       const 札 = 棚の札(doc);

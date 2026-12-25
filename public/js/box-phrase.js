@@ -38,8 +38,10 @@
       ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeName !== 'WBR' && n.isConnected) cut(n); }); });
     }).observe(document.body, { childList: true, subtree: true });
   }
+  function start() { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); }
+  if (window.BudouxJa) return start();   // もう読んである（あつまれ本体）
   var b = document.createElement('script');
   b.src = '/js/budoux-ja.js';
-  b.onload = function () { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); };
+  b.onload = start;
   document.head.appendChild(b);
 })();

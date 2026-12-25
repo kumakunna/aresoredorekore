@@ -1626,7 +1626,7 @@ async function startModeWithTimerOff(win, doc, id) {
 
     const v1 = await wolfVotePass(win, doc, toWolf);
     assertEqual(v1.length, players.length, '1回目は全員が投票する');
-    assertEqual(el(doc, 'wolfResultNextBtn').textContent, 'つぎの投票へ ▶', 'もう一度投票する');
+    assertEqual(el(doc, 'wolfResultNextBtn').textContent, 'つぎの投票へ', 'もう一度投票する');
     assert(/1回目の投票/.test(el(doc, 'wolfResultTopics').textContent), '何回目か分かる');
     assert(/ウルフでした/.test(el(doc, 'wolfResultTopics').textContent), '処刑された人の正体が分かる');
     assert(/のこりのウルフ🐺 1人/.test(el(doc, 'wolfResultTopics').textContent), '残りの人数が分かる');
@@ -1653,7 +1653,7 @@ async function startModeWithTimerOff(win, doc, id) {
     const toSheep = (who, c) => c.find(b => wolves.indexOf(b.textContent.trim()) === -1) || c[0];
 
     await wolfVotePass(win, doc, toSheep);
-    assertEqual(el(doc, 'wolfResultNextBtn').textContent, 'つぎの投票へ ▶', '2回目がある');
+    assertEqual(el(doc, 'wolfResultNextBtn').textContent, 'つぎの投票へ', '2回目がある');
     click(doc, 'wolfResultNextBtn');
     await waitScreen(win, doc, 'scr-wolf-pass', 5000);
     await wolfVotePass(win, doc, toSheep);
@@ -1685,7 +1685,7 @@ async function startModeWithTimerOff(win, doc, id) {
     await wolfVotePass(win, doc, avoidWolves);
     let res = el(doc, 'wolfResultTopics').textContent;
     assert(/のこりのウルフ🐺 2人/.test(res), '1回目でウルフは減っていない（' + res.slice(0, 60) + '）');
-    assertEqual(el(doc, 'wolfResultNextBtn').textContent, 'つぎの投票へ ▶', '回数はまだ残っている');
+    assertEqual(el(doc, 'wolfResultNextBtn').textContent, 'つぎの投票へ', '回数はまだ残っている');
 
     click(doc, 'wolfResultNextBtn');
     await waitScreen(win, doc, 'scr-wolf-pass', 5000);
@@ -1904,7 +1904,7 @@ async function startModeWithTimerOff(win, doc, id) {
     assert(/処刑されました|誰も処刑されませんでした/.test(summary1), '誰が処刑されたか分かる');
     assert(el(doc, 'wrResultSummary').querySelector('.vote-counts'),
       '最後の投票でも票数が見られる（ここが今回直したところ）');
-    assertEqual(el(doc, 'wrResultNextBtn').textContent, '結果を見る ▶',
+    assertEqual(el(doc, 'wrResultNextBtn').textContent, '結果を見る',
       '次に進むボタンが「結果を見る」になる');
 
     // 2段目：試合全体の決着
@@ -1913,7 +1913,7 @@ async function startModeWithTimerOff(win, doc, id) {
     assertEqual(el(doc, 'wrResultTitle').textContent, '決着！', '押すと最終結果になる');
     assert(/勝ち|決着/.test(el(doc, 'wrResultSummary').textContent), '勝った陣営が出る');
     assert(el(doc, 'wrResultList').textContent.length > 0, '全員の役職と結果が並ぶ');
-    assertEqual(el(doc, 'wrResultNextBtn').textContent, 'スコアへ ▶', '最後はスコアへ');
+    assertEqual(el(doc, 'wrResultNextBtn').textContent, 'スコアへ', '最後はスコアへ');
 
     click(doc, 'wrResultNextBtn');
     await waitScreen(win, doc, 'scr-score', 5000);
@@ -1929,7 +1929,7 @@ async function startModeWithTimerOff(win, doc, id) {
     await waitScreen(win, doc, 'scr-wr-gather', 5000);
     click(doc, 'wrTallyBtn');
     await waitScreen(win, doc, 'scr-wr-result', 8000);
-    assertEqual(el(doc, 'wrResultNextBtn').textContent, 'つぎの夜へ ▶', '決着前は次の夜へ');
+    assertEqual(el(doc, 'wrResultNextBtn').textContent, 'つぎの夜へ', '決着前は次の夜へ');
     click(doc, 'wrResultNextBtn');
     await waitScreen(win, doc, 'scr-nightfall', 5000);
     assert(/夜になりました/.test(el(doc, 'scr-nightfall').textContent), '次の夜が始まる');
@@ -3548,7 +3548,10 @@ async function startModeWithTimerOff(win, doc, id) {
     // ここから下は「カセット専用テーマだけを書く場所」なので、
     // どのテーマが増えても .app.theme-〇〇 で始まっていなければならない。
     // テーマ名を手で書き足す形にすると、増やした時に見張りから漏れる（落とし穴4）
-    const block = html.slice(html.indexOf('第28弾-2 第2部'), html.indexOf('</style>'));
+    // （いちばん下の「指示81」の節は、前の作りの画面を着せ直す所。漏れないかは tests/dress.js が見る）
+    const 終わり = html.lastIndexOf('/*', html.indexOf('指示81：まだ前の作りの画面を'));
+    assert(終わり > html.indexOf('第28弾-2 第2部') && 終わり < html.indexOf('</style>'), 'テーマの節の終わりを読めている');
+    const block = html.slice(html.indexOf('第28弾-2 第2部'), 終わり);
     const selectors = block.match(/^\s{2}([.#][^{]*)\{/gm) || [];
     const leaked = selectors.filter(s => !/\.app\.theme-[a-z]+/.test(s));
     assertEqual(leaked.join(''), '', 'テーマの外を書き換えていない');

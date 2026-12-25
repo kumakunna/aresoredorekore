@@ -587,7 +587,7 @@ function pushYou(fake, you) { fake.fire('wolf:you', you); }
     assert(/でん/.test(el(doc, 'rtPublicBox').textContent), '欠けた人が出る');
     assert(/襲われた/.test(el(doc, 'rtPublicBox').textContent), '原因も出る');
     assert(el(doc, 'rtNextBtn').style.display !== 'none', '進行役には進むボタンが出る');
-    assertEqual(el(doc, 'rtNextBtn').textContent, '投票へすすむ ▶', 'ボタンの文言');
+    assertEqual(el(doc, 'rtNextBtn').textContent, '投票へすすむ', 'ボタンの文言');
 
     // 進行役でない端末には出さない
     push(fake, roomSnapshot({ hostMemberId: 'm3', state: { phase: 'day', game: 'wolfrole', data: morning } }));

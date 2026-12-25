@@ -8052,6 +8052,573 @@
     .app.theme-onaji{transition:none;}
     .app.theme-onaji .fx-alive{animation:none;}
   }
+  /* ===================================================================
+     指示81：まだ前の作りの画面を、新しい見た目（.v2）に着せ直す。
+     中身（id・文・押した時の動き）は変えない。色は世界の色（.v2-w-◯◯）だけを使う。
+
+     だれに当たるか：JS の DRESS（applyGameTheme のすぐ上）に書いた画面と板に、印 .dr が付く。
+     一覧から1つ外せば、その1つだけが前の見た目に戻る。
+     .dr の画面が出ている間だけ、#app に .is-dress と、その世界の .v2-w-◯◯ が付く（dressApp）。
+
+     強さ：前のテーマ（.app.theme-wolf #scr-◯◯ .scr-title など・1,3,0）に勝つため、.dr を2回書く。
+     字の箱を詰める決まり（.v2 * の text-box）は使わない（Safari で、つまみの行がずれたため・落とし穴61）。
+     ------------------------------------------------------------------- */
+
+  /* ---------- 0. 部品の名前（.v2 と同じ値） ---------- */
+  #app.is-dress,#app .dr,#uiLayerRoot .ui-layer{
+    --v2-jp:'M PLUS 1','Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic UI',Meiryo,sans-serif;
+    --v2-en:'League Spartan','M PLUS 1','Helvetica Neue',Arial,sans-serif;
+    --v2-press:.15s;--v2-move:calc(.25s * var(--fx-scale));--v2-ease:cubic-bezier(.32,.72,0,1);
+    --v2-red:#C62828;--v2-ok:#2E9E5B;--v2-gold:#FFC93C;--v2-silver:#C9CED6;--v2-bronze:#D9A066;
+    --v2-safe-b:env(safe-area-inset-bottom,0px);
+    --ic-back:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 color=%22black%22%3E%3Cpath fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M19 12H5M11 6l-6 6 6 6%22/%3E%3C/svg%3E");
+    --ic-gear:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 color=%22black%22%3E%3Cpath fill=%22currentColor%22 d=%22M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z%22/%3E%3C/svg%3E");
+    --ic-people:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0.3 24 24%22 color=%22black%22%3E%3Ccircle fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 cx=%229%22 cy=%228.5%22 r=%223.4%22/%3E%3Cpath fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M2.8 19.5c.9-3.4 3.3-5.3 6.2-5.3s5.3 1.9 6.2 5.3%22/%3E%3Cpath fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M15.6 5.4a3.2 3.2 0 0 1 0 6.2M17.4 14.6c2 .6 3.3 2.3 3.8 4.9%22/%3E%3C/svg%3E");
+    --ic-pause:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 color=%22black%22%3E%3Cpath fill=%22none%22 stroke=%22currentColor%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%223.2%22 d=%22M9 5v14M15 5v14%22/%3E%3C/svg%3E");
+    --ic-play:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%221.5 0 24 24%22 color=%22black%22%3E%3Cpath fill=%22currentColor%22 d=%22M8 5l11 7-11 7z%22/%3E%3C/svg%3E");
+  }
+  /* 夜と朝（人狼）。夜は紫をさらに沈め、朝は空の色に */
+  #app.is-dress.phase-night{--wt:#1E1656;--wb:#080414;}
+  #app.is-dress.phase-day{--wt:#C6E2FF;--wb:#FFE6B0;--wi:#1D1536;--ws:#3B3257;--wa:#1D1536;--won:#FFFFFF;
+    --wc:rgba(255,255,255,.62);--wc2:rgba(255,255,255,.9);--wl:var(--wi);--wl2:rgba(0,0,0,.14);--wscrim:rgba(16,16,18,.48);--wdim:rgba(0,0,0,.08);
+    --wglow:rgba(255,255,255,.5);--wbtn:var(--wi);--wbtn-ink:var(--won);--wok:#1B6E3D;}
+
+  /* ---------- 1. 地 ---------- */
+  #app.is-dress{
+    --paper:var(--wb);--paper-deep:var(--wdim);--card:var(--wc2);--ink:var(--wi);--ink-soft:var(--ws);--line:var(--wl2);
+    --stamp:var(--wi);--stamp-deep:var(--wi);--gold:var(--wi);--teal:var(--wok);--switch-on:var(--wbtn);--shadow:none;
+    background:
+      radial-gradient(circle 290px at 0% 20%,var(--wglow),rgba(255,255,255,0) 100%),
+      radial-gradient(circle 235px at 105% 56%,var(--wglow),rgba(255,255,255,0) 100%),
+      radial-gradient(circle 176px at 10% 92%,var(--wglow),rgba(255,255,255,0) 100%),
+      linear-gradient(180deg,var(--wt),var(--wb));
+    color:var(--wi);font-family:var(--v2-jp);border-color:transparent;font-weight:800;
+  }
+  #app.is-dress::before{content:"ATSUMARE AREKORE.";position:absolute;right:5px;top:50vh;z-index:28;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;
+    font-family:var(--v2-en);font-weight:800;font-size:9.5px;letter-spacing:.2em;white-space:nowrap;color:rgba(255,255,255,.62);mix-blend-mode:difference;pointer-events:none;}
+  #app .screen.dr.dr{padding:20px 26px calc(22px + var(--v2-safe-b)) 18px;font-family:var(--v2-jp);line-height:1.5;word-break:auto-phrase;}
+  #app .dr.dr button,#app .dr.dr input,#app .dr.dr select,#app .dr.dr textarea{font-family:var(--v2-jp);}
+  #app .dr.dr .mic-status{font-weight:800;font-size:13.5px;line-height:1.6;color:var(--ws);}
+
+  /* 左上のもどる・右上の⚙（新しい画面の丸と同じ） */
+  #app.is-dress > .floating-back,#app.is-dress > .floating-gear,#app.is-dress > .floating-status{top:14px;width:44px;height:44px;background:none;border:0;box-shadow:none;opacity:1;color:var(--wi);
+    display:flex;align-items:center;justify-content:center;font-size:0;}
+  #app.is-dress > .floating-back{left:8px;}
+  #app.is-dress > .floating-gear{right:12px;}
+  #app.is-dress > .floating-back::before,#app.is-dress > .floating-gear::before{content:"";position:absolute;left:3px;top:3px;width:38px;height:38px;border-radius:50%;border:3px solid currentColor;box-sizing:border-box;}
+  #app.is-dress > .floating-back::after,#app.is-dress > .floating-gear::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);background:currentColor;}
+  #app.is-dress > .floating-back::after{-webkit-mask:var(--ic-back) center/contain no-repeat;mask:var(--ic-back) center/contain no-repeat;}
+  #app.is-dress > .floating-gear::after{width:24px;height:24px;-webkit-mask:var(--ic-gear) center/contain no-repeat;mask:var(--ic-gear) center/contain no-repeat;}
+  #app.is-dress > .floating-status{position:absolute;right:56px;}
+  #app.is-dress > .floating-status::before{content:"";position:absolute;left:3px;top:3px;width:38px;height:38px;border-radius:50%;border:3px solid currentColor;box-sizing:border-box;}
+  #app.is-dress > .floating-status::after{content:"";position:absolute;left:50%;top:50%;width:21px;height:21px;transform:translate(-50%,-50%);background:currentColor;-webkit-mask:var(--ic-people) center/contain no-repeat;mask:var(--ic-people) center/contain no-repeat;}
+  #app.is-dress > .floating-gear > *,#app.is-dress > .floating-status > *{display:none;}
+  /* PC・タブレットで、まん中の柱のまわり（色は .v2-around の画面と同じ決まり） */
+  #app.is-dress{border-left:0;border-right:0;}
+  /* body は #app の外なので、世界の色が届かない。遊べる3つの世界の色を、ここにもう1回書く（.v2-w-◯◯ と同じ値か、tests/dress.js が見張る） */
+  body:has(#app.is-dress.v2-w-aresore){--wt:#FFCFB0;--wb:#FFA77E;}
+  body:has(#app.is-dress.v2-w-wolf){--wt:#40288A;--wb:#1D0A40;}
+  body:has(#app.is-dress.v2-w-bomb){--wt:#46464B;--wb:#0E0E10;}
+  body:has(#app.is-dress){background:linear-gradient(180deg,var(--wt,#FFF0C4),var(--wb,#FFD782));}
+  body:has(#app.is-dress.phase-night){--wt:#1E1656;--wb:#080414;}
+  body:has(#app.is-dress.phase-day){--wt:#C6E2FF;--wb:#FFE6B0;}
+  @media (min-width:461px){#app.is-dress{background:none;}}
+
+  /* ---------- 2. 見出し ---------- */
+  #app .dr.dr > .scr-title,#app .dr.dr > .wiz-head{position:relative;display:block;margin:0 0 16px;padding:1px 52px 13px 46px;text-align:left;}
+  #app .dr.dr > .scr-title,#app .dr.dr > .wiz-head .scr-title{font-family:var(--v2-jp);font-weight:900;font-size:28px;line-height:1.2;letter-spacing:.005em;color:var(--wi);text-shadow:none;text-wrap:balance;}
+  #app .dr.dr > .scr-title small{font-size:17px;white-space:nowrap;}
+  #app.is-dress #rulesTitle.is-long{font-size:24px;}
+  #app .dr.dr > .wiz-head .scr-title{margin:0;padding:0;font-size:25px;line-height:1.34;}
+  #app .dr.dr > .scr-title::after,#app .dr.dr > .wiz-head::after{content:"";position:absolute;left:46px;right:14px;bottom:0;height:4px;background:var(--wi);}
+  #app .dr.dr > .scr-title::before,#app .dr.dr > .wiz-head::before{content:"";position:absolute;right:-1px;bottom:-7px;border-left:17px solid var(--wi);border-top:9px solid transparent;border-bottom:9px solid transparent;}
+  #app .dr.dr .wiz-step{position:absolute;right:-8px;top:-3px;display:flex;align-items:center;height:38px;padding:0 11px;border:3px solid var(--wi);border-radius:999px;font-family:var(--v2-jp);font-weight:900;font-size:13px;letter-spacing:0;color:var(--wi);white-space:nowrap;}
+  #app .dr.dr > .wiz-head{padding-right:96px;}
+  #app .dr.dr .scr-sub,#app .dr.dr .wiz-lead{margin:0 0 14px;font-weight:800;font-size:14px;line-height:1.6;color:var(--ws);}
+
+  /* ---------- 3. ボタン ---------- */
+  #app .dr.dr .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px 16px;border:3px solid var(--wl);border-radius:16px;background:var(--wc2);color:var(--wi);
+    font-family:var(--v2-jp);font-weight:900;font-size:16px;line-height:1.3;letter-spacing:0;text-decoration:none;box-shadow:none;transition:transform var(--v2-press) var(--v2-ease);}
+  #app .dr.dr .btn:active{transform:scale(.97);filter:none;}
+  #app .dr.dr .btn.btn-main,#app .dr.dr .btn.btn-teal{width:100%;background:var(--wbtn);color:var(--wbtn-ink);border-color:var(--wbtn);font-size:18px;}
+  #app .dr.dr .btn.btn-main:disabled{background:var(--wdim);border-color:transparent;color:var(--ws);opacity:1;filter:none;}
+  #app .dr.dr .btn.btn-outline{background:var(--wc);border-color:var(--wl);}
+  #app .dr.dr .btn.btn-ghost{min-height:48px;background:none;border-color:transparent;color:var(--wi);font-weight:900;font-size:15px;text-decoration:underline;text-underline-offset:4px;}
+  #app .dr.dr .btn .emj{display:none;}
+  #app .dr.dr .wiz-foot{gap:12px;padding-top:12px;}
+  #app .dr.dr .wiz-foot .btn-ghost.wiz-back{width:116px;border-color:var(--wi);text-decoration:none;min-height:56px;font-size:16px;padding:8px;}
+
+  /* ---------- 4. 札・スイッチ・えらぶ物 ---------- */
+  #app .dr.dr .bomb-section,#app .dr.dr .wolf-section,#app .dr.dr .describer-section,#app .dr.dr .timer-enable-row,#app .dr.dr .timer-picker,#app .dr.dr .wiz-body > .toggle-row-mini,#app .dr.dr .opt-block{
+    margin:0 0 12px !important;padding:14px 15px;background:var(--wc2);border:3px solid var(--wl);border-radius:18px;box-shadow:none;color:var(--wi);}
+  #app .dr.dr .wiz-body{background:none;padding-bottom:26px;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent);}
+  #app .dr.dr .wiz-body::-webkit-scrollbar{display:none;}
+  #app .dr.dr .timer-enable-row,#app .dr.dr .toggle-row-mini{gap:12px;font-weight:900;font-size:17px;line-height:1.35;color:var(--wi);}
+  #app .dr.dr .timer-enable-row .mic-status,#app .dr.dr .toggle-row-mini .mic-status{margin-top:4px;font-size:13px;line-height:1.5;}
+  #app .dr.dr .toggle-row-mini > .mic-status:first-child{font-weight:900;font-size:15px;color:var(--wi);margin:0;}
+  #app .dr.dr .toggle-row-mini{margin-top:12px;}
+  #app .dr.dr .tp-label{display:block;margin-bottom:10px;font-family:var(--v2-jp);font-weight:900;font-size:16px;line-height:1.35;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .tp-label span:not(.emj):not(.emj-txt){font-family:var(--v2-en);font-weight:900;font-size:26px;color:var(--wi);margin:0 2px 0 8px;}
+  #app .dr.dr .switch{width:54px;height:32px;border-radius:999px;background:rgba(127,127,127,.55);}
+  #app .dr.dr .switch::after{top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+  #app .dr.dr .switch.on{background:var(--wbtn);}
+  #app .dr.dr .switch.on::after{left:25px;background:var(--wbtn-ink);}
+  #app .dr.dr .seg{border:3px solid var(--wl);border-radius:999px;overflow:hidden;background:var(--wc2);margin-top:4px;}
+  #app .dr.dr .seg-btn{min-height:46px;padding:6px 4px;background:transparent;font-weight:900;font-size:14px;line-height:1.25;color:var(--wi);}
+  #app .dr.dr .seg-btn + .seg-btn{border-left:2px solid var(--wl2);}
+  #app .dr.dr .seg-btn.on{background:var(--wbtn);color:var(--wbtn-ink);}
+  #app .dr.dr .opt-block .seg-btn{font-size:14px;}
+  #app .dr.dr .handicap-picker{margin-top:0;gap:10px;}
+  #app .dr.dr .handicap-picker .hp-chip{display:inline-flex;align-items:center;gap:4px;min-height:46px;padding:6px 16px;border:3px solid var(--wl);border-radius:999px;background:var(--wc2);color:var(--wi);font-weight:900;font-size:16px;}
+  #app .dr.dr .handicap-picker .hp-chip.on{background:var(--wbtn);border-color:var(--wbtn);color:var(--wbtn-ink);}
+  #app .dr.dr .wiz-body > .handicap-picker{margin-bottom:14px;}
+  /* ＋と−の行 */
+  #app .dr.dr .bomb-tier-row{padding:9px 0;border-bottom:2px solid var(--wl2);background:none;font-weight:900;font-size:16px;color:var(--wi);}
+  #app .dr.dr .bomb-tier-row:last-child{border-bottom:0;padding-bottom:2px;}
+  #app .dr.dr .bomb-tier-row + .mic-status{margin:6px 0 4px !important;}
+  #app .dr.dr .bomb-tier-controls{gap:6px;}
+  #app .dr.dr .bomb-tier-controls span{min-width:50px;padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:22px;line-height:1;color:var(--wi);}
+  #app .dr.dr .bomb-tier-controls button,#app .dr.dr .bomblife-controls button,#app .dr.dr .stepper button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:3px solid var(--wi);border-radius:50%;background:none;color:var(--wi);
+    font-family:var(--v2-jp);font-weight:900;font-size:20px;line-height:1;}
+  #app .dr.dr .bomblife-display{margin:34px 0 22px;font-size:44px;letter-spacing:6px;}
+  #app .dr.dr .bomblife-controls{gap:22px;}
+  #app .dr.dr .bomblife-controls span,#app .dr.dr .stepper .count{min-width:84px;padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:60px;line-height:1;color:var(--wi);}
+  #app .dr.dr .bomblife-controls button,#app .dr.dr .stepper button{width:56px;height:56px;font-size:24px;}
+  /* 人数と名前 */
+  #app .dr.dr .stepper{gap:18px;margin:6px 0 18px;}
+  #app .dr.dr .name-rows{gap:10px;margin-bottom:16px;}
+  #app .dr.dr .name-row{gap:8px;}
+  #app .dr.dr input[type=text]{min-height:52px;padding:8px 14px;border:3px solid var(--wl);border-radius:14px;background:var(--wc2);color:var(--wi);font-weight:900;font-size:17px;box-shadow:none;}
+  #app .dr.dr input[type=text]:focus{outline:none;border-color:var(--wi);}
+  #app .dr.dr .handi-toggle{display:inline-flex;align-items:center;min-height:44px;padding:6px 11px;border:3px solid var(--wl);border-radius:999px;background:none;color:var(--wi);font-weight:900;font-size:13px;}
+  #app .dr.dr .handi-toggle.on{background:var(--wbtn);border-color:var(--wbtn);color:var(--wbtn-ink);}
+  /* 時間 */
+  #app .dr.dr .wheel-unit-label{font-weight:900;font-size:14px;color:var(--ws);}
+  #app .dr.dr .wheel-item{font-family:var(--v2-en);font-weight:900;font-size:30px;color:var(--ws);opacity:.68;}
+  #app .dr.dr .wheel-item.sel{color:var(--wi);opacity:1;}
+  #app .dr.dr .wheel-band{left:0;right:0;border:3px solid var(--wi);border-radius:16px;background:none;}   /* 帯は数字の上に重なる。塗ると、明るい世界で選んだ数字がうすくなる */
+  #app .dr.dr .timer-presets{gap:6px;flex-wrap:nowrap;}
+  #app .dr.dr .preset-btn{flex:1 1 0;min-width:0;min-height:44px;padding:4px 0;border:3px solid var(--wl);border-radius:999px;background:var(--wc2);color:var(--wi);font-family:var(--v2-en);font-weight:900;font-size:16px;}
+  #app .dr.dr .preset-btn.on{background:var(--wbtn);border-color:var(--wbtn);color:var(--wbtn-ink);}
+
+  /* ---------- 5. ルール・準備・数える ---------- */
+  #app .dr.dr .rules-body{padding:0;border:0;background:none;font-size:16px;line-height:1.5;color:var(--wi);}
+  #app .dr.dr .rules-ol{display:flex;flex-direction:column;gap:9px;margin:0 0 14px;padding:0;list-style:none;counter-reset:rd;}
+  #app .dr.dr .rules-ol li{counter-increment:rd;position:relative;margin:0;padding:12px 14px 12px 44px;border-radius:16px;background:var(--wc);font-weight:900;font-size:15.5px;line-height:1.45;color:var(--wi);}
+  #app .dr.dr .rules-ol li::before{content:counter(rd);position:absolute;left:17px;top:13px;font-family:var(--v2-en);font-weight:900;font-size:18px;line-height:1.3;color:var(--ws);}
+  #app.is-dress #scr-ready.screen:not(.v2){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto auto;gap:0 10px;align-content:stretch;text-align:left;}
+  #app.is-dress #scr-ready.screen:not(.v2) > *{grid-column:1 / -1;}
+  #app.is-dress #scr-ready.screen:not(.v2):not(.active){display:none;}
+  /* もどるの丸が無い画面は、見出しを左のはしから */
+  #app.is-dress > .floating-back[style*="none"] ~ .screen:not(.v2) > .scr-title,#app.is-dress > .floating-back[style*="none"] ~ .screen:not(.v2) > .wiz-head{padding-left:0;}
+  #app.is-dress > .floating-back[style*="none"] ~ .screen:not(.v2) > .scr-title::after,#app.is-dress > .floating-back[style*="none"] ~ .screen:not(.v2) > .wiz-head::after{left:0;}
+  /* ルールが長い時は、ルールだけを送る（「はじめる」はいつも下に見えている） */
+  #app.is-dress #scr-mode-rules.active{height:100vh;height:100dvh;min-height:0;}
+  #app.is-dress #scr-mode-rules > *{flex:none;}
+  #app.is-dress #scr-mode-rules > .rules-body{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:20px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent);}
+  #app.is-dress #scr-mode-rules > .rules-body::-webkit-scrollbar{display:none;}
+  #app.is-dress #scr-mode-rules .rules-ol{margin-bottom:0;}
+  #app .dr.dr .ready-summary{margin:0;padding:14px 16px;border-radius:18px;background:var(--wc);font-weight:800;font-size:14px;line-height:1.6;color:var(--ws);}
+  #app .dr.dr .ready-summary b{display:block;font-weight:900;font-size:20px;line-height:1.35;color:var(--wi);}
+  #app .dr.dr .ready-est{margin-top:6px;font-weight:900;font-size:15px;color:var(--wi);}
+  #app .dr.dr .hold-wrap{width:236px;height:236px;margin:auto;}
+  #app .dr.dr .hold-wrap circle{stroke-width:9;}
+  #app .dr.dr .hold-track{stroke:var(--wl2);}
+  #app .dr.dr .hold-ring{stroke:var(--wi);}
+  #app .dr.dr .hold-btn{inset:22px;gap:8px;background:var(--wbtn);color:var(--wbtn-ink);font-weight:900;font-size:23px;line-height:1.35;}
+  #app .dr.dr .hold-btn .big{display:none;}
+  #app .dr.dr .hold-btn > span:last-child{max-width:8em;text-wrap:balance;}
+  #app.is-dress #scr-ready #rulesReviewBtn.btn,#app.is-dress #scr-ready #readyBackBtn.btn{grid-column:auto;border-color:var(--wl);background:var(--wc);text-decoration:none;font-size:14px;padding:8px;}
+  #app.is-dress #scr-ready.screen > .btn{width:100%;}
+  #app .dr.dr .cd-number{font-family:var(--v2-en);font-weight:900;font-size:230px;line-height:.9;color:var(--wi);}
+  #app .dr.dr .cd-number.cd-go{font-family:var(--v2-jp);font-size:64px;line-height:1.2;letter-spacing:0;}
+  #app .dr.dr .cd-label{margin-top:16px;font-weight:900;font-size:18px;color:var(--wi);}
+
+  /* ---------- 6. スマホをわたす（人狼・ワードウルフ・あれそれ） ---------- */
+  #app .dr.dr .wolf-handoff{align-self:stretch;width:100%;gap:0;position:relative;}
+  #app .dr.dr .wolf-handoff::before,#app.is-dress #scr-nightfall .nightfall::before{content:"" !important;position:absolute !important;top:auto !important;right:auto !important;left:auto !important;position:relative !important;display:block;flex:none;width:104px !important;height:104px !important;margin:0 auto 26px;border-radius:50%;opacity:1 !important;box-shadow:none !important;
+    background:radial-gradient(circle 12px at 34% 34%,rgba(0,0,0,.09) 98%,transparent),radial-gradient(circle 8px at 62% 26%,rgba(0,0,0,.09) 98%,transparent),radial-gradient(circle 16px at 64% 66%,rgba(0,0,0,.09) 98%,transparent),#FFE38A !important;}
+  #app.is-dress.phase-day .screen:not(.v2) .wolf-handoff::before{background:#FFA62B !important;}
+  #app.is-dress.v2-w-aresore .screen:not(.v2) .wolf-handoff::before,#app.is-dress.v2-w-bomb .screen:not(.v2) .wolf-handoff::before{display:none;}
+  #app.is-dress.v2-w-bomb .screen:not(.v2) .wolf-handoff > :first-child{margin-top:auto;}
+  #app.is-dress #scr-bomb-end .wolf-handoff-name{font-size:38px;}
+  #app.is-dress.v2-w-aresore .screen:not(.v2) .wolf-handoff > .wolf-handoff-label{margin-top:auto;}
+  #app .dr.dr .wolf-handoff-label{font-weight:900;font-size:18px;line-height:1.4;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .wolf-handoff-name{margin:8px 0 12px;font-family:var(--v2-jp);font-weight:900;font-size:clamp(30px,calc((min(100vw,460px) - 52px) / var(--n,5)),60px);line-height:1.15;color:var(--wi);text-shadow:none;overflow-wrap:anywhere;}
+  #app .dr.dr .wolf-handoff-sub{margin:0 0 22px;text-wrap:balance;font-weight:900;font-size:16px;line-height:1.55;color:var(--wi);}
+  #app .dr.dr .wolf-order{gap:6px;margin:0 0 20px;font-weight:900;font-size:13px;color:var(--wi);}
+  #app .dr.dr .wo-sep{display:none;}
+  #app .dr.dr .wo-item{padding:4px 11px;border-radius:999px;background:var(--wc);opacity:1;}
+  #app .dr.dr .wo-item.done{opacity:.5;text-decoration:none;}
+  #app .dr.dr .wo-item.now{background:var(--wi);color:var(--won);}
+  #app .dr.dr .turn-banner{padding:4px 56px 8px 0;text-align:left;font-weight:800;font-size:14px;letter-spacing:0;color:var(--ws);}
+  #app .dr.dr .turn-banner b{display:inline-block;margin-right:6px;padding:3px 13px;border-radius:999px;background:var(--wi);color:var(--won);font-family:var(--v2-jp);font-weight:900;font-size:15px;}
+  #app .dr.dr .turn-banner .final{color:var(--wi);}
+  /* 中身はまん中・ボタンはいつも画面の下に（JS が display:block を付けるものも、縦に積む） */
+  #app .dr.dr .wolf-handoff,#app .dr.dr .wolf-content{display:flex;flex:1;}
+  #app.is-dress #wrHandoff[style*="block"],#app.is-dress #wrContent[style*="block"],#app.is-dress #wolfHandoffScreen[style*="block"],#app.is-dress #wolfContentScreen[style*="block"]{display:flex !important;}
+  #app .dr.dr .wolf-handoff::before{margin-top:auto !important;}
+  #app .dr.dr .wolf-handoff > .btn-main,#app .dr.dr .wolf-content > .btn-main{margin-top:auto !important;}
+  #app.is-dress #wolfRevealArea,#app.is-dress #wolfVoteArea{margin-bottom:auto;}
+
+  /* お題・役職（1人だけ見る） */
+  #app .dr.dr .wolf-content{width:100%;}
+  #app .dr.dr .wolf-you{margin:auto 0 14px;font-weight:900;font-size:17px;color:var(--wi);}
+  #app .dr.dr .wolf-topic-label{margin-top:4px;font-weight:900;font-size:15px;letter-spacing:0;color:var(--ws);}
+  #app .dr.dr .wolf-topic-name{margin:8px 0 14px;font-family:var(--v2-jp);font-weight:900;font-size:clamp(26px,calc((min(100vw,460px) - 94px) / var(--n,6)),50px);line-height:1.2;color:var(--wi);text-shadow:none;overflow-wrap:anywhere;}
+  #app.is-dress #wolfContentScreen{padding-bottom:80px;}
+  #app.is-dress #wolfRevealArea{position:relative;margin-bottom:auto;}
+  #app.is-dress #wolfNextRevealBtn.btn{position:absolute;left:-3px;right:-3px;bottom:-76px;width:auto;}
+  #app.is-dress #wrContentBody,#app.is-dress #wolfRevealArea{width:100%;padding:24px 18px;border:3px solid var(--wl);border-radius:22px;background:var(--wc2);}
+  #app.is-dress #wolfVoteArea{width:100%;}
+  #app.is-dress #wolfVoteTitle{margin-bottom:14px;font-size:20px;line-height:1.4;color:var(--wi);}
+  #app.is-dress #wrContentBody:empty{display:none;}
+  #app.is-dress #wrContentBody + .picker-grid{margin-top:12px;flex:none;}
+  #app.is-dress #wrContentBody .wolf-topic-name{font-size:clamp(26px,calc((min(100vw,460px) - 94px) / var(--n,6)),42px);}
+  #app.is-dress #wrContentBody .wolf-board{margin:-6px 0 14px;}
+  #app.is-dress #wrContentBody > .btn-ghost{margin:4px auto;}
+  #app.is-dress #wrContent:has(> #wrNextBtn[style*="none"])::after{content:"";margin-top:auto;}
+  #app .dr.dr .wolf-content .mic-status{font-weight:900;font-size:15px;line-height:1.65;color:var(--wi);}
+  #app .dr.dr .ng-chip{border:0;border-radius:12px;background:var(--wi);color:var(--won);font-weight:900;font-size:14px;line-height:1.5;text-decoration:none;}
+  /* えらぶ（投票・夜の行動） */
+  #app .dr.dr .picker-grid{gap:10px;width:100%;}
+  #app .dr.dr .picker-grid .pk-btn{min-height:62px;padding:10px 16px;border:3px solid var(--wl);border-radius:16px;background:var(--wc2);color:var(--wi);font-family:var(--v2-jp);font-weight:900;font-size:20px;line-height:1.3;}
+  #app .dr.dr .picker-grid .pk-btn:active{background:var(--wbtn);color:var(--wbtn-ink);}
+
+  /* 4人以上は2列（画面を送らずに、全員が見える） */
+  #app .dr.dr .picker-grid:has(> .pk-btn:nth-child(4)){display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;}
+  #app .dr.dr .picker-grid:has(> .pk-btn:nth-child(4)) .pk-btn{padding:8px 6px;font-size:18px;overflow-wrap:anywhere;}
+  #app.is-dress .picker-grid[style*="none"]{display:none !important;}
+
+  /* 夜になりました */
+  #app.is-dress #scr-nightfall .nightfall{flex:1;display:flex;flex-direction:column;align-items:center;}
+  #app.is-dress #scr-nightfall .nightfall::before{margin-top:auto !important;}
+  #app.is-dress #scr-nightfall .btn-main{margin-top:auto;}
+  #app .dr.dr .nf-title{font-family:var(--v2-jp);font-weight:900;font-size:42px;line-height:1.25;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .nf-sub{margin-top:10px;font-weight:900;font-size:18px;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .nf-turn{margin:34px 0 20px;}
+  #app .dr.dr .nf-turn-label{font-weight:900;font-size:15px;letter-spacing:0;color:var(--ws);}
+  #app .dr.dr .nf-turn-big{font-family:var(--v2-en);font-weight:900;font-size:76px;line-height:1.05;color:var(--wi);}
+
+  /* 朝 */
+  #app.is-dress #wrDayTurn.turn-banner{padding:0 0 12px;text-align:center;font-size:14px;color:var(--ws);}
+  #app.is-dress #wrDayTurn.turn-banner b{display:block;margin:0 0 6px;padding:0;background:none;color:var(--wi);font-family:var(--v2-jp);font-weight:900;font-size:36px;line-height:1.2;}
+  #app.is-dress #scr-wr-day .wolf-handoff::before{width:76px !important;height:76px !important;margin-bottom:12px;}
+  #app .dr.dr .wolf-result-topic{width:100%;margin-bottom:12px;font-weight:900;font-size:15px;line-height:1.65;color:var(--wi);}
+  #app .dr.dr .day-note{font-weight:900;font-size:14px;color:var(--wi);}
+  #app .dr.dr .day-death,#app .dr.dr .day-peace{margin-bottom:10px;padding:12px 14px;border:3px solid var(--wl);border-radius:16px;background:var(--wc2);font-weight:900;font-size:20px;line-height:1.4;color:var(--wi);}
+  #app .dr.dr .wolf-board{margin-bottom:12px;padding:6px 14px;border:0;border-radius:16px;background:var(--wc);}
+  #app .dr.dr .wb-row{gap:8px;padding:8px 0;}
+  #app .dr.dr .wb-row + .wb-row{border-top:2px solid var(--wl2);}
+  #app .dr.dr .wb-label{width:66px;padding-top:6px;font-weight:900;font-size:13px;letter-spacing:0;color:var(--ws);}
+  #app .dr.dr .wb-chip{padding:4px 11px;border:0;background:var(--wc2);font-weight:900;font-size:14px;color:var(--wi);}
+  #app .dr.dr .wb-chip.dead{opacity:1;background:none;box-shadow:inset 0 0 0 2px var(--wl2);color:var(--ws);}
+  #app .dr.dr .wb-chip.dead small{font-weight:800;font-size:11px;opacity:1;}
+  #app .dr.dr .day-timer-row .play-timer,#app .dr.dr .play-timer{font-family:var(--v2-en);font-weight:900;font-size:62px;line-height:1;color:var(--wi);}
+  #app.is-dress #scr-wr-day .hold-wrap{width:190px;height:190px;margin:4px auto 0;}
+  #app.is-dress #scr-wr-day .hold-btn{inset:16px;font-size:16px;}
+
+  /* ---------- 7. 結果 ---------- */
+  #app.is-dress #wrResultSummary{font-weight:900;font-size:26px;line-height:1.35;color:var(--wi);}
+  #app.is-dress #wrResultSummary .vote-log{margin-top:14px;}
+  #app .dr.dr .reveal-row:has(> .rs > .mic-status){display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;}
+  #app .dr.dr .reveal-row > .rs:has(> .mic-status){display:contents;}
+  #app .dr.dr .reveal-row > .rs > .mic-status{grid-column:1 / -1;margin:0;text-align:left !important;font-family:var(--v2-jp);}
+  #app .dr.dr .reveal-row .rn > .mic-status{display:inline;margin-left:4px;}
+  #app .dr.dr .vote-log{margin:0 0 12px;padding:10px 14px;border-radius:16px;background:var(--wc);border:0;}
+  #app .dr.dr .vl-title{margin-bottom:6px;font-weight:900;font-size:14px;letter-spacing:0;color:var(--wi);text-align:left;}
+  #app .dr.dr .vl-turn{gap:5px 12px;padding:8px 0;border-top:2px solid var(--wl2);}
+  #app .dr.dr .vl-turn:last-child{border-bottom:0;}
+  #app .dr.dr .vl-day{min-width:100%;font-family:var(--v2-jp);font-weight:900;font-size:13px;color:var(--ws);}
+  #app .dr.dr .vl-row{font-weight:800;font-size:13.5px;color:var(--wi);}
+  #app .dr.dr .vl-row b{font-weight:900;}
+  #app .dr.dr .vote-counts{gap:7px;}
+  #app .dr.dr .vc-item{padding:5px 13px;border:0;background:var(--wc);font-weight:900;font-size:14px;color:var(--wi);}
+  #app .dr.dr .vc-item b{font-family:var(--v2-en);font-weight:900;font-size:17px;color:var(--wi);}
+  #app .dr.dr .vote-confirm-row{gap:10px;}
+  #app .dr.dr .reveal-list{max-width:none;display:flex;flex-direction:column;gap:8px;}
+  #app .dr.dr .reveal-row,#app .dr.dr .player-row{gap:12px;min-height:46px;padding:8px 14px;border:0;border-radius:14px;background:var(--wc);}
+  #app .dr.dr .reveal-row .rn,#app .dr.dr .p-name{font-weight:900;font-size:17px;line-height:1.3;color:var(--wi);}
+  #app .dr.dr .reveal-row .rs{padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:20px;line-height:1.1;color:var(--wi);}
+  #app .dr.dr .reveal-row .rs.dead{padding-top:0;font-family:var(--v2-jp);font-size:14px;color:var(--ws);}
+  #app .dr.dr .reveal-row .rd{font-family:var(--v2-en);font-weight:900;font-size:17px;color:var(--wok);}
+  #app .dr.dr .score-list{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;}
+  #app .dr.dr .rank{width:26px;padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:20px;line-height:1.1;color:var(--wi);text-align:left;}
+  #app .dr.dr .rank.gold{padding-top:0;font-size:20px;color:inherit;}
+  #app .dr.dr .p-score{padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:26px;line-height:1.1;color:var(--wi);}
+  #app .dr.dr .player-row:first-child{border:3px solid var(--wi);background:var(--wc2);}
+  #app .dr.dr .reveal-title{margin:0 0 18px;font-family:var(--v2-jp);font-weight:900;font-size:40px;line-height:1.25;letter-spacing:0;color:var(--wi);}
+
+  /* ---------- 8. あれそれどれこれ・話し合い（scr-play） ---------- */
+  #app .dr.dr .play-topbar{min-height:44px;padding:0 48px 0 0;margin-bottom:16px;}
+  #app.is-dress #scr-play .timer-chip{padding:0;border:0;background:none;font-family:var(--v2-en);font-weight:900;font-size:52px;line-height:1;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .timer-chip{font-family:var(--v2-en);font-weight:900;border:3px solid var(--wl);background:var(--wc2);color:var(--wi);}
+  #app .dr.dr .pause-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:3px solid var(--wi);background:none;color:var(--wi);}
+  #app .dr.dr .pause-btn{font-size:0;}
+  #app .dr.dr .pause-btn::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic-pause) center/contain no-repeat;mask:var(--ic-pause) center/contain no-repeat;}
+  #app .dr.dr .pause-btn[data-now="stop"]::before{-webkit-mask-image:var(--ic-play);mask-image:var(--ic-play);}
+  #app .dr.dr .pause-btn > *{display:none;}
+  #app.is-dress #endRoundBtn.pause-btn{width:auto;padding:0 13px;border-radius:999px;}
+  #app.is-dress #endRoundBtn.pause-btn::before{content:"おわる";width:auto;height:auto;background:none;-webkit-mask:none;mask:none;font-family:var(--v2-jp);font-weight:900;font-size:14px;line-height:1;}
+  #app .dr.dr .describer-banner{padding:11px 14px;border-radius:14px;background:var(--wi);color:var(--won);font-weight:900;font-size:15px;line-height:1.45;}
+  #app .dr.dr .topic-card{flex:1;display:flex;flex-direction:column;align-items:center;margin-bottom:0;padding:18px 14px 14px;border:3px solid var(--wl);border-radius:22px;background:var(--wc2);box-shadow:none;}
+  #app .dr.dr .topic-card > .topic-label{margin-top:auto;}
+  #app .dr.dr .topic-card > .result-row{width:100%;margin-top:auto;}
+  #app .dr.dr .topic-card > .btn{width:100%;}
+  #app .dr.dr .topic-card > .btn-ghost{width:auto;margin-top:10px;font-size:15px !important;opacity:1 !important;}
+  #app .dr.dr .describer-only-note{font-weight:900;font-size:14px;line-height:1.5;color:var(--ws);opacity:1;}
+  #app .dr.dr .topic-label{font-weight:900;font-size:15px;letter-spacing:0;color:var(--ws);}
+  #app .dr.dr .topic-name{margin:10px 0 4px;font-family:var(--v2-jp);font-weight:900;font-size:clamp(28px,calc((min(100vw,460px) - 86px) / var(--n,5)),58px);line-height:1.2;color:var(--wi);overflow-wrap:anywhere;}
+  #app .dr.dr .one-word-badge{padding:6px 14px;background:var(--wi);color:var(--won);font-weight:900;font-size:14px;}
+  #app .dr.dr .result-row{gap:10px;}
+  #app .dr.dr .result-btn .emj{display:none;}
+  #app .dr.dr .result-btn{display:flex;align-items:center;justify-content:center;min-height:60px;border:3px solid var(--wl);border-radius:16px;background:var(--wc2);color:var(--wi);font-family:var(--v2-jp);font-weight:900;font-size:16px;}
+  #app .dr.dr .result-btn.result-correct{background:var(--wbtn);border-color:var(--wbtn);color:var(--wbtn-ink);}
+  #app .dr.dr .voice-row{padding:10px 14px;border:0;border-radius:14px;background:var(--wc);font-weight:900;font-size:14px;}
+
+  #app .dr.dr .ai-description{width:100%;margin:6px 0 0;padding:14px 15px;border:0;border-radius:16px;background:var(--wc);color:var(--wi);font-family:var(--v2-jp);font-weight:900;font-size:19px;line-height:1.6;text-align:left;}
+  #app .dr.dr .topic-card > .btn-outline{margin-top:10px !important;}
+  #app .dr.dr .ai-wait-note,#app .dr.dr .topic-left{font-weight:900;font-size:14px;color:var(--ws);}
+  #app.is-dress > .stamp-fx text{font-family:var(--v2-jp);font-weight:900;}
+  /* 話し合い（ワードウルフ）：長押しの丸を下に、「話し合い中」を上に */
+  #app.is-dress #scr-play:has(#wolfDiscussHold:not([style*="none"])) .discuss-hold{order:3;margin:16px 0 0;}
+  #app.is-dress #scr-play:has(#wolfDiscussHold:not([style*="none"])) .discuss-hold .hold-wrap{margin-bottom:0;}
+  #app.is-dress #scr-play:has(#wolfDiscussHold:not([style*="none"])) .topic-card{justify-content:center;border:0;background:none;}
+  #app.is-dress #scr-play:has(#wolfDiscussHold:not([style*="none"])) .topic-label{display:none;}
+  #app.is-dress #scr-play:has(#wolfDiscussHold:not([style*="none"])) .topic-name{font-size:40px;}
+
+  /* ---------- 9. 爆弾解除 ---------- */
+  #app .dr.dr .bomb-topbar{align-items:center;min-height:44px;padding:0 52px 0 0;margin-bottom:12px;border:0;border-radius:0;background:none;}
+  #app .dr.dr .bomb-lives{font-size:24px;letter-spacing:3px;}
+  #app .dr.dr .bomb-progress{padding:0;border:0;background:none;font-family:var(--v2-en);font-weight:900;font-size:26px;letter-spacing:0;color:var(--wi);}
+  #app .dr.dr .bomb-wire-grid{gap:8px;}
+  #app .dr.dr .bomb-wire-btn{border:3px solid var(--tier-color,var(--wl)) !important;border-radius:12px;background:rgba(0,0,0,.22);box-shadow:none !important;color:var(--wi);font-family:var(--v2-en);font-weight:900;font-size:19px;}
+  #app .dr.dr .bomb-wire-btn::before,#app .dr.dr .bomb-wire-btn .emj{display:none;}
+  #app .dr.dr .bomb-wire-btn{display:flex;align-items:center;justify-content:center;}
+  #app .dr.dr .bomb-wire-btn .bw-no{position:static;padding-top:.14em;font-family:var(--v2-en);font-weight:900;font-size:20px;line-height:1;opacity:1;color:inherit;}
+  #app .dr.dr .bomb-wire-btn.solved{background:var(--tier-color,var(--wl));opacity:1;color:#141416;}
+  #app .dr.dr .bomb-topbar .timer-chip{margin-left:auto;padding:5px 12px 1px;border:0;border-radius:10px;background:rgba(0,0,0,.4);font-size:22px;}
+  #app.is-dress #scr-rt-bomb .bomb-topbar,#app.is-dress #scr-bomb-play .bomb-topbar{flex-wrap:wrap;gap:6px 0;}
+  #app.is-dress #scr-rt-bomb .bomb-topbar{padding-right:0;}
+  #app.is-dress #scr-rt-bomb .bomb-progress,#app.is-dress #scr-bomb-play .bomb-progress{order:3;width:100%;text-align:left;font-size:34px;line-height:1.1;}
+  #app .dr.dr .bomb-gauges{gap:10px;margin:12px 0 0;}
+  #app .dr.dr .bb-row{padding:9px 13px 11px;border-radius:14px;background:var(--wc);}
+  #app .dr.dr .bb-head{font-weight:900;font-size:15px;color:var(--wi);}
+  #app .dr.dr .bb-meta{font-weight:900;font-size:14px;color:var(--wi);}
+  #app .dr.dr .bb-bar{height:10px;border:0;border-radius:999px;background:var(--wl2);}
+  #app .dr.dr .bb-fill{background:var(--wbtn);border-radius:999px;}
+  #app .dr.dr .bomb-taken-note{margin:0 0 12px;font-weight:800;font-size:13px;color:var(--ws);}
+
+  /* いまの一言（どの部屋の画面にも同じ） */
+  #app .dr.dr .now-line{order:-1;margin:0 0 12px;padding:10px 14px;border:0;border-radius:14px;background:var(--wc);color:var(--wi);font-weight:900;font-size:15px;line-height:1.5;}
+  #app .dr.dr .now-line.is-mine{background:var(--wi);color:var(--won);}
+
+  /* ---------- 9b. 部屋のスマホ（人狼・爆弾の競争版） ---------- */
+  #app .dr.dr .rt-phase{order:-2;position:relative;margin:0 0 14px;padding:1px 104px 13px 0;text-align:left;font-family:var(--v2-jp);font-weight:900;font-size:28px;line-height:1.2;letter-spacing:.005em;color:var(--wi);}
+  #app .dr.dr .rt-phase::after{content:"";position:absolute;left:0;right:14px;bottom:0;height:4px;background:var(--wi);}
+  #app .dr.dr .rt-phase::before{content:"";position:absolute;right:-1px;bottom:-7px;border-left:17px solid var(--wi);border-top:9px solid transparent;border-bottom:9px solid transparent;}
+  #app.is-dress #scr-rt-play .turn-banner{order:-1;padding:0 0 12px;text-align:left;}
+  /* 競争版：自分の盤を上に、みんなの進みを下に（送れば見える・TV にも出ている） */
+  #app.is-dress #scr-rt-bomb .wiz-body{display:flex;flex-direction:column;padding-bottom:70px;}
+  #app.is-dress #scr-rt-bomb .wiz-body > *{flex:none;}
+  #app.is-dress #scr-rt-bomb #rtBombBoard{order:-1;}
+  #app.is-dress #scr-rt-bomb .bomb-topbar{flex:none;}
+  #app.is-dress #scr-rt-bomb .rt-public{padding:0;border:0;background:none;box-shadow:none;}
+  #app .dr.dr .rt-play-clock{text-align:center;}
+  #app .dr.dr .rt-play-clock .timer-chip{padding:0;border:0;background:none;font-size:62px;line-height:1.1;}
+  #app .dr.dr .rt-public{margin-bottom:12px;font-weight:900;font-size:15px;line-height:1.6;color:var(--wi);text-align:left;}
+  #app .dr.dr .rt-you{margin-bottom:14px;padding:22px 16px;border:3px solid var(--wl);border-radius:22px;background:var(--wc2);}
+  #app .dr.dr .rt-you .ry-label{font-weight:900;font-size:15px;letter-spacing:0;color:var(--ws);}
+  #app .dr.dr .rt-you .ry-name{margin:6px 0;font-family:var(--v2-jp);font-weight:900;font-size:clamp(26px,calc((min(100vw,460px) - 90px) / var(--n,6)),46px);line-height:1.2;color:var(--wi);overflow-wrap:anywhere;}
+  #app .dr.dr .rt-you .ry-desc{font-weight:900;font-size:15px;line-height:1.6;color:var(--wi);}
+  #app .dr.dr .rt-you .ry-info{border-top:2px solid var(--wl2);font-weight:900;font-size:15px;color:var(--wi);}
+
+  /* ---------- 10. 重なる板（くわしく見る・確認・えらぶ） ---------- */
+  #uiLayerRoot .ui-layer{--paper:#EFEFEF;--card:#FFFDF6;--ink:#1A1A1A;--ink-soft:#4A4334;--line:rgba(0,0,0,.14);--stamp:var(--v2-red);--stamp-deep:var(--v2-red);font-family:var(--v2-jp);word-break:auto-phrase;}
+  #uiLayerRoot .ui-dim{background:rgba(16,16,18,.48);}
+  #uiLayerRoot .ui-layer .ui-dialog-in,#uiLayerRoot .ui-layer .ui-popup-in{border-radius:24px;padding:22px 18px 18px;box-shadow:none;}
+  #uiLayerRoot .ui-layer .ui-dialog-in.is-danger{border:0;}
+  #uiLayerRoot .ui-layer .ui-sheet-in{position:relative;border-radius:24px 24px 0 0;padding:32px 18px calc(20px + var(--v2-safe-b));box-shadow:0 -10px 30px rgba(0,0,0,.18);}
+  #uiLayerRoot .ui-layer .ui-sheet-in::before{content:"";position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#C8C8C8;}
+  #uiLayerRoot .ui-layer .ui-head,#uiLayerRoot .ui-layer .ui-popup-name{font-family:var(--v2-jp);font-weight:900;font-size:21px;line-height:1.35;}
+  #uiLayerRoot .ui-layer .ui-body,#uiLayerRoot .ui-layer .ui-scroll{font-weight:800;font-size:15.5px;line-height:1.65;}
+  #uiLayerRoot .ui-layer .ui-popup-head{padding-bottom:0;border-bottom:0;margin-bottom:14px;}
+  #uiLayerRoot .ui-layer .ui-x{width:44px;height:44px;border:0;background:#EFEFEF;font-family:var(--v2-jp);font-weight:900;font-size:18px;}
+  #uiLayerRoot .ui-layer .ui-acts{gap:10px;}
+  #uiLayerRoot .ui-layer .ui-btn{min-height:56px;border:3px solid transparent;border-radius:16px;font-family:var(--v2-jp);font-weight:900;font-size:17px;}
+  #uiLayerRoot .ui-layer .ui-btn-main{background:#141414;color:#fff;}
+  #uiLayerRoot .ui-layer .ui-dialog-in.is-danger .ui-btn-main{background:var(--v2-red);}
+  #uiLayerRoot .ui-layer .ui-btn-quiet{min-height:52px;border-color:#141414;background:none;color:#141414;font-weight:900;font-size:16px;text-decoration:none;}
+  #uiLayerRoot .ui-layer .ui-head .emj,#uiLayerRoot .ui-layer .ui-popup-icon{display:none;}
+  #uiLayerRoot .ui-layer .mic-status{font-weight:800;font-size:14px;line-height:1.6;color:#4A4334;}
+  #uiLayerRoot .ui-layer .one-piece,#app .overlay.dr.dr .one-piece,#app .dr.dr .one-piece,#app.is-dress #scr-rt-big .one-piece{display:inline-block;}
+  #app .dr.dr .tp-line{display:block;}
+  #app .dr.dr .tp-sep{display:none;}   /* スマホは2行に（1行に入らず、「／」だけが行の終わりに残っていた）。TV は1行のまま */   /* 名前と点・「1台でもあそべる」のまん中で折らない */
+  /* くわしく見る */
+  #uiLayerRoot .ui-layer .ct-game{margin-top:4px;padding:14px 15px;border:0;border-radius:16px;background:#F1EEE4;}
+  #uiLayerRoot .ui-layer .ct-game h4{margin:0 0 6px;font-family:var(--v2-jp);font-weight:900;font-size:18px;line-height:1.35;}
+  #uiLayerRoot .ui-layer .ct-game ul{display:flex;flex-direction:column;gap:6px;margin:10px 0;padding:0;list-style:none;}
+  #uiLayerRoot .ui-layer .ct-game li{position:relative;padding-left:20px;font-weight:900;font-size:15px;line-height:1.5;}
+  #uiLayerRoot .ui-layer .ct-game li::before{content:"";position:absolute;left:3px;top:.58em;width:8px;height:8px;border-radius:50%;background:#1A1A1A;}
+  /* 達成状況・あつめたもの */
+  #uiLayerRoot .ui-layer .ts-count{margin-bottom:10px;font-weight:900;font-size:15px;color:#4A4334;}
+  #uiLayerRoot .ui-layer .ts-row{gap:12px;margin-bottom:8px;padding:10px 14px;border:0;border-radius:14px;background:#F1EEE4;opacity:1;}
+  #uiLayerRoot .ui-layer .ts-row.got{background:#fff;box-shadow:inset 0 0 0 3px #1A1A1A;}
+  #uiLayerRoot .ui-layer .ts-label{font-weight:900;font-size:16px;line-height:1.35;color:#1A1A1A;}
+  #uiLayerRoot .ui-layer .ts-hint{font-weight:800;font-size:13px;line-height:1.45;color:#4A4334;}
+  #uiLayerRoot .ui-layer .ts-emoji{font-size:26px;}
+  #uiLayerRoot .ui-layer .ts-mark{font-weight:900;font-size:18px;color:#1A1A1A;}
+  /* 答え合わせ */
+  #uiLayerRoot .ui-layer .bv-marks{margin-bottom:10px;padding:12px 14px;border:0;border-radius:14px;background:#FFE9A8;font-weight:900;font-size:15px;line-height:1.7;color:#1A1A1A;}
+  #uiLayerRoot .ui-layer .bv-code{margin:0 0 8px;padding:12px 14px;border:0;border-radius:14px;background:#F1EEE4;}
+  #uiLayerRoot .ui-layer .bv-no{font-family:var(--v2-en);font-weight:900;font-size:17px;color:#4A4334;}
+  #uiLayerRoot .ui-layer .bv-q{font-weight:900;font-size:16px;line-height:1.45;color:#1A1A1A;}
+  #uiLayerRoot .ui-layer .bv-ans{font-weight:800;font-size:14px;color:#4A4334;}
+  #uiLayerRoot .ui-layer .bv-ans b{font-weight:900;font-size:17px;color:#1A1A1A;}
+  #uiLayerRoot .ui-layer .bv-try{padding:4px 11px;border:0;border-radius:999px;background:#fff;font-weight:800;font-size:13px;color:#1A1A1A;}
+  /* アイコン・二つ名をえらぶ */
+  #uiLayerRoot .ui-layer .ti-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+  #uiLayerRoot .ui-layer .ti-pick{min-height:92px;padding:10px 6px;border:3px solid rgba(0,0,0,.14);border-radius:16px;background:#fff;color:#1A1A1A;font-family:var(--v2-jp);}
+  #uiLayerRoot .ui-layer .ti-pick.on{border-color:#1A1A1A;box-shadow:inset 0 0 0 2px #1A1A1A;}
+  #uiLayerRoot .ui-layer .ti-pick .tp-emoji{font-size:34px;}
+  #uiLayerRoot .ui-layer .ti-pick .tp-label{display:block;margin-top:4px;font-weight:900;font-size:13px;line-height:1.35;color:#1A1A1A;}
+  #uiLayerRoot .ui-layer .ui-input{min-height:52px;border:3px solid #1A1A1A;border-radius:14px;font-weight:800;font-size:16px;}
+  #uiLayerRoot .ui-layer .rules-ol,#app .overlay.dr.dr .rules-ol{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none;counter-reset:rd;}
+  #uiLayerRoot .ui-layer .rules-ol li,#app .overlay.dr.dr .rules-ol li{counter-increment:rd;position:relative;margin:0;padding:12px 14px 12px 44px;border-radius:16px;background:#F1EEE4;font-weight:900;font-size:15.5px;line-height:1.45;color:#1A1A1A;}
+  #uiLayerRoot .ui-layer .rules-ol li::before,#app .overlay.dr.dr .rules-ol li::before{content:counter(rd);position:absolute;left:17px;top:13px;font-family:var(--v2-en);font-weight:900;font-size:18px;line-height:1.3;color:#4A4334;}
+
+  /* みんなの状況 */
+  #app .overlay.dr.dr .rt-status-row{margin-top:8px;padding:10px 14px;border:0;border-radius:14px;background:#F1EEE4;font-weight:900;font-size:16px;}
+  #app .overlay.dr.dr .rt-status-row.me{outline:3px solid #1A1A1A;outline-offset:-3px;}
+  #app .overlay.dr.dr .rt-status-vals{font-family:var(--v2-en);font-weight:900;font-size:17px;}
+
+  /* ---------- 10b. 画面いっぱいの「だれが正解した？」 ---------- */
+  #app.is-dress .picker-overlay.overlay:not(.v2){background:linear-gradient(180deg,var(--wt),var(--wb));align-items:stretch;color:var(--wi);}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-panel{position:relative;max-width:460px;padding:20px 26px calc(22px + var(--v2-safe-b)) 18px;}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-back{position:absolute;left:8px;top:14px;width:44px;height:44px;padding:0;font-size:0;color:var(--wi);}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-back::before{content:"";position:absolute;left:3px;top:3px;width:38px;height:38px;border-radius:50%;border:3px solid currentColor;box-sizing:border-box;}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-back::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);background:currentColor;-webkit-mask:var(--ic-back) center/contain no-repeat;mask:var(--ic-back) center/contain no-repeat;}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-title{position:relative;margin:0 0 18px;padding:1px 14px 13px 46px;text-align:left;font-family:var(--v2-jp);font-weight:900;font-size:28px;line-height:1.2;color:var(--wi);}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-title::after{content:"";position:absolute;left:46px;right:14px;bottom:0;height:4px;background:var(--wi);}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-title::before{content:"";position:absolute;right:-1px;bottom:-7px;border-left:17px solid var(--wi);border-top:9px solid transparent;border-bottom:9px solid transparent;}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .picker-grid .pk-btn{border-color:var(--wl);background:var(--wc2);color:var(--wi);}
+  #app.is-dress .picker-overlay.overlay:not(.v2) .btn-ghost{min-height:52px;border:3px solid var(--wi);border-radius:16px;color:var(--wi);font-family:var(--v2-jp);font-weight:900;font-size:16px;text-decoration:none;}
+
+  /* ---------- 11. 前からの板（.overlay：3択・正解した人・記録など） ---------- */
+  #app .overlay.dr.dr{background:rgba(16,16,18,.5);align-items:flex-end;}
+  #app .overlay.dr.dr .overlay-panel{--wi:#1A1A1A;--ws:#4A4334;--wl:#1A1A1A;--wl2:rgba(0,0,0,.14);--wc:#F1EEE4;--wc2:#fff;--won:#fff;--wa:#1A1A1A;--wbtn:#141414;--wbtn-ink:#fff;--wok:#1B6E3D;--wdim:rgba(0,0,0,.08);}
+  #app .overlay.dr.dr .overlay-head h3 .emj{display:none;}
+  #app .overlay.dr.dr .card{margin:0 0 12px;padding:14px 15px;border:0;border-radius:18px;background:#F1EEE4;box-shadow:none;}
+  #app .overlay.dr.dr .sec-title{margin-bottom:10px;font-family:var(--v2-jp);font-weight:900;font-size:17px;line-height:1.35;letter-spacing:0;color:#1A1A1A;}
+  #app .overlay.dr.dr .handicap-picker .hp-chip{min-height:44px;padding:5px 14px;font-size:14px;}
+  #app .overlay.dr.dr .seg .emj{display:none;}
+  /* 記録 */
+  #app .overlay.dr.dr .record-item{margin-bottom:10px;padding:12px 14px;border:0;border-radius:14px;background:#fff;}
+  #app .overlay.dr.dr .record-game{padding:4px 12px;border-radius:999px;background:#1A1A1A;color:#fff;font-weight:900;font-size:13px;}
+  #app .overlay.dr.dr .record-game .emj{display:none;}
+  #app .overlay.dr.dr .record-date{font-weight:800;font-size:13px;color:#4A4334;}
+  #app .overlay.dr.dr .record-scores{margin-top:8px;font-weight:800;font-size:15px;line-height:1.7;color:#1A1A1A;}
+  #app .overlay.dr.dr .record-scores b{font-weight:900;color:#1A1A1A;}
+  #app .overlay.dr.dr .rd-chip{padding:4px 10px;border:0;border-radius:999px;background:#F1EEE4;font-weight:900;font-size:13px;color:#1A1A1A;}
+  #app .overlay.dr.dr .record-detail-roles{font-weight:800;font-size:13px;line-height:1.6;color:#4A4334;}
+  #app .overlay.dr.dr .opt-tag{border:0;font-weight:800;font-size:13px;color:#4A4334;opacity:1 !important;}
+  /* アルバム・ありがとう */
+  #app .overlay.dr.dr .album-warn{padding:12px 14px;border:3px solid var(--v2-red);border-radius:16px;background:#fff;color:#9E1F18;font-weight:900;font-size:15px;line-height:1.55;}
+  #app .overlay.dr.dr .overlay-panel{position:relative;--paper:#FFFDF6;--paper-deep:#F1EEE4;--card:#fff;--ink:#1A1A1A;--ink-soft:#4A4334;--line:rgba(0,0,0,.14);--stamp:#1A1A1A;--stamp-deep:#1A1A1A;--gold:#1A1A1A;
+    margin:0;max-width:520px;max-height:90%;padding:26px 18px calc(22px + var(--v2-safe-b));border:0;border-radius:24px 24px 0 0;background:#FFFDF6;color:#1A1A1A;font-family:var(--v2-jp);font-weight:800;word-break:auto-phrase;}
+  #app .overlay.dr.dr .overlay-panel::before{content:"";position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#C8C8C8;}
+  #app .overlay.dr.dr .overlay-head{min-height:44px;margin-bottom:12px;}
+  #app .overlay.dr.dr .overlay-head h3{padding-right:52px;text-align:left;font-family:var(--v2-jp);font-weight:900;font-size:20px;line-height:1.35;color:#1A1A1A;letter-spacing:0;}
+  #app .overlay.dr.dr .close-x{width:44px;height:44px;border:0;background:#EFEFEF;color:#141414;font-family:var(--v2-jp);font-weight:900;font-size:18px;}
+  #app .overlay.dr.dr .picker-grid{gap:10px;counter-reset:abc;}
+  #app .overlay.dr.dr .picker-grid .pk-btn{min-height:60px;padding:10px 16px;border:3px solid #1A1A1A;border-radius:16px;background:#fff;color:#1A1A1A;font-family:var(--v2-jp);font-weight:900;font-size:19px;line-height:1.3;}
+  #app .overlay.dr.dr .ai-description{border:0;background:none;color:#1A1A1A;font-family:var(--v2-jp);font-weight:900;font-size:21px;line-height:1.45;padding:0;}
+
+  /* 3択は、A・B・C の丸と、左からの字（解除中の新しい画面と同じ） */
+  #app.is-dress #bombWireChoices .pk-btn,#app.is-dress #rtBombChoices .pk-btn{display:flex;align-items:center;gap:14px;text-align:left;counter-increment:abc;}
+  #app.is-dress #bombWireChoices .pk-btn::before,#app.is-dress #rtBombChoices .pk-btn::before{content:counter(abc,upper-alpha);flex:none;width:30px;height:30px;padding-top:.16em;border-radius:50%;background:#1A1A1A;color:#fff;font-family:var(--v2-en);font-weight:900;font-size:16px;line-height:30px;text-align:center;box-sizing:border-box;line-height:1.7;}
+
+  /* せまいスマホ（360px）：設定の見出しと、横に並ぶボタンの字を少し小さく */
+  @media (max-width:379px){
+  #app .dr.dr > .wiz-head .scr-title{font-size:21px;line-height:1.6;}
+  #app.is-dress #rulesTitle.is-long{font-size:20px;}
+  #app.is-dress #scr-play .timer-chip{font-size:42px;}
+  #app .dr.dr .play-topbar{gap:6px;}
+  #app.is-dress #scr-ready #rulesReviewBtn.btn,#app.is-dress #scr-ready #readyBackBtn.btn{font-size:13px;padding:6px 2px;}
+  #app.is-dress #scr-play:has(#wolfDiscussHold:not([style*="none"])) .topic-name{font-size:34px;}
+  }
+  /* 字の大きさ「大」：説明の文だけ 1.15倍（.v2 と同じ考え・見出しと数字はそのまま） */
+  :root.fs-large #app .dr.dr .mic-status,:root.fs-large #app .dr.dr .scr-sub,:root.fs-large #app .dr.dr .wiz-lead,:root.fs-large #app .dr.dr .ready-summary,:root.fs-large #uiLayerRoot .ui-layer .mic-status{font-size:16px;}
+  :root.fs-large #app .dr.dr .rules-ol li,:root.fs-large #uiLayerRoot .ui-layer .rules-ol li,:root.fs-large #uiLayerRoot .ui-layer .ui-body,:root.fs-large #uiLayerRoot .ui-layer .ui-scroll{font-size:18px;}
+  :root.fs-large #app .dr.dr .wolf-handoff-sub,:root.fs-large #app .dr.dr .rt-you .ry-desc{font-size:18px;}
+
+  /* ---------- 11b. 画面いっぱいの知らせ（決着・段の変わり目・ポーズ）：字だけ新しい書体に ---------- */
+  .fx-banner-text,.fx-cel-text,.fx-cel-sub,.fx-cel-seal,.fx-cel-p-card,#app .night-fx .fx-word,.pause-title{font-family:'M PLUS 1','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:900;letter-spacing:0;}
+  .fx-banner-text,.fx-cel-sub,.fx-fin-title,.fx-fin-sub{word-break:auto-phrase;text-wrap:balance;}   /* .fx-cel-text（並んだ名前）は「・」の後ろだけで折る（指示79 束2）ので、ここに入れない */
+  .fx-countdown .fx-cd-num{font-family:'League Spartan','M PLUS 1',sans-serif;font-weight:900;}
+  .pause-card{border-radius:24px;background:#FFFDF6;color:#1A1A1A;font-family:'M PLUS 1','Hiragino Sans','Noto Sans JP',sans-serif;}
+  .pause-title{font-size:24px;}
+  .pause-who,.pause-body,.pause-card .mic-status{font-weight:800;font-size:15px;color:#4A4334;}
+  .pause-card .btn.btn-main{min-height:56px;border-radius:16px;background:#141414;color:#fff;font-family:'M PLUS 1','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:900;font-size:18px;}
+
+  /* ---------- 12. 上に出る知らせ ---------- */
+  #app.is-dress > .foul-toast{top:84px;width:max-content;max-width:calc(100% - 36px);padding:13px 18px;border-radius:16px;background:#1A1A1A;color:#fff;font-family:var(--v2-jp);font-weight:900;font-size:15px;line-height:1.45;word-break:auto-phrase;}
+
+  /* ---------- 13. TV（人狼・爆弾の競争版・待ち） ---------- */
+  @media (min-width:900px){
+  #app.is-dress #scr-rt-big.screen{padding:calc(36 * var(--tv-u)) calc(64 * var(--tv-u));background:none;font-family:var(--v2-jp);}
+  #app.is-dress.is-dress-tv{background:linear-gradient(180deg,var(--wt),var(--wb));}
+  #app.is-dress.is-dress-tv::before{right:calc(12 * var(--tv-u));font-size:calc(12 * var(--tv-u));}
+  #app.is-dress.is-dress-tv > .floating-gear{top:5vh;right:1.4vw;opacity:.75;}
+  #app.is-dress #scr-rt-big.screen .big-wrap{position:relative;z-index:2;gap:calc(16 * var(--tv-u));}
+  #app.is-dress #scr-rt-big.screen > .dr-wall{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:none;}
+  #app.is-dress #scr-rt-big.screen > .dr-wall .v2-nr{font-size:calc(80 * var(--tv-u));}
+  #app.is-dress #scr-rt-big.screen{position:relative;}
+  #app.is-dress #scr-rt-big.screen .big-strip{min-height:calc(68 * var(--tv-u));padding:0;border:0;border-radius:0;background:none;gap:calc(18 * var(--tv-u));}
+  #app.is-dress #scr-rt-big.screen .big-phase{padding:calc(9 * var(--tv-u)) calc(24 * var(--tv-u));border:0;border-radius:999px;background:var(--wbtn);color:var(--wbtn-ink);font:900 calc(32 * var(--tv-u))/1.2 var(--v2-jp);letter-spacing:0;}
+  #app.is-dress #scr-rt-big.screen .big-turn{font:900 calc(28 * var(--tv-u))/1.2 var(--v2-jp);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .tv-n{padding-top:.1em;font:900 calc(48 * var(--tv-u))/1 var(--v2-en);letter-spacing:0;color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .bs-clock{padding:calc(12 * var(--tv-u)) calc(18 * var(--tv-u)) calc(3 * var(--tv-u));border-radius:calc(12 * var(--tv-u));background:var(--wclock,rgba(0,0,0,.38));font:900 calc(60 * var(--tv-u))/1 var(--v2-en);letter-spacing:0;color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .bs-lives{font-size:calc(46 * var(--tv-u));}
+  #app.is-dress #scr-rt-big.screen .big-main{font:900 var(--tv-main)/1.18 var(--v2-jp);letter-spacing:0;color:var(--wi);text-shadow:none;}
+  #app.is-dress #scr-rt-big.screen .big-sub{font:900 calc(34 * var(--tv-u))/1.5 var(--v2-jp);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .big-sub .big-soft{font-size:calc(30 * var(--tv-u));color:var(--ws);}
+  #app.is-dress #scr-rt-big.screen .big-lead{font-family:var(--v2-jp);font-weight:900;}
+  #app.is-dress #scr-rt-big.screen .big-list{gap:calc(10 * var(--tv-u)) calc(12 * var(--tv-u));}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-card,#app.is-dress #scr-rt-big.screen .big-list .bl-item{min-height:calc(68 * var(--tv-u));padding:calc(6 * var(--tv-u)) calc(16 * var(--tv-u));border:calc(3 * var(--tv-u)) solid var(--wl);border-radius:calc(16 * var(--tv-u));background:var(--wc2);color:var(--wi);font:900 calc(32 * var(--tv-u))/1.2 var(--v2-jp);}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-card .blc-name,#app.is-dress #scr-rt-big.screen .big-list .bl-name{font:900 calc(32 * var(--tv-u))/1.2 var(--v2-jp);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-card .blc-title{font:800 calc(28 * var(--tv-u))/1.2 var(--v2-jp);color:var(--ws);}
+  #app.is-dress #scr-rt-big.screen .bl-v{padding-top:.1em;font:900 calc(48 * var(--tv-u))/1 var(--v2-en);letter-spacing:0;color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .bl-v .bl-vpre,#app.is-dress #scr-rt-big.screen .bl-v .bl-vpost,#app.is-dress #scr-rt-big.screen .bl-v.is-word{font:900 calc(28 * var(--tv-u))/1.2 var(--v2-jp);}
+  #app.is-dress #scr-rt-big.screen .bl-sub,#app.is-dress #scr-rt-big.screen .big-list .bl-card .blc-votes{font:900 calc(28 * var(--tv-u))/1.2 var(--v2-jp);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-card.has-role .blc-title{color:var(--wi);font-weight:900;}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-card.has-role.team-wolf{border-color:#E2584A;}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-card.out,#app.is-dress #scr-rt-big.screen .big-list .bl-item.dead,#app.is-dress #scr-rt-big.screen .big-list .bl-item.is-out{border-color:transparent;background:var(--wc);color:var(--ws);}
+  #app.is-dress #scr-rt-big.screen .big-list .is-now{outline:0;border-color:var(--wa);background:var(--wc2);box-shadow:inset 0 0 0 calc(2 * var(--tv-u)) var(--wa);}
+  #app.is-dress #scr-rt-big.screen .big-list .bl-mark{order:9;margin-left:auto;font:900 calc(34 * var(--tv-u))/1 var(--v2-jp);color:var(--wok);}
+  #app.is-dress #scr-rt-big.screen[data-big="play"] .big-list .is-wait{outline:0;border-color:transparent;background:var(--wc);opacity:.62;}
+  #app.is-dress #scr-rt-big.screen[data-big="play"] .big-list .is-wait .blc-name,#app.is-dress #scr-rt-big.screen[data-big="play"] .big-list .is-wait .bl-name,#app.is-dress #scr-rt-big.screen .big-list .is-wait .bl-mark{color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .big-list .is-ready{border-color:#2E9E5B;}
+  /* 夜の月（人数が多い時は場所が無いので出さない） */
+  #app.is-dress.phase-night #scr-rt-big:not([data-size="l"]):not([data-size="xl"]) .big-main:not(:empty)::before{content:"";display:block;width:calc(116 * var(--tv-u));height:calc(116 * var(--tv-u));margin:0 auto calc(18 * var(--tv-u));border-radius:50%;
+    background:radial-gradient(circle calc(13 * var(--tv-u)) at 34% 34%,rgba(0,0,0,.09) 98%,transparent),radial-gradient(circle calc(9 * var(--tv-u)) at 62% 26%,rgba(0,0,0,.09) 98%,transparent),radial-gradient(circle calc(18 * var(--tv-u)) at 64% 66%,rgba(0,0,0,.09) 98%,transparent),#FFE38A;}
+  /* 競争版の進み */
+  #app.is-dress #scr-rt-big.screen .big-board{gap:calc(12 * var(--tv-u));}
+  #app.is-dress #scr-rt-big.screen .bb-row{padding:calc(10 * var(--tv-u)) calc(18 * var(--tv-u)) calc(12 * var(--tv-u));border:0;border-radius:calc(16 * var(--tv-u));background:var(--wc2);}
+  #app.is-dress #scr-rt-big.screen .bb-head{font:900 calc(32 * var(--tv-u))/1.2 var(--v2-jp);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .bb-name{font:900 calc(32 * var(--tv-u))/1.2 var(--v2-jp);}
+  #app.is-dress #scr-rt-big.screen .bb-meta{font:900 calc(34 * var(--tv-u))/1.2 var(--v2-en);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .bb-bar{height:calc(14 * var(--tv-u));border:0;border-radius:999px;background:var(--wl2);}
+  #app.is-dress #scr-rt-big.screen .bb-fill{border-radius:999px;background:var(--wbtn);}
+  /* 順位表 */
+  #app.is-dress #scr-rt-big.screen .rk-tv .rk-row{border:0;border-radius:calc(16 * var(--tv-u));background:var(--wc2);color:var(--wi);}
+  #app.is-dress #scr-rt-big.screen .rk-tv .rk-n{padding-top:.1em;font:900 calc(48 * var(--tv-u))/1 var(--v2-en);letter-spacing:0;}
+  #app.is-dress #scr-rt-big.screen .rk-tv .rk-name,#app.is-dress #scr-rt-big.screen .rk-tv .rk-main.is-word{font-family:var(--v2-jp);font-weight:900;}
+  #app.is-dress #scr-rt-big.screen .rk-tv .rk-place,#app.is-dress #scr-rt-big.screen .rk-tv .rk-main{font:900 calc(28 * var(--tv-u))/1 var(--v2-jp);color:inherit;}
+  #app.is-dress #scr-rt-big.screen .rk-tv .rk-row.is-top{background:var(--v2-gold);color:#1A1A1A;}
+  #app.is-dress #scr-rt-big.screen .rk-tv .rk-row.is-out:not(.is-top){background:var(--wc);opacity:.75;}
+  }
+  #app.is-dress.phase-day{--wclock:rgba(255,255,255,.7);}
 </style>
 </head>
 <body>
@@ -8421,7 +8988,7 @@
     <div class="name-rows" id="nameRows"></div>
     <div class="mic-status" id="playerCountNote" style="display:none;line-height:1.7;"></div>
     <button class="btn btn-main" id="setupNextBtn" style="margin-top:auto;">つぎへ</button>
-    <button class="btn btn-ghost" data-go-shelf style="margin-top:0;">← ゲームをえらぶ にもどる</button>
+    <button class="btn btn-ghost" data-go-shelf style="margin-top:0;">ゲームをえらぶ にもどる</button>
   </div>
 
   <!-- 3.5: game（第15弾・1つのカセットに複数ゲームが入っている時だけ通る画面） -->
@@ -8494,8 +9061,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8505,8 +9072,8 @@
     <p class="wiz-lead">★を付けた人は得点が多めに入ります。差をつけたい時だけどうぞ（任意）。</p>
     <div class="wiz-body"><div class="handicap-picker" id="handicapPicker"></div></div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8525,8 +9092,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8552,8 +9119,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8570,8 +9137,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8594,8 +9161,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8683,8 +9250,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8702,8 +9269,8 @@
       <div class="mic-status" style="margin-top:18px;" id="auCfgFoot"></div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8727,8 +9294,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8771,8 +9338,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8811,8 +9378,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8848,8 +9415,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8873,8 +9440,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8892,8 +9459,8 @@
       <button class="btn btn-outline" id="diffTierEntryBtn" style="width:100%;margin-top:14px;"></button>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -8990,8 +9557,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -9018,8 +9585,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -9143,12 +9710,12 @@
       <div class="picker-grid" id="rtChoiceGrid" style="display:none;"></div>
       <button class="btn btn-main" id="rtConfirmBtn" style="display:none;">確認しました</button>
       <div class="mic-status" id="rtWaitNote" style="margin-top:14px;text-align:center;"></div>
-      <button class="btn btn-main" id="rtNextBtn" style="display:none;margin-top:14px;">つぎへ ▶</button>
+      <button class="btn btn-main" id="rtNextBtn" style="display:none;margin-top:14px;">つぎへ</button>
       <!-- 第24弾-3-4：決着したあとの行き先。以前はここに何も無く、動けなくなっていた -->
       <!-- 第26弾-3：遊び終わっても部屋は解散しない。別のゲームを選び直せる -->
-      <button class="btn btn-main" id="rtAgainBtn" style="display:none;margin-top:14px;">つぎは？ ▶</button>
+      <button class="btn btn-main" id="rtAgainBtn" style="display:none;margin-top:14px;">つぎは？</button>
       <button class="btn btn-outline" id="rtEndBtn" style="display:none;margin-top:10px;">🏁 部屋をとじる</button>
-      <button class="btn btn-ghost" id="rtPlayLeaveBtn" style="display:none;margin-top:10px;">← 部屋を出る</button>
+      <button class="btn btn-ghost" id="rtPlayLeaveBtn" style="display:none;margin-top:10px;">部屋を出る</button>
     </div>
   </div>
 
@@ -9172,9 +9739,9 @@
       <div id="rtBombResult"></div>
       <!-- 第45弾 45-6：決着の演出を邪魔しない場所（結果の下・片手で届く） -->
       <button class="btn btn-outline" id="rtBombReviewBtn" style="display:none;margin-top:14px;">🔍 答え合わせを見る ›</button>
-      <button class="btn btn-main" id="rtBombAgainBtn" style="display:none;margin-top:14px;">つぎは？ ▶</button>
+      <button class="btn btn-main" id="rtBombAgainBtn" style="display:none;margin-top:14px;">つぎは？</button>
       <button class="btn btn-outline" id="rtBombEndBtn" style="display:none;margin-top:10px;">🏁 部屋をとじる</button>
-      <button class="btn btn-ghost" id="rtBombLeaveBtn" style="display:none;margin-top:10px;min-height:44px;">← 部屋を出る</button>
+      <button class="btn btn-ghost" id="rtBombLeaveBtn" style="display:none;margin-top:10px;min-height:44px;">部屋を出る</button>
     </div>
   </div>
 
@@ -9858,8 +10425,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -9902,8 +10469,8 @@
       </div>
     </div>
     <div class="wiz-foot">
-      <button class="btn btn-ghost wiz-back" data-wiz-back>← もどる</button>
-      <button class="btn btn-main" data-wiz-next>つぎへ ▶</button>
+      <button class="btn btn-ghost wiz-back" data-wiz-back>もどる</button>
+      <button class="btn btn-main" data-wiz-next>つぎへ</button>
     </div>
   </div>
 
@@ -9913,7 +10480,7 @@
     <div class="rules-body" id="rulesBody"></div>
     <div class="rules-video-placeholder" id="rulesVideoArea" style="display:none;"></div>
     <button class="btn btn-main" id="rulesStartBtn" style="margin-top:auto;">はじめる</button>
-    <button class="btn btn-ghost" data-go-shelf style="margin-top:0;">← ゲームをえらぶ にもどる</button>
+    <button class="btn btn-ghost" data-go-shelf style="margin-top:0;">ゲームをえらぶ にもどる</button>
   </div>
 
   <!-- 5: ready -->
@@ -9931,8 +10498,8 @@
       </button>
     </div>
     <button class="btn btn-ghost" id="rulesReviewBtn">📖 ルール説明</button>
-    <button class="btn btn-ghost" id="readyBackBtn">← モードをえらびなおす</button>
-    <button class="btn btn-ghost" data-go-shelf style="margin-top:0;">← ゲームをえらぶ にもどる</button>
+    <button class="btn btn-ghost" id="readyBackBtn">モードをえらびなおす</button>
+    <button class="btn btn-ghost" data-go-shelf style="margin-top:0;">ゲームをえらぶ にもどる</button>
   </div>
 
   <!-- 6: countdown -->
@@ -10038,7 +10605,7 @@
         <div class="nf-turn-label" id="nfTurnLabel">全3ターン中</div>
         <div class="nf-turn-big" id="nfTurnBig">1 / 3</div>
       </div>
-      <button class="btn btn-main" id="nfNextBtn">つぎへ ▶</button>
+      <button class="btn btn-main" id="nfNextBtn">つぎへ</button>
     </div>
   </div>
 
@@ -10302,7 +10869,7 @@
       <!-- 問題1：AI生成中は操作をロックし、固まって見えないよう待機表示を出す -->
       <div class="ai-wait-note" id="aiWaitNote" style="display:none;">🤖 AIが考えています…少しお待ちください</div>
       <!-- 新規4：パス（分からない時に必ず次のお題へ進む・全モード共通） -->
-      <button class="btn btn-outline" id="btnPass" style="margin-top:8px;">⏭ パス（つぎのお題へ）</button>
+      <button class="btn btn-outline" id="btnPass" style="margin-top:8px;">パス（つぎのお題へ）</button>
       <!-- ②：AI/一言ヒントモードで、ホストだけ答えを確認できる控えめなトグル -->
       <button class="btn btn-ghost" id="revealAnswerBtn" style="display:none;font-size:12px;padding:6px 10px;margin-top:8px;opacity:.7;">🔍 答えを確認</button>
       <div id="revealAnswerBox" style="display:none;font-size:12px;color:var(--ink-soft);margin-top:4px;letter-spacing:1px;"></div>
@@ -10331,7 +10898,7 @@
     <div class="score-actions">
       <!-- 第32弾-C-7：出口は「つぎは？」画面に一本化した。
            結果を見る画面と、次を決める画面を分ける（原則A） -->
-      <button class="btn btn-main" id="toNextBtn">つぎは？ ▶</button>
+      <button class="btn btn-main" id="toNextBtn">つぎは？</button>
     </div>
   </div>
 
@@ -10658,7 +11225,7 @@
   <!-- fullscreen correct-answer picker -->
   <div class="overlay picker-overlay" id="correctPickerOverlay">
     <div class="picker-panel">
-      <button class="picker-back" id="pickerBackBtn">← もどる</button>
+      <button class="picker-back" id="pickerBackBtn" aria-label="もどる">もどる</button>
       <div class="picker-title">だれが正解した？</div>
       <div class="picker-grid" id="pickerGrid"></div>
       <button class="btn btn-ghost" id="pickerSkipBtn" style="margin-top:16px;">だれが当てたかは記録しない</button>
@@ -10773,6 +11340,7 @@
 <script src="js/ui-text.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/budoux-ja.js"></script>
+<script src="js/box-phrase.js" data-in=".dr,.ui-layer"></script><!-- 指示81：着せ直した画面の改行（iPhone・iPad・Mac の Safari だけ。文節で折る） -->
 <script src="js/v2-art.js"></script>
 <script src="js/v2-kit.js"></script>
 <script src="js/name-filter.js"></script>
@@ -11847,9 +12415,8 @@
   function cassettePopupHtml(c){
     var room = cassetteSupportsRoom(c), hand = cassetteSupportsHandoff(c);
     var out = '<div class="mic-status" style="margin-bottom:10px;">' +
-      (hand ? '📱 1台でもあそべる' : '📱 1台では遊べません') + '　' +
-      (room ? '👥 みんなのスマホでもあそべる' : '👥 みんなのスマホには未対応') +
-      '</div>';
+      '<span class="one-piece">' + (hand ? '📱 1台でもあそべる' : '📱 1台では遊べません') + '</span>　' +
+      '<span class="one-piece">' + (room ? '👥 みんなのスマホでもあそべる' : '👥 みんなのスマホには未対応') + '</span></div>';
     // 1台で遊べないカセットは、**要ることをはっきり言う**
     // （元の説明画面にあった一言。押してから気づくより、開いた時に分かる方がいい）
     if(!hand) out += '<div class="mic-status" style="margin-bottom:10px;">みんなのスマホが必要</div>';
@@ -15115,10 +15682,10 @@
     // もどす時は、その画面が自分で時計を張り直す（画面ごとの再開処理を通す）
     if(!on){
       if(el('scr-play').classList.contains('active') && state.timerEnabled && play.remaining > 0){
-        startPlayTimer(); el('pauseBtn').textContent = '⏸';
+        startPlayTimer(); pauseMark(el('pauseBtn'), true);
       }
       if(el('scr-wr-day').classList.contains('active') && wr && !wr.timer && state.timerEnabled){
-        tickWrDayTimer(); el('wrDayPauseBtn').textContent = '⏸';
+        tickWrDayTimer(); pauseMark(el('wrDayPauseBtn'), true);
       }
       if(el('scr-wr-pass').classList.contains('active') && wr && !wr.nightTimer
          && wr.nightRemaining > 0){ tickWrNightTimer(); }
@@ -16072,6 +16639,70 @@
     // 指示68-4
     pittari: 'theme-pittari', soroe: 'theme-soroe'
   };
+  /**
+   * 指示81：前の作りの画面と板を、新しい見た目に着せ直す（CSS の「指示81」の節）。**一覧はここだけ。**
+   * 1つ外せば、その1つだけが前の見た目に戻る。中身・id・動きには、さわらない。
+   * TV（scr-rt-big）は1枚をいろいろなゲームで使うので、画面ではなく世界で決める（DRESS_TV・遊んでいる間だけ）
+   */
+  var DRESS = [
+    // 1 重なる板（.ui-panel は、いつも着せ直す。CSS だけ）
+    'recordsOverlay', 'albumOverlay', 'thanksOverlay', 'rtStatusOverlay', 'correctPickerOverlay', 'rtBombOverlay', 'bombWireOverlay',
+    // 2 1台で遊ぶ時の、みんな同じ画面
+    'scr-setup', 'scr-set-playstyle', 'scr-set-difficulty', 'scr-set-timer', 'scr-set-handicap', 'scr-set-describer', 'scr-set-wolf', 'scr-set-wolfmulti',
+    'scr-set-wolfrole', 'scr-set-lovers', 'scr-set-bomb', 'scr-set-bomblife', 'scr-set-bombrace', 'scr-mode-rules', 'scr-ready', 'scr-countdown', 'scr-score',
+    // 3 人狼・ワードウルフ
+    'scr-nightfall', 'scr-wolf-pass', 'scr-wolf-gather', 'scr-wolf-result', 'scr-wr-pass', 'scr-wr-day', 'scr-wr-gather', 'scr-wr-result', 'scr-rt-play',
+    // 4 あれそれどれこれ（scr-play は、ワードウルフの話し合いでも使う）
+    'scr-topic-pass', 'scr-play', 'scr-reveal',
+    // 5 爆弾解除（1台・競争版）
+    'scr-bomb-play', 'scr-bomb-end', 'scr-rt-bomb'
+  ], DRESS_TV = ['wolf', 'bomb'];
+  DRESS.forEach(function(id){ el(id).classList.add('dr'); });
+  /**
+   * 大きい字（お題・役職・わたす人の名前）は、**字の数で大きさを決める**：9字までは1行に入る大きさに、それより長い時は、切れ目で2行に分けて入る大きさに。
+   * 前の見た目（32〜44px）より大きくしたので、「シャープペンシル」が言葉の途中で折れないように。数だけを --n に置き、大きさは CSS が決める
+   */
+  var BIG_WORD = '.topic-name,.wolf-topic-name,.ry-name,.wolf-handoff-name';
+  function bigWord(e){
+    var t = e.textContent.trim(), 幅 = function(s){ return Array.from(s).reduce(function(a, c){ return a + (c.charCodeAt(0) < 256 ? 0.62 : 1); }, 0); };
+    var n = 幅(t); if(n > 9){   // 切れ目：記号の後ろ。それでも長い所は、文節（budoux-ja.js）
+      var 切れ = t.replace(/([・、／　 ])/g, '$1\n').replace(/（/g, '\n（').split('\n');
+      if(window.BudouxJa) 切れ = 切れ.reduce(function(a, x){ return a.concat(幅(x) > 9 ? window.BudouxJa.parse(x) : x); }, []);
+      n = Math.max(7, Math.max.apply(null, 切れ.map(幅)));
+    }
+    n = Math.max(1, n).toFixed(1); if(e.__n !== n){ e.__n = n; e.style.setProperty('--n', n); }
+  }
+  if(window.MutationObserver){
+    var bigWordMo = new MutationObserver(function(ms){ ms.forEach(function(m){
+      var t = m.target.nodeType === 1 ? m.target : m.target.parentNode; if(!t) return;
+      var e = t.closest(BIG_WORD); if(e) bigWord(e); else t.querySelectorAll(BIG_WORD).forEach(bigWord);
+    }); });
+    ['scr-topic-pass', 'scr-play', 'scr-wolf-pass', 'scr-wr-pass', 'scr-rt-play'].forEach(function(id){ bigWordMo.observe(el(id), { childList: true, subtree: true, characterData: true }); });
+  }
+  /** 途中で折らない1つのまとまり（「あき＝占い師」・「ちか 25」）。入りきらない長さの時だけ、中で折れる */
+  function onePiece(html){ return '<span class="one-piece">' + html + '</span>'; }
+  /** ワードウルフの答え合わせの1行（1台・部屋・TV で同じ） */
+  function topicsHtml(sheep, wolf){ return '<span class="tp-line">シープ🐑のお題：<b>' + escapeHtml(sheep) + '</b></span><span class="tp-sep">　／　</span><span class="tp-line">ウルフ🐺のお題：<b>' + escapeHtml(wolf) + '</b></span>'; }
+  /** 一時停止のボタンの印（⏸＝動いている・▶＝止まっている）。着せ直した画面では、字の代わりに絵を出す（CSS が data-now を見る） */
+  function pauseMark(b, running){ b.textContent = running ? '⏸' : '▶'; b.dataset.now = running ? 'run' : 'stop'; }
+  /** いま出ている画面が一覧にあれば、#app に印（.is-dress）と世界の色（.v2-w-◯◯）を付ける。無ければ、かならず外す */
+  function dressApp(screenId, name){
+    var app = el('app'), scr = el(screenId), tv = screenId === 'scr-rt-big';
+    var on = tv ? (DRESS_TV.indexOf(name) !== -1 && scr.dataset.big === 'play') : !!(scr && scr.classList.contains('dr'));
+    app.classList.toggle('is-dress', on);
+    app.classList.toggle('is-dress-tv', on && tv);
+    Object.keys(THEME_CLASSES).concat('wait').forEach(function(k){ app.classList.toggle('v2-w-' + k, on && k === (name || 'wait')); });
+    if(tv) dressWall(scr, on);
+  }
+  /** TV の後ろの名前の壁（新しい TV の画面と同じ部品）。名前が変わった時だけ描く（毎回描くと、流れが頭に戻る） */
+  function dressWall(scr, on){
+    var w = scr.querySelector('.dr-wall'), room = rt && rt.state.room;
+    var names = on ? bigPlayers(room).map(function(m){ return m.name; }) : [], key = names.join('\n');
+    if(!names.length){ if(w) w.remove(); return; }
+    if(w && w.__names === key) return;
+    if(!w){ w = document.createElement('div'); w.className = 'v2 dr-wall'; w.setAttribute('aria-hidden', 'true'); scr.insertBefore(w, scr.firstChild); }
+    w.__names = key; w.innerHTML = V2.bgHtml({ names: names });
+  }
   function applyGameTheme(screenId){
     var app = el('app');
     // 第47弾 47-6：**大画面かどうかの印は :root に置く。**
@@ -16089,6 +16720,7 @@
       app.classList.toggle(THEME_CLASSES[k], k === on);
     });
     if(on !== 'wolf') app.classList.remove('phase-night', 'phase-day');
+    dressApp(screenId, name);   // 指示81：前の作りの画面なら、新しい見た目に着せ直す
     /**
      * 第48弾 48-6：**遊んでいる画面の見た目は、その画面にいる間だけ。**
      *
@@ -18996,7 +19628,7 @@
     if(!b) return;
     b.style.display = ended ? 'inline-flex' : 'none';
     b.disabled = !host;
-    b.textContent = host ? 'つぎは？ ▶' : '進行役が つぎをえらんでいます…';
+    b.textContent = host ? 'つぎは？' : '進行役が つぎをえらんでいます…';
     if(typeof FxKit !== 'undefined') FxKit.alive(b, ended && !host);
   }
   // 「つぎは？」のボタンは、どれも同じ画面へ行く（数はここに書かない・落とし穴33）。
@@ -20539,9 +21171,9 @@
   // ホストが進める段階（誰かの操作待ちではなく、話し終わったら進む段階）
   var RT_HOST_PHASES = ['meeting', 'discuss', 'day', 'turnResult', 'roundResult'];
   function rtHostNextLabel(phase){
-    if(phase === 'meeting') return rtIsWordwolf() ? '話し合いへ ▶' : '夜へすすむ ▶';
-    if(phase === 'discuss' || phase === 'day') return '投票へすすむ ▶';
-    return 'つぎへ ▶';
+    if(phase === 'meeting') return rtIsWordwolf() ? '話し合いへ' : '夜へすすむ';
+    if(phase === 'discuss' || phase === 'day') return '投票へすすむ';
+    return 'つぎへ';
   }
   function rtView(){
     var room = rt && rt.state.room;
@@ -22484,7 +23116,7 @@
     if(v.phase === 'ended' && v.result){
       lines.push('<b>' + rtWinnerLabel(v.result.winner) + '</b>');
       lines.push(v.result.roles.map(function(p){
-        return escapeHtml(p.name) + '＝' + escapeHtml(p.roleName);
+        return onePiece(escapeHtml(p.name) + '＝' + escapeHtml(p.roleName));
       }).join('　'));
       lines.push(rtVoteLogHtml(v.result.voteLog));
     }
@@ -22563,12 +23195,11 @@
       lines.push('<b>' + (r.winner === 'sheep' ? '🎉 ウルフをあぶり出しました！シープ🐑側の勝ち'
                         : r.winner === 'wolf' ? '🐺 ウルフの逃げ切り！ウルフ🐺側の勝ち'
                         : '🏁 ' + v.turnLimit + 'ターン終了！合計得点で決着') + '</b>');
-      lines.push('シープ🐑のお題：<b>' + escapeHtml(r.majorityTopic) +
-                 '</b>　／　ウルフ🐺のお題：<b>' + escapeHtml(r.minorityTopic) + '</b>');
+      lines.push(topicsHtml(r.majorityTopic, r.minorityTopic));
       lines.push('ウルフ🐺：' + escapeHtml(r.wolves.join('、')));
       if(r.roles.length){
         lines.push(r.roles.map(function(x){
-          return escapeHtml(x.name) + '＝' + escapeHtml(x.roleName);
+          return onePiece(escapeHtml(x.name) + '＝' + escapeHtml(x.roleName));
         }).join('　'));
       }
       if(r.revealVoteOf){
@@ -25427,6 +26058,7 @@
     scr.classList.toggle('big-lobby', 待合);
     scr.dataset.big = 待合 ? (picked ? 'b' : 'a') : 'play';
     scr.dataset.game = 待合 ? '' : (rtRoomGameId() || '');
+    dressApp('scr-rt-big', currentThemeName());   // 指示81：遊んでいる間（data-big="play"）だけ着せ直す。置き方が決まった、ここで
     // 段階の印。測る道具（tools/big-census.js）が「遊んでいる間」と「決着」を分けて測るために読む。
     // 帯の札の字では分けられない——決着では札が空になり、一枚看板も順位表に場所をゆずって空になる（指示64の監査：
     // クイズの決着を census が一度も測っていなかった）。段階は大画面に出してよい公開の情報
@@ -26805,7 +27437,8 @@
   }
   function renderModeRules(){
     var m = modeById(rtPeekModeId || state.selectedModeId);
-    el('rulesTitle').textContent = m.title + ' のルール';
+    el('rulesTitle').innerHTML = escapeHtml(m.title) + ' <small>のルール</small>';
+    el('rulesTitle').classList.toggle('is-long', String(m.title).replace(/（.*/, '').length > 8);   // 指示81：「かき乱しワードウルフ」が「ワードウ／ルフ」と折れていた
     // 第37弾：下見のときは「はじめる」ではない。押した先が変わるので、文字も変える
     el('rulesStartBtn').textContent = rtPeekModeId ? '← 一覧にもどる' : 'はじめる';
     el('rulesBody').innerHTML = modeRulesHtml(m);
@@ -27779,7 +28412,7 @@
     var est = estimatePlayMinutes();
     // AI が読む・AI がヒントを出す遊び方は、説明する人がいない。1回の長さ（時計の分）だけを書く
     if(est.perRound && isAIDescribe()) est = { min: Math.max(1, Math.round(((state.timerEnabled && state.customTimer) || (modeById(state.selectedModeId) || {}).timer || 180) / 60)), ひと番: true };
-    el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b>　'+escapeHtml(names)+
+    el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b> '+escapeHtml(names)+
       '<div class="ready-est" id="readyEst">⏳ ' +
         (est.ひと番 ? '1回 だいたい ' : est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分</div>' +
       (tags ? '<div class="opt-tag-row">'+tags+'</div>' : '');
@@ -28082,7 +28715,7 @@
     if(!withRoles) return html;
     var lines = Object.keys(play.wwRoles).map(function(pid){
       var p = state.players.find(function(x){ return x.id === pid; });
-      return p ? escapeHtml(p.name) + '＝' + escapeHtml(WolfLogic.roleById(play.wwRoles[pid]).name) : '';
+      return p ? onePiece(escapeHtml(p.name) + '＝' + escapeHtml(WolfLogic.roleById(play.wwRoles[pid]).name)) : '';
     }).filter(Boolean);
     if(lines.length) html += '<div class="mic-status" style="margin-top:8px;">' + lines.join('　') + '</div>';
     return html;
@@ -28292,7 +28925,7 @@
       '<div class="day-note">のこりのウルフ🐺 ' + wolfSideAlive().length + '人 ／ ' +
       'シープ🐑 ' + villageSideAlive().length + '人</div>';
     el('wolfResultList').innerHTML = wolfInterimList(play.wwLast);
-    el('wolfResultNextBtn').textContent = 'つぎの投票へ ▶';
+    el('wolfResultNextBtn').textContent = 'つぎの投票へ';
   }
 
   // 第23弾-1：決選投票が行われた回は、そのことと2回目の票数を添える。
@@ -28373,7 +29006,7 @@
       renderWolfRunoffNote(o) +
       '<div class="day-note">お題はこのままです。のこり ' + wolfSurvivors().length + '人で話し合います</div>';
     el('wolfResultList').innerHTML = wolfInterimList(o);
-    el('wolfResultNextBtn').textContent = 'つぎのターンへ ▶';
+    el('wolfResultNextBtn').textContent = 'つぎのターンへ';
     playStamp();
   }
 
@@ -28411,7 +29044,7 @@
         renderWolfRunoffNote(o);
     }
     el('wolfResultTopics').innerHTML = execHead +
-      'シープ🐑のお題：<b>'+escapeHtml(play.wolfMajorityTopic.name)+'</b>　／　ウルフ🐺のお題：<b>'+escapeHtml(play.wolfMinorityTopic.name)+'</b>'+
+      topicsHtml(play.wolfMajorityTopic.name, play.wolfMinorityTopic.name) +
       // 第18弾-6：役職ありなら、まきこみの公開と答え合わせを添える。
       // ただし2〜ターン版は途中で役職を割ると残りのターンが成立しないので、決着時だけ出す。
       renderWolfRoleReveal(!play.wmActive) +
@@ -28552,8 +29185,7 @@
       ? (play.wmWinner === 'wolf' ? '🐺 ウルフの逃げ切り！ウルフ🐺側の勝ちです'
                                   : '🎉 ' + allWolves + '当てました！シープ🐑側の勝ちです')
       : '🏁 ' + state.wmCfg.turnLimit + 'ターン終了！合計得点で決着です')
-      + '<div class="day-note">シープ🐑のお題：<b>' + escapeHtml(play.wolfMajorityTopic.name) +
-        '</b>　／　ウルフ🐺のお題：<b>' + escapeHtml(play.wolfMinorityTopic.name) + '</b></div>'
+      + '<div class="day-note">' + topicsHtml(play.wolfMajorityTopic.name, play.wolfMinorityTopic.name) + '</div>'
       + renderWolfRoleReveal(true)  // 決着したので、ここで役職を明かす
       + renderWolfVoteLog();        // 第23弾-2：投票の中身も開ける
     el('wolfResultList').innerHTML = state.players.map(function(p){
@@ -28561,7 +29193,7 @@
       return '<div class="reveal-row"><div class="rn">' + escapeHtml(p.name) + (isWolf ? ' 🐺' : '') +
         (wolfIsOut(p.id) ? ' 💀' : '') + '</div><div class="rs">' + p.score + '</div></div>';
     }).join('');
-    el('wolfResultNextBtn').textContent = 'スコアへ ▶';
+    el('wolfResultNextBtn').textContent = 'スコアへ';
   }
 
   // ===================== 手渡し方式の共通UI部品（第17弾） =====================
@@ -29416,7 +30048,7 @@
     wr.remaining = total;
     el('wrDayTimer').style.display = 'block';
     el('wrDayPauseBtn').style.display = 'inline-flex';
-    el('wrDayPauseBtn').textContent = '⏸';
+    pauseMark(el('wrDayPauseBtn'), true);
     renderWrDayTimer();
     tickWrDayTimer();
   }
@@ -29435,10 +30067,10 @@
   el('wrDayPauseBtn').addEventListener('click', function(){
     if(wr && wr.timer){
       stopWrDayTimer();
-      this.textContent = '▶';
+      pauseMark(this, false);
     } else {
       tickWrDayTimer();
-      this.textContent = '⏸';
+      pauseMark(this, true);
     }
   });
   function renderWrDayTimer(){
@@ -29532,7 +30164,7 @@
       renderWrRunoffNote(out);
     el('wrResultList').innerHTML = renderWrAliveList();
     // 決着していれば、この先は次の夜ではなく最終結果へ進む
-    el('wrResultNextBtn').textContent = wr.pendingEnd ? '結果を見る ▶' : 'つぎの夜へ ▶';
+    el('wrResultNextBtn').textContent = wr.pendingEnd ? '結果を見る' : 'つぎの夜へ';
     wr.finished = false;
     goTo('scr-wr-result');
     revealWrTally(ex);
@@ -29579,7 +30211,7 @@
         sub: '全員の役職と、誰が誰に入れたかを開きます' }));
     }
     el('wrResultList').innerHTML = renderWrRoleList();
-    el('wrResultNextBtn').textContent = 'スコアへ ▶';
+    el('wrResultNextBtn').textContent = 'スコアへ';
     wr.finished = true;
     goTo('scr-wr-result');
   }
@@ -31210,7 +31842,7 @@
     el('playTimer').style.display = on ? 'inline-block' : 'none';
     el('pauseBtn').style.display = on ? 'inline-flex' : 'none';
     el('endRoundBtn').style.display = 'inline-flex';   // 指示79 束2：時計がある時も出す（早く当て終わっても、3分待つしかなかった）
-    el('pauseBtn').textContent = '⏸';
+    pauseMark(el('pauseBtn'), true);
     // 第18弾-6：ワードウルフの話し合いは、時間を待たずに投票へ進めるようにする
     // （話がまとまったのに待たされるのはテンポが悪いため）
     // 第20弾-3-2：小さい⏭ボタンをやめ、人狼と同じ大きな長押しボタンに統一した。
@@ -31227,9 +31859,9 @@
   });
   el('pauseBtn').addEventListener('click', function(){
     if(play.running){
-      clearInterval(play.interval); play.running = false; el('pauseBtn').textContent = '▶';
+      clearInterval(play.interval); play.running = false; pauseMark(el('pauseBtn'), false);
     } else {
-      startPlayTimer(); el('pauseBtn').textContent = '⏸';
+      startPlayTimer(); pauseMark(el('pauseBtn'), true);
     }
   });
   // 時計が動いている時は、となりの ⏸ との押しまちがいで番が終わらないように、たずねる（たずねている間は時計を止める）
@@ -32830,7 +33462,7 @@
     var b = el(id);
     if(!b) return;
     b.style.display = tierEntryHidden() ? 'none' : '';
-    b.textContent = tierEntryText();
+    b.innerHTML = '<span>' + escapeHtml(tierEntryText()) + '</span>';
   }
   /** 指示58の tiers ページを、その場（difficultyの奥）を経由せずに直接開く */
   function openTiersQuick(){
@@ -33087,9 +33719,9 @@
     if(d.elapsedSec) parts.push('⏱ ' + fmtMinSec(d.elapsedSec));
     var line = '';
     if((d.ranking || []).length){
-      line = '<div class="record-detail-roles">' + escapeHtml(d.ranking.map(function(r){
-        return (r.failed ? '－' : r.rank + '位') + ' ' + r.name + '（' + r.solved + '本）';
-      }).join('・')) + '</div>';
+      line = '<div class="record-detail-roles">' + d.ranking.map(function(r){
+        return '<span class="one-piece">' + escapeHtml((r.failed ? '－' : r.rank + '位') + ' ' + r.name + '（' + r.solved + '本）') + '</span>';
+      }).join('・') + '</div>';
     }
     return '<div class="record-detail">' + parts.map(function(p){
       return '<span class="rd-chip">' + escapeHtml(p) + '</span>';
@@ -33147,7 +33779,7 @@
       var names = Object.keys(scores).sort(function(a,b){ return scores[b] - scores[a]; });
       var top = matchTopScore(m);
       var scoreLine = names.map(function(n){
-        return (scores[n] === top && top > 0) ? ('<b>👑'+escapeHtml(n)+' '+scores[n]+'</b>') : (escapeHtml(n)+' '+scores[n]);
+        return (scores[n] === top && top > 0) ? ('<b class="one-piece">👑'+escapeHtml(n)+' '+scores[n]+'</b>') : ('<span class="one-piece">'+escapeHtml(n)+' '+scores[n]+'</span>');
       }).join('　');
       // ゲーム名＋オプションタグの2階層で表示（タグが無い古い記録は「記録なし」と出す）
       var tags = matchTags(m);
@@ -33194,12 +33826,12 @@
   el('floatingGearBtn').addEventListener('click', function(){
     pausedForSettings = false;
     if(play.running){
-      clearInterval(play.interval); play.running = false; el('pauseBtn').textContent = '▶';
+      clearInterval(play.interval); play.running = false; pauseMark(el('pauseBtn'), false);
       pausedForSettings = true;
     }
     // 人狼の朝（話し合い）タイマーも同じように止める
     if(wr && wr.timer){
-      stopWrDayTimer(); el('wrDayPauseBtn').textContent = '▶';
+      stopWrDayTimer(); pauseMark(el('wrDayPauseBtn'), false);
       pausedForSettings = true;
     }
     // 第48弾：**夜の持ち時間も止める。**
@@ -33218,10 +33850,10 @@
     if(!pausedForSettings) return;
     pausedForSettings = false;
     if(el('scr-play').classList.contains('active') && !play.running && state.timerEnabled){
-      startPlayTimer(); el('pauseBtn').textContent = '⏸';
+      startPlayTimer(); pauseMark(el('pauseBtn'), true);
     }
     if(el('scr-wr-day').classList.contains('active') && wr && !wr.timer && state.timerEnabled){
-      tickWrDayTimer(); el('wrDayPauseBtn').textContent = '⏸';
+      tickWrDayTimer(); pauseMark(el('wrDayPauseBtn'), true);
     }
     // 第48弾：夜は**残り時間を持ったまま**続きから。
     // `startWrNightTimer` を呼ぶと満タンに戻ってしまう（＝止めた人が得をする）

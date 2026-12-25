@@ -14258,7 +14258,10 @@
       state.needPlayerSetup = false;
       goTo('scr-setup');
     } else {
-      lapFresh();   // 指示82：「おわる」で終えた勝負のあとなら、0点から
+      // 指示82：「おわる」で終えた勝負のあとなら、0点から。
+      // ほかのゲームのあとでも、記録の入れ物はここで新しく作る——前の試合は一覧へもどる時に閉じているので、
+      // 作らないと、同じ顔ぶれで続けた2つ目のゲームからは、記録が1つも残らなかった
+      if(!lapFresh() && state.autoSaveRecords) ensureMatch();
       goTo('scr-mode');
     }
   }
@@ -32535,6 +32538,7 @@
   // 「もう1周」：点はそのまま、また全員に回る。長押しははさまない（スマホを受け取った人が押してから数える）。
   // 渡す相手がいない遊び方（AI が説明する）は、今までどおり「準備はいい？」から
   el('lapAgainBtn').addEventListener('click', function(){
+    play.lapEnded = false;   // 「おわる」→ ← で結果にもどって、もう1周することもある
     if(!needsTopicPass()){ goTo('scr-ready'); return; }
     lapStart(); startTurn();
   });
@@ -32542,13 +32546,15 @@
    * 指示82：「おわる」で終えた勝負のあとは、0点から始める（「もう一回」「ルールを変える」）。
    * 記録は、終えた点で閉じて、次の勝負を新しく作る。**待たせない**ので、サーバーとのやりとりは裏でする
    *（どちらも失敗を自分で受け止める）。使ったお題は忘れない（startMatch を使わない理由。50枚しか無いので、すぐ同じ物が出る）
+   * @returns {boolean} 新しい勝負にしたか
    */
   function lapFresh(){
-    if(!play.lapEnded) return;
+    if(!play.lapEnded) return false;
     play.lapEnded = false;
     var 点 = {};
     state.players.forEach(function(p){ 点[p.name] = p.score; p.score = 0; p.eliminated = false; p.wasLastPlace = false; });
     finishMatch(点).then(function(){ if(state.autoSaveRecords) return ensureMatch(); });
+    return true;
   }
 
   // ===================== 9.5 つぎは？（第32弾-C 第7部） =====================

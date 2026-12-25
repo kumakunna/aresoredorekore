@@ -39,7 +39,7 @@ const 進める = `(function(){
     if (q('#wolfDiscussBtn')) hold(q('#wolfDiscussBtn'));
     else if (any('#pickerGrid button[data-id]')) { tap(any('#pickerGrid button[data-id]')); window.__ok = (window.__ok || 0) + 1; }
     else if ((window.__ok || 0) >= 1 && q('#endRoundBtn')) tap(q('#endRoundBtn'));
-    else if (q('#btnCorrect') && (d.getElementById('topicName') || {}).textContent !== '-') tap(q('#btnCorrect'));
+    else if (q('#btnCorrect') && (d.getElementById('topicName') || {}).textContent !== '-') { tap(q('#btnCorrect')); if (!any('#pickerGrid button[data-id]')) window.__ok = (window.__ok || 0) + 1; }   // 当てる側が1人の時は、だれが当てたかを聞かれない（指示82）
   }
   else if (id === 'scr-reveal') tap(q('.btn-main')) || tap(q('button'));
   else tap(q('[data-wiz-next]')) || (/^scr-(set|setup)/.test(id) && tap(q('.btn-main')));

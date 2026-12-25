@@ -485,8 +485,10 @@ function makeWalk(opts) {
         if (scr === 'scr-mode') {
           const m = await h.ev("(function(){var c=document.querySelector('#modeCards .mode-card.selected');if(c)return {id:c.dataset.id,t:c.querySelector('.m-title').textContent};" +
             "c=document.querySelector('#modeCards .v2-opt.is-on');return c?{id:c.getAttribute('data-id'),t:(c.querySelector('.v2-on1')||{}).textContent||''}:null;})()");
-          if (m && !W.モード) W.モードを(m.t + '（' + m.id + '）', 'モード画面で最初に選ばれていたもの（何も変えずに「つぎへ」）');
-          await W.手順を('進行役', 'モード：最初に選ばれている「' + (m && m.t) + '」のまま つぎへ', '押す', () => W.click(h, '#modeNextBtn'), { 間: 900 });
+          // 指示82：設定をとばして始めるゲームは、大きいボタンが「これで遊ぶ」。いま大きいほうを押す（字もその場で読む）
+          const b = await h.ev("(function(){var b=Array.from(document.querySelectorAll('#scr-mode .v2-btn.is-pri')).find(function(x){return x.getBoundingClientRect().width>0;});return b?{id:b.id,t:b.textContent.trim()}:null;})()") || { id: 'modeNextBtn', t: 'つぎへ' };
+          if (m && !W.モード) W.モードを(m.t + '（' + m.id + '）', 'モード画面で最初に選ばれていたもの（何も変えずに「' + b.t + '」）');
+          await W.手順を('進行役', 'モード：最初に選ばれている「' + (m && m.t) + '」のまま ' + b.t, '押す', () => W.click(h, '#' + b.id), { 間: 900 });
           continue;
         }
         if (scr === 'scr-mode-rules') { await W.手順を('進行役', 'モードのルール：はじめる', '押す', () => W.click(h, '#rulesStartBtn'), { 間: 900 }); continue; }

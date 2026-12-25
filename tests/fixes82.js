@@ -2,6 +2,7 @@
 //   1 ⚙ の設定の見出しは、どの世界（爆弾解除・クイズ王・オークション・すごろく…）で開いても、新しい見た目の書体
 //   2 クイズ王をみんなの一覧に出した：写真・さがす言葉・ページの言葉が、いまの2本と合っている
 //   3 クイズ王の称号：外した4つでしか取れない物は、まだ持っていない人に「取れる」と言わない（持っている人には残る）
+//   4 同じ顔ぶれで続けた2つ目のゲームからも、記録が残る（前は、入れ物を作らずに始めていた）
 
 const fs = require('fs'), path = require('path');
 const H = require('./harness');
@@ -84,6 +85,26 @@ const 勝つ = (a, b) => a.重 !== b.重 ? a.重 : (a.強[0] - b.強[0] || a.強
       assert(!p.need(値), p.label + ' は、いまの2本では取れない（印の付けまちがいではない）');
       assert(L.shownTo(p, { [p.id]: true }), p.label + ' は、持っている人には出る');
     });
+  });
+
+  await r.test('4 同じ顔ぶれで、つぎのゲームへ進んでも、記録が残る（入れ物を新しく作る）', async () => {
+    const t = await launch();
+    const 送った = [], 元 = t.win.fetch;
+    t.win.fetch = function (u, o) { if (o && o.method && /\/api\/matches/.test(String(u))) 送った.push(o.method + ' ' + String(u).replace(/^.*\/api/, '')); return 元.apply(this, arguments); };
+    const stop = H.autoDialog(t.win, t.doc, (d) => !/入力しなおしますか/.test(d.node.textContent));   // メンバーは「このまま続ける」
+    await H.openCassette(t.win, t.doc, 'bakudan');
+    await H.waitScreen(t.win, t.doc, 'scr-setup', 4000);
+    await H.fillPlayerForm(t.win, t.doc, ['あき', 'びび', 'ちか']);
+    assertEqual(送った.join(' '), 'POST /matches', '1つ目のゲームの入れ物');
+    t.win.goToProbe('scr-next');
+    await H.chooseNext(t.win, t.doc, 'shelf');
+    await H.waitScreen(t.win, t.doc, 'scr-v2-pick', 5000);
+    assert(/PATCH \/matches\/\d+\/finish$/.test(送った[1] || ''), '一覧へもどる時に、前の試合を閉じる（' + 送った.join(' ／ ') + '）');
+    await H.openCassette(t.win, t.doc, 'aresoredorekore');
+    await H.waitScreen(t.win, t.doc, 'scr-mode', 6000);
+    await sleep(t.win, 60);
+    assertEqual(送った.slice(2).join(' ／ '), 'POST /matches', '2つ目のゲームの入れ物を、1つだけ作る');
+    stop(); assertNoErrors(t.errors, '同じ顔ぶれ'); t.win.close();
   });
 
   r.finish();

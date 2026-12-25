@@ -4,7 +4,7 @@
 const ctAdd=(k,n=1)=>{const C=META.ct=META.ct||{};C[k]=(C[k]||0)+n}, ctMax=(k,v)=>{const C=META.ct=META.ct||{};C[k]=max(C[k]||0,v)}, ctMin=(k,v)=>{const C=META.ct=META.ct||{};C[k]=min(C[k]||1e9,v)}, ct=k=>META.ct?.[k]||0;
 const RS={n:'near',w:'waza',b:'boss'}, liveS=k=>(META.sta?.[k]||0)+(G.run?max(0,(G.st[RS[k]]||0)-(G.stc?.[k]||0)):0);      // いま遊んでいる回の分も入れる
 const recW=k=>max(META.rec[k]?.w||0,G.run&&G.mode===k&&!G.daily&&!G.endless?G.wave:0), recWin=k=>META.rec[k]?.win||0, w12=k=>recWin(k)?[12,12]:[min(11,recW(k)),12];
-const golds=()=>RIDS.filter(i=>META.rec.race?.['t'+i]&&medalOf(i,META.rec.race['t'+i])[0]==='金').length, ownB=()=>BUGS.filter(owned).length, topLv=()=>max(1,...BUGS.map(b=>bugLv(b.id)));
+const golds=()=>RIDS.filter(i=>META.rec.race?.['t'+i]&&medalOf(i,META.rec.race['t'+i])[0]==='金').length, ownB=()=>BUGS.filter(found).length, topLv=()=>max(1,...BUGS.map(b=>bugLv(b.id)));
 const season=(a,b)=>{const d=new Date(),n=(d.getMonth()+1)*100+d.getDate();return n>=a&&n<=b&&META.plays+(G.run?1:0)>0?1:0};
 const SEAS=['all','xmas','ny'], GRADE=['','銅','銀','金','虹'], TRG=['はじめの一歩','切る','ボス','モード','レース','友だち','あつめる','かくし'];
 /* [しるし, 組, 色(1銅 2銀 3金 4虹), 名前, すること, 進みぐあい [いま, 目標], ごほうび(h帽子 m マント f めがね), ひみつか] */
@@ -72,7 +72,7 @@ const TR=[
 ].map(([id,grp,g,n,d,p,w,s])=>({id,grp,g,n,d,p,w:w||'',s:!!s}));
 const topN=()=>max(META.maxN,G.run&&!MD().ura?G.st.maxN:0), topC=()=>max(META.sta?.c||0,G.run?G.st.maxChain:0), allK=()=>META.total+(G.run?max(0,G.st.kills-G.counted):0);
 const trOf=id=>TR.find(t=>t.id===id), trBy={};for(const t of TR)if(t.w)trBy[t.w]=t;
-const hasWear=(k,i)=>!i||!!(trBy[k+i]&&META.tr?.[trBy[k+i].id]);
+const gotWear=(k,i)=>!i||!!(trBy[k+i]&&META.tr?.[trBy[k+i].id]), hasWear=(k,i)=>gotWear(k,i)||keyOn();      // gotWear=トロフィーでもらった hasWear=着られる
 const wearIt=w=>{const l=WKIND.find(q=>q[0]===w[0]);return{k:w[0],i:+w.slice(1),kn:l[1],o:l[2][+w.slice(1)]}};      // 'h3' → 麦わら帽子
 /* つぎの目標: まだの物のうち、あと少しの物から。「はじめの一歩」と、いま選んでいるモードの物を、少し先に */
 function nextGoals(n){
@@ -91,7 +91,7 @@ const popEnd=()=>{const e=$('#got');clearTimeout(GOT.t);e.classList.remove('on')
 function trCheck(o={}){
   if(!o.hold&&!o.quiet&&GOT.pop.length)gotPop();
   const T=META.tr=META.tr||{},n=[];for(let k=0;k<2;k++)for(const t of TR){if(T[t.id])continue;const[a,b]=t.p();if(a>=b){T[t.id]=today();n.push(t)}}      // 2回目は「全部切った」のため
-  const N=META.nb=META.nb||BUGS.filter(owned).map(b=>b.id),bugs=BUGS.filter(b=>owned(b)&&!N.includes(b.id));for(const b of bugs)N.push(b.id);
+  const N=META.nb=META.nb||BUGS.filter(found).map(b=>b.id),bugs=BUGS.filter(b=>found(b)&&!N.includes(b.id));for(const b of bugs){N.push(b.id);const r=META.bugs?.[b.id];if(r&&!r.d)r.d=today()}      // 鍵で先に使っていた虫にも、見つけた日を入れる
   if(!n.length&&!bugs.length)return 0;saveMeta();if(o.quiet)return n.length;
   for(const b of bugs)GOT.l.push({k:'bug',id:b.id});for(const t of n){GOT.l.push({k:'tr',id:t.id});GOT.pop.push(t)}for(const b of bugs)GOT.pop.push(b);if(!o.hold)gotPop();return n.length;
 }
@@ -120,9 +120,9 @@ $('#gotS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(q.use){META.bug=q.use;saveMeta();if(!G.run||G.phase==='over'){P.bug=dress(bugOf(q.use));P.feel=P.cape=null}A.snip(3);b.textContent='この虫にした';b.disabled=true}
   else if(q.wear){wearOn(q.wear,true);A.snip(2);b.textContent='着た';b.disabled=true}else if(b.id==='gotX'){A.snip(1);gotClose()}else if(b.id==='gotA'){gotClose();openGoal()}});
 /* 開いた時: 前からの記録で、もう条件を満たしている分をわたす。はじめて来た人には、何も出さない */
-function trBoot(){const old=!META.tr&&META.plays>0;if(old)META.nb=BUGS.filter(owned).map(b=>b.id);const n=trCheck({quiet:true});if(old&&n)for(const t of TR)if(META.tr[t.id])GOT.l.push({k:'tr',id:t.id});return n}
+function trBoot(){const old=!META.tr&&META.plays>0;if(old)META.nb=BUGS.filter(found).map(b=>b.id);const n=trCheck({quiet:true});if(old&&n)for(const t of TR)if(META.tr[t.id])GOT.l.push({k:'tr',id:t.id});return n}
 /* 着る・ぬぐ */
-function wearOn(w,on){const r=wearIt(w),q=META.wear=META.wear||{};if(on===undefined)on=q[r.k]!==r.i;if(!hasWear(r.k,r.i))return false;q[r.k]=on?r.i:0;saveMeta();if(!G.run||G.phase==='over'){P.bug=dress(bugOf(META.bug));P.feel=P.cape=null}return on}
+function wearOn(w,on){const r=wearIt(w),q=META.wear=META.wear||{};if(on===undefined)on=q[r.k]!==r.i;if(!hasWear(r.k,r.i))return false;q[r.k]=on?r.i:0;saveMeta();if(!G.run||G.phase==='over'){P.bug=dress(myBug());P.feel=P.cape=null}return on}
 
 const wearCt=()=>{const w=wearNow();if(w?.h&&w.m)ctAdd('we')};
 /* 終わった画面: もらった物と、つぎの目標を2つ */

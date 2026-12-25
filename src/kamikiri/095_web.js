@@ -22,9 +22,9 @@ const cloud={ok:false,dirty:false,busy:false,t:0,next:0,mute:0,last:'',at:0,seen
     const u=o.user||null,a=META.acc||null,w=o.wipe||0,other=u&&a&&a.u!==u.id;let msg='',back=false;cloud.mute++;cloud.seen=Date.now();
     if(other||u&&a&&w>(a.wipe||0)){blank(false);if(!other)msg='ほかの端末で記録を消したので、ここの記録も消した'}      // ほかの人の記録とは、まぜない
     const had=META.plays>0;if(o.dev&&!other)back=takeIn(o.dev,true);if(o.data)back=takeIn(o.data,true)||back;
-    cloud.at=o.at||0;cloud.last='';if(u&&(META.acc?.u!==u.id||META.acc.n!==u.name||(META.acc.wipe||0)!==w)){META.acc={u:u.id,n:u.name,wipe:w};saveMeta()}
+    cloud.at=o.at||0;cloud.last='';if(u&&(META.acc?.u!==u.id||META.acc.n!==u.name||(META.acc.wipe||0)!==w)){META.acc={u:u.id,n:u.name,wipe:w,...META.acc?.u===u.id&&META.acc.all?{all:1}:{}};saveMeta()}
     if(u&&(!a||other))msg=back?`「${u.name}」の記録を持ってきた`:!had||other?msg:o.data?`「${u.name}」の記録と、この端末の記録を合わせた。よい方が残る`:`「${u.name}」のアカウントに、この端末の記録を入れた`;else if(back&&!u)msg='預けてあった記録をもどした';else if(a&&!u&&!cloud.told){cloud.told=true;msg='ログインが切れている。右上の「ログイン」から入ると、また同じ記録になる'}
-    cloud.mute--;cloud.msg=msg;accSee(u);if(msg&&shown!=='#acc')toast(msg,4.5);if(META.plays||o.data)cloud.touch();
+    cloud.mute--;cloud.msg=msg;accSee(u);if(u&&ACC.asked!==u.id)keyAsk(u);if(msg&&shown!=='#acc')toast(msg,4.5);if(META.plays||o.data)cloud.touch();
   },
   async drop(){cloud.dirty=false;clearTimeout(cloud.t);cloud.last='';try{const o=await api('DELETE','save');cloud.at=o.at||0;cloud.acc=o.user?{u:o.user.id,n:o.user.name,wipe:o.wipe||0}:null;return true}catch{return false}},
 };

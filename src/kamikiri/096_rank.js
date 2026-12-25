@@ -65,7 +65,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!
 
 /* 協力: 部屋が結果を書いた整理券をくれる */
 async function rkTeam({b,id}){
-  if(!WEB||!VS.co)return;const c=VS.co;try{const o=await rkApi('POST','add',{id,bug:META.bug,c:lookN()});rkWho(o);if(o.anon)rkQ(id);RV.c={};c.rk={r:o}}catch{return}if(shown==='#vsRoom'&&VS.co===c)vsLobby()}
+  if(!WEB||!VS.co)return;const c=VS.co;try{const o=await rkApi('POST','add',{id,bug:myBug().id,c:lookN()});rkWho(o);if(o.anon)rkQ(id);RV.c={};c.rk={r:o}}catch{return}if(shown==='#vsRoom'&&VS.co===c)vsLobby()}
 const rkCo=()=>{const r=VS.co?.rk?.r;return r?`<div class="rkL">${rkLine(r,r.anon?'ask':'done')}</div>`:''};
 
 /* ---- ランキングの画面: コルクの板に、名前の紙をとめる ---- */
@@ -79,12 +79,12 @@ const rkVal=(b,r)=>{const k=b.split(':')[0],s=r.t/1000;
 const rkDay=at=>{const d=new Date(at);return`${d.getMonth()+1}/${d.getDate()}`};
 function openRank(b,from){
   RV.from=from==='#result'||from==='#vsRoom'?from:'';RV.ed=false;RV.day=0;if(b){const[k,d]=b.split(':');const g=RKG.find(g=>g[4].some(q=>q[0]===k));if(g){RV.g=g[0];RV.b[g[0]]=k;if(d)for(let i=0;i>-3;i--)if((k==='week'?weekAt(i):dayAt(i))===+d)RV.day=i}}
-  if(RV.g==='ura'&&!META.ura)RV.g='solo';show('#rank');rkDraw();
+  if(RV.g==='ura'&&!uraOn())RV.g='solo';show('#rank');rkDraw();
 }
 const closeRank=()=>{if(RV.from){show(RV.from);if(RV.from==='#result')rkShow();else vsLobby()}else toTitle()};
 async function rkDraw(){
   const key=rkKey(),n=++RV.n,wk=RV.b[RV.g]==='week',day=wk||/^(daily|race0)$/.test(RV.b[RV.g]),bed=$('#rkBed');
-  $('#rkG').innerHTML=RKG.filter(g=>g[0]!=='ura'||META.ura).map(([k,t,c,i])=>`<button type="button" role="tab" data-g="${k}" aria-selected="${k===RV.g}" style="--c:${c};--i:${i}">${t}</button>`).join('');const G_=RKG.find(g=>g[0]===RV.g);$('#rank .case').style.setProperty('--k',G_[2]);
+  $('#rkG').innerHTML=RKG.filter(g=>g[0]!=='ura'||uraOn()).map(([k,t,c,i])=>`<button type="button" role="tab" data-g="${k}" aria-selected="${k===RV.g}" style="--c:${c};--i:${i}">${t}</button>`).join('');const G_=RKG.find(g=>g[0]===RV.g);$('#rank .case').style.setProperty('--k',G_[2]);
   $('#rkT').innerHTML=G_[4].filter(q=>q[0]!=='kami'||godOpen()).map(([k,t])=>`<button type="button" data-b="${k}" aria-pressed="${k===RV.b[RV.g]}">${t}</button>`).join('');
   $('#rkD').hidden=!day;if(day){const u=wk?'週':'日',k=wk?weekAt(RV.day):dayAt(RV.day);$('#rkD').innerHTML=`<button type="button" class="tog" data-n="-1"${(wk?weekNo(k)<=0:RV.day<-29)?' disabled':''}>前の${u}</button><b>${wk?`${dayTxt(k)}〜 ${weekRule(k).t}`:dayTxt(k)}${RV.day?'':wk?'':'(きょう)'}</b><button type="button" class="tog" data-n="1"${RV.day?'':' disabled'}>次の${u}</button>`}
   let o=RV.c[key];if(!o||performance.now()-o.got>25000){if(!o){bed.innerHTML='<p class="none">読みこんでいる…</p>';$('#rkMe').innerHTML=''}

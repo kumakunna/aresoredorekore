@@ -10,11 +10,11 @@ const RVS=[
   {n:'ひらりホタル',bug:'hotaru',c:4130,d:'なかなか当たらない。長い勝負になる',iv:[1.1,1.9],cs:[2,3,3,4,5],pr:.03,hz:.4,sd:.33,a:'当てられるかしら',w:'かすりもしないわね',l:'…見えていたのに'},
   {n:'名人シロスジ',bug:'shiro',c:102000,d:'速くて、まとめて、当たらない',iv:[.8,1.35],cs:[3,4,4,5,6,8,10],pr:.022,hz:.17,sd:.2,a:'机の主が、お相手しよう',w:'まだまだ、紙一重じゃな',l:'見事。机は、まかせたぞ'},
 ];
-const RI={i:0,res:null}, rvWin=i=>ct('rv'+i), rvOpen=i=>!i||rvWin(i-1)>0, rvN=()=>RVS.filter((_,i)=>rvWin(i)).length, RVT={sudden:100,step:10,close:190};
+const RI={i:0,res:null}, rvWin=i=>ct('rv'+i), rvOpen=i=>!i||rvWin(i-1)>0||keyOn(), rvN=()=>RVS.filter((_,i)=>rvWin(i)).length, RVT={sudden:100,step:10,close:190};
 /* 部屋のサーバーのかわり。画面(15)から見ると、つながった相手と同じに動く */
 function rvRoom(rv){
   const H={},fire=(e,d)=>{for(const f of H[e]||[])f(d)},one=(id,name,bug,c)=>({id,name,bug,c,on:true,ready:false,playing:true,alive:true,rank:0,win:0,hp:4,wave:1,left:0,q:0,sent:0}),
-    me=one('me',META.name||'あなた',META.bug,lookN()),u=one('cpu',rv.n,rv.bug,rv.c),room={code:'cpu',phase:'play',kind:'duel',course:1,co:null,players:[me,u]},Q=[],ri=a=>a[floor(Math.random()*a.length)];
+    me=one('me',META.name||'あなた',myBug().id,lookN()),u=one('cpu',rv.n,rv.bug,rv.c),room={code:'cpu',phase:'play',kind:'duel',course:1,co:null,players:[me,u]},Q=[],ri=a=>a[floor(Math.random()*a.length)];
   let t=0,lv=0,nx=R(2,3),big=rv.big?.[0]||0,safe=0,rest=0,live=0,over=0,why='';const papers=w=>14+w*3;u.left=papers(1);
   const hurt=()=>{if(safe>0||!u.alive)return;safe=1.9;u.hp--;if(u.hp<1)out(u)};
   const out=p=>{if(!p.alive||over)return;p.alive=false;p.hp=0;p.rank=2;(p===me?u:me).rank=1;why='last';over=p===me?1.3:.05;fire('down',{id:p.id,name:p.name,rank:2})};      // たおれた所が見えてから、終わりにする

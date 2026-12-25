@@ -305,6 +305,7 @@ claude-share:not(:defined){display:none}
 .sp[aria-current=true]::before{content:"";position:absolute;z-index:-1;inset:-6px -3px -4px;background:rgba(255,184,28,.34);outline:2px dashed #d2371c;outline-offset:-2px}
 .sp>i,.sp>em{position:absolute;z-index:1;left:-2px;top:2px;background:var(--red);color:#fff;font:400 11px/1 var(--disp);padding:4px 6px 5px;transform:rotate(-9deg);font-style:normal}
 .sp>em{left:auto;right:0;background:var(--yel);color:var(--ink);transform:rotate(8deg)}
+.sp>i.ky{background:#4a5568}
 .bed.papers .sp canvas{filter:drop-shadow(0 3px 2px rgba(60,35,5,.35))}
 .bed.papers .sp.no canvas{filter:none}
 .bed.papers .sp:not(.no)>u{position:absolute;z-index:1;top:3px;left:50%;width:46px;height:15px;margin-left:-23px;background:rgba(255,250,225,.72);transform:rotate(var(--t));box-shadow:0 1px 1px rgba(0,0,0,.12)}
@@ -336,6 +337,8 @@ claude-share:not(:defined){display:none}
 #goBody .nx li{background:#fff3b8;box-shadow:0 4px 0 #d9a92c}
 #goBody figure{margin:0;display:grid;justify-items:center;gap:1px}#goBody figure canvas{width:52px;height:52px;display:block}#goBody figcaption{font:700 11.5px/1.2 var(--body);text-align:center;color:#6d5a3a;word-break:keep-all;overflow-wrap:anywhere}
 .ph{display:inline-block;word-break:normal}
+/* あつまれの箱と行き来する時、前の画面から溶けて変わる(箱のほかのゲームと同じ。使えないブラウザでは、ふつうに変わる) */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 #goBody li.g4.on{background:linear-gradient(112deg,#ffe1ec,#fffdf6 30%,#dff3ff 62%,#fff6cf)}
 /* 手に入った時の知らせ */
 #got{position:fixed;z-index:9;left:50%;top:max(66px,calc(env(safe-area-inset-top) + 62px));width:max-content;max-width:min(360px,calc(100% - 24px));display:flex;align-items:center;gap:11px;padding:7px 18px 8px 10px;background:var(--paper);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.34);pointer-events:none;transform:translate(-50%,-170%) rotate(-3deg);transition:transform .26s cubic-bezier(.2,.9,.3,1.25)}
@@ -513,7 +516,7 @@ claude-share:not(:defined){display:none}
 <button class="chip" id="skip" type="button" hidden>れんしゅうを飛ばす</button>
 
 <nav id="menu" hidden aria-label="メニュー">
-<a class="chip" id="bHome" href="/" hidden><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M12.500 3 5.500 10l7 7" fill="none" stroke="currentColor" stroke-width="3.600"/></svg>あつまれへ</a>
+<a class="chip" id="bHome" href="/?box=kamikiri" hidden><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M12.500 3 5.500 10l7 7" fill="none" stroke="currentColor" stroke-width="3.600"/></svg>あつまれへ</a>
 <div id="topR"><button class="chip" id="bAcc" type="button" hidden></button><button class="chip" id="bShare" type="button" hidden><svg viewBox="0 0 64 64" width="19" height="19" aria-hidden="true"><path d="M5 31 60 7 41 57 28 40z" fill="#ff8fb1"/><path d="M5 31 60 7 28 40z" fill="#ffc7d8"/><path d="M28 40 60 7 31 54z" fill="#d95880"/></svg>共有</button></div>
 <div id="tix">
   <button class="tk" id="bBox" type="button" style="--c:#b98350"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 9h54v46H5z" fill="#80532f"/><path d="M5 9h54l-7 7H12z" fill="#b98350"/><path d="M5 9l7 7v32l-7 7z" fill="#9c6b40"/><path d="M12 16h40v32H12z" fill="#fff7df"/><path d="M24 30l-6-3M24 35h-7M25 40l-5 4M40 30l6-3M40 35h7M39 40l5 4M30 22c-3-4-8-5-12-2M34 22c3-4 8-5 12-2" fill="none" stroke="#17161a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="7" ry="10.5" fill="#17161a"/><circle cx="32" cy="23.5" r="4.2" fill="#17161a"/><path d="M29 32h.1M34.5 30h.1M30 39h.1M35 37h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="36.5" cy="29" r="3" fill="#d2371c"/></svg><span>標本箱</span></button>

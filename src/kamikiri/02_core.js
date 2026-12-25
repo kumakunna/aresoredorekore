@@ -78,7 +78,10 @@ const META=Object.assign(JSON.parse(JSON.stringify(META0)),store.get('meta',{}))
 const lookKey=()=>JSON.stringify([META.bug,META.wear,Object.entries(META.bugs||{}).filter(([,r])=>r.w||r.c).sort().map(([k,r])=>[k,r.w,r.c])]);let lookWas=lookKey();
 const saveMeta=()=>{const k=lookKey();if(k!==lookWas){lookWas=k;META.pt=max(Date.now(),(META.pt||0)+1)}store.set('meta',META)};
 /* 設定。音量などは0〜100、ほかは選んだ番号 */
-const SET0={mus:70,se:80,vib:1,blur:1,snap:2,line:0,thick:1,cut:0,mat:0,edge:0,shake:100,flash:100,conf:100,nums:1,q:0,help:1,cnt:1,timer:0,fps:0,cutse:0,wzp:0,fs:1};
+const SET0={mus:70,se:80,vib:1,blur:1,snap:2,line:0,thick:1,cut:0,mat:0,edge:0,shake:100,flash:100,conf:100,nums:1,q:0,help:1,cnt:1,timer:0,fps:0,cutse:0,wzp:0,fs:1,full:1};
+/* 鍵: このサイトの管理をする人のアカウントで入っている時だけ、全部の虫・着がえ・わざ・色・モードがひらく(15b2 の keyAsk が、サーバーに聞いて決める)。
+   ひらくのは「使える」だけ。点数・統計・トロフィー・「見つけた」の数えは、本当に手に入れた分のまま */
+const keyOn=()=>!!META.acc?.all&&!!opt('full');
 const opt=k=>META.set?.[k]??(k==='mus'&&META.music===false||k==='se'&&META.se===false?0:SET0[k]);
 const setOpt=(k,v)=>{META.set={...META.set,[k]:v};saveMeta()};
 const loud=()=>opt('mus')+opt('se')>0;

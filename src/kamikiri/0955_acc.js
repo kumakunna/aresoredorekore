@@ -7,6 +7,12 @@ const accFace='<svg viewBox="0 0 64 64" width="18" height="18" aria-hidden="true
 function accSee(u){
   const k=q=>q?q.id+'/'+q.name:'';if(k(u)===k(ACC.u)&&$('#bAcc').dataset.on)return;const who=ACC.u?.id;ACC.u=u||null;if(who!==u?.id)vsAgain();const b=$('#bAcc');b.dataset.on='1';b.innerHTML=accFace+`<span>${u?esc(u.name):'ログイン'}</span>`;b.setAttribute('aria-label',u?`アカウント(${u.name})`:'ログイン');if(shown==='#acc')accDraw();
 }
+/* 鍵: このサイトの管理をする人か、あつまれのサーバーに聞く。だれがその人かは、サーバーだけが知っている(名前は、ここにも書かない)。
+   聞けた時だけ書きかえるので、電波が無い時は、前に聞いた答えのまま */
+async function keyAsk(u){
+  try{const r=await fetch('/api/auth/me',{credentials:'same-origin'});if(!r.ok)return;const o=await r.json();if(o.id!==u.id||META.acc?.u!==u.id)return;ACC.asked=u.id;const was=!!META.acc.all;if(was===!!o.tester)return;
+    if(o.tester)META.acc.all=1;else delete META.acc.all;saveMeta();freshen();if(keyOn())setTimeout(()=>{if(keyOn()&&!G.run)toast('このアカウントは、虫・着がえ・モードが全部ひらいている(設定で切れる)',5)},max(0,toastT)*1000+300)}catch{}      // 先に出ている知らせ(記録を合わせた、など)が消えてから
+}
 const accAgo=()=>{const s=(Date.now()-cloud.done)/1000;return!cloud.done?'':s<60?'たったいま':s<3600?`${floor(s/60)}分前`:`${floor(s/3600)}時間前`};
 function accDraw(msg){
   const u=ACC.u,lost=!u&&META.acc;$('#accIn').hidden=$('#bAccOut').hidden=!u;$('#accF').hidden=$('#accGo').hidden=!!u;accOutAsk(false);$('#accSm').textContent=msg||'';$('#accSm').hidden=!msg;

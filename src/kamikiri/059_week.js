@@ -57,7 +57,7 @@ function drawDark(c){
    記録(pb)は、ボスごとの最速。ランキングには入れない */
 MODES.pb={n:'ボス練習',d:'',hp:1,spd:1,cnt:1,cap:1,mul:1,ply:0,L:0,hide:1,pk0:3};
 const PBS=[...RUSH,'printer'];
-const metBoss=id=>{const i=PBS.indexOf(id),r=META.rec.rush||{};return!!META.bs?.[id]||(i<9?i<max(1,r.w||0)||!!r.n9:!!r.ura||(r.w||0)>9)};      // 会ったことのあるボスだけ選べる
+const metBoss=id=>{const i=PBS.indexOf(id),r=META.rec.rush||{};return keyOn()||!!META.bs?.[id]||(i<9?i<max(1,r.w||0)||!!r.n9:!!r.ura||(r.w||0)>9)};      // 会ったことのあるボスだけ選べる
 function buildBosses(){
   E=[];G.scene='bosses';const wide=W/H>1.02,l=PBS.filter((id,i)=>i<9||metBoss(id)),n=l.length,pb=META.rec.pb||{},ru=META.rec.rush||{},col=wide?5:2,row=ceil(n/col),lo=low(),g=wide?12:9,w=min(wide?186:226,(W-30-(col-1)*g)/col),top=lo?44:wide?54:58,hh=lo?46:wide?58:62;
   putStrip(W/2,top+hh/2,min(wide?420:320,W-40),hh,{k:'m:rush',t:'通しで9体',o:{fs:lo?20:25,sub:ru.t9?`最速 ${clock(ru.t9)}`:ru.w?`${rankOf(ru.w)}まで行った`:'続けて戦う',col:'#26242b',ink:'#ffd23c',dash:1}},0,{st:'drop',dt:.4});

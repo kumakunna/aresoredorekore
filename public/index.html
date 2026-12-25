@@ -4884,7 +4884,7 @@
   /* 数字の箱（V2.digits の <i>）は斜体にしない。どこに置いても同じ形 */
   .v2 i{font-style:normal;}
   /* 1行に入れたい字：はみ出たら「…」。上下は切らない（字の箱を詰めているので、hidden だと字の頭と足が欠ける） */
-  .v2 .v2-nb{white-space:nowrap;}   /* 折らない2字（「（い」など）と数（3,000）。iOS 26 までの Safari の時だけ、V2.breaks が付ける */
+  .v2 .v2-nb, .ready-est .v2-nb{white-space:nowrap;}   /* 折らない2字（「（い」など）と数（3,000）。iOS 26 までの Safari の時だけ、V2.breaks が付ける */
   .v2 .v2-cut{white-space:nowrap;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis;min-width:0;}
   .v2 .v2-ic{display:inline-flex;width:1em;height:1em;flex:none;}
   .v2 .v2-ic svg{width:100%;height:100%;display:block;}
@@ -11399,16 +11399,16 @@
   // お題は QUIZ_BANK（このファイルの中の50件）だけ。第46弾でサーバー取得をやめた
 
   var MODES = [
-    {id:"normal", icon:"🙂", title:"通常プレイ", sub:"3分ラウンド・封印ワードなし", timer:180, advanced:false, strict:false, oneWord:false,
+    {id:"normal", icon:"🙂", title:"通常プレイ", sub:"お題を言葉だけで説明する・禁止ワードなし", timer:180, byPeople:true, advanced:false, strict:false, oneWord:false,
       opts:{describe:'human', seal:'none', survival:false, showSeal:true},
       bullets:["1人が、お題を言葉だけで説明する","ほかの人は、お題が何かを当てる","名前を言う・見せる・ジェスチャーは禁止","当てた人と、説明した人に1点ずつ（2人の時は、当てた人だけ）","全員が1回ずつ説明したら、結果が出る"]},
-    {id:"seal",   icon:"🔒", title:"封印ワード",   sub:"3分ラウンド・禁止ワードを自動表示", timer:180, advanced:true, strict:false, oneWord:false,
+    {id:"seal",   icon:"🔒", title:"封印ワード",   sub:"禁止ワードを使わずに説明する", timer:180, byPeople:true, advanced:true, strict:false, oneWord:false,
       opts:{describe:'human', seal:'on', survival:false, showSeal:true},
       bullets:["1人がお題を説明して、ほかの人が当てる（通常プレイと同じ）","お題ごとに、言ってはいけない言葉（禁止ワード）が出る","禁止ワードを使わずに説明しよう","全員が1回ずつ説明したら、結果が出る"]},
     {id:"speed",  icon:"⏱",  title:"秒でこれ",     sub:"1分のスピードラウンド", timer:60, advanced:false, strict:false, oneWord:false, hidden:true,
       opts:{describe:'human', seal:'none', survival:false, showSeal:true},
       bullets:["1分間のスピードラウンド","テンポよく次々に当てていく","瞬発力が勝負"]},
-    {id:"outstrict", icon:"📣", title:"一発アウト", sub:"禁止ワードを言ったら即アウト・次のお題へ", timer:180, advanced:true, strict:true, oneWord:false,
+    {id:"outstrict", icon:"📣", title:"一発アウト", sub:"禁止ワードを言ったら即アウト・次のお題へ", timer:180, byPeople:true, advanced:true, strict:true, oneWord:false,
       opts:{describe:'human', seal:'strict', survival:false, showSeal:true},
       bullets:["1人がお題を説明して、ほかの人が当てる（通常プレイと同じ）","禁止ワードを言ったら即アウト。自動で次のお題へ","封印ワードよりシビアな真剣勝負","全員が1回ずつ説明したら、結果が出る"]},
     {id:"oneword", icon:"💬", title:"ひとことで、あれ", sub:"AIが一言ヒント・もっと欲しければ追加", timer:180, advanced:false, strict:false, oneWord:true, ai:true,
@@ -11523,7 +11523,7 @@
     {id:"buzzer-rt", icon:"🥊", title:"早押しトーナメント", sub:"1対1の勝ち抜き・自分の端末で押す", advanced:false, strict:false, oneWord:false, quizKing:true, quizBuzzer:true, roomOnly:true, game:'buzzer', minPlayers:2,
       tv:[["⚔️","1対1の勝ち抜きトーナメント"], ["🏆","決めた数だけ先に当てたら勝ち上がり"], ["📱","問題は2人のスマホに同時に届く"]],
       bullets:["1対1のトーナメント形式","問題は対戦する2人の端末へ同時に届く","読み上げか、文字で出すかをえらべる","早押しの判定はサーバーが受け取った順","先に決めた数だけ正解した方が勝ち上がり","人数が奇数だと不戦勝が出ることがある"]},
-    {id:"survival", icon:"💀", title:"サバイバル勝ち抜き戦", sub:"毎ラウンド最下位が脱落・最後の1人が優勝", timer:180, advanced:false, strict:false, oneWord:false, survival:true,
+    {id:"survival", icon:"💀", title:"サバイバル勝ち抜き戦", sub:"番ごとに最下位が脱落・最後の1人が優勝", timer:180, byPeople:true, advanced:false, strict:false, oneWord:false, survival:true,
       opts:{describe:'human', seal:'none', survival:true, showSeal:true},
       bullets:["順番に説明して、ほかの人が当てる（通常プレイと同じ）","番ごとに、当てた数がいちばん少ない人が脱落（同点なら全員）","説明した人は、その番は脱落しない","のこり2人になったら、1回ずつ説明して、多く当てた人が優勝"]},
     {id:"buzzer", icon:"🥊", title:"早押しトーナメント", sub:"1vs1勝ち抜き・先に3問正解した方が勝ち", advanced:false, strict:false, oneWord:false, buzzer:true, hidden:true, game:'buzzer',
@@ -18284,8 +18284,24 @@
     var m = modeById(state.selectedModeId);
     // 指示82：設定をとばすゲームでは、設定を開いて決めた時間を、次の「これで遊ぶ」で黙って元にもどさない（遊び方を変えたら、その遊び方の時間から）
     if(gameById(gameIdForMode(m.id)).quickStart && state.timerFor === m.id && state.customTimer) return;
-    state.customTimer = m.timer || 180;
+    state.customTimer = autoSec(m, state.players.length);
     state.timerFor = null;
+  }
+  /**
+   * 指示83：あれそれどれこれの「1人が説明する時間」は、人数で決まる（くまくんの答え 2026-12-25「1.A」）。
+   * 何人でも3分だと、8人の1周が30分近くかかっていた。**2〜3人は3分・4〜5人は2分・6人からは1分半**（8人までなら、1周が10分前後）。
+   * 効くのは、名簿の順に全員が説明する遊び方だけ（表の `byPeople`）。AI が説明する時と、ずっと同じ人が説明する設定は、
+   * 何人いても1回で終わるので、表の `timer` のまま
+   */
+  function autoSec(m, n){
+    var 順番に回る = !!m.byPeople && (m.id !== state.selectedModeId || lapRotates());
+    if(!順番に回る) return m.timer || 180;
+    return n >= 6 ? 90 : n >= 4 ? 120 : 180;
+  }
+  /** 自分で時間を決めていなければ、いまの人数の時間にそろえる（途中で人がふえた・へった時も） */
+  function syncTurnSec(){
+    var m = modeById(state.selectedModeId);
+    if(m && m.byPeople && state.timerFor !== m.id) state.customTimer = autoSec(m, state.players.length);
   }
   function startWizard(){
     applyModeDefaults();
@@ -18322,7 +18338,6 @@
     state.wizIndex--; goTo._back = true; gotoWizardStep();
   }
   function finishWizard(){
-    if(state.wizSteps && state.wizIndex > 0 && state.wizIndex >= state.wizSteps.length) state.timerFor = state.selectedModeId;   // 指示82：設定を最後まで通った（とばした時は、数え番が 0 のまま）
     /**
      * 指示60 B-2：**部屋では、ここでルールを挟まない。**
      * 待合に戻ると、進行役も含めた全員が部屋のルール画面（scr-rt-rules・「準備OK」）を通る。
@@ -18343,6 +18358,7 @@
   // ---- タイマー設定画面（②：スクロール式ピッカー） ----
   var WHEEL_ITEM_H = 50;
   var TIMER_PRESETS = [30, 60, 180, 300, 600]; // 0:30 / 1:00 / 3:00 / 5:00 / 10:00
+  var TURN_PRESETS = [60, 90, 120, 180, 300];  // 指示83：1人の番の長さ（autoSec の3つが、必ず入っている）
   function buildWheel(col, max, value, min){
     min = min || 0;
     var html = '<div class="wheel-pad"></div>';
@@ -18389,11 +18405,12 @@
     // 判断3：時の列は廃止。分・秒のみ（最大59:59）
     syncSecWheelRange();
     var m = getWheelValue(el('wheelM')), s = getWheelValue(el('wheelS'));
+    if(m * 60 + s !== state.customTimer) state.timerFor = state.selectedModeId;   // 自分で決めた印（並べた時の、値の変わらない scroll では付けない）
     state.customTimer = m * 60 + s;
     renderTimerPresets();
   }
   function renderTimerPresets(){
-    el('timerPresets').innerHTML = TIMER_PRESETS.map(function(sec){
+    el('timerPresets').innerHTML = (modeById(state.selectedModeId).byPeople ? TURN_PRESETS : TIMER_PRESETS).map(function(sec){
       return '<button class="preset-btn' + (sec === state.customTimer ? ' on' : '') + '" data-sec="' + sec + '">' + fmtMinSec(sec) + '</button>';
     }).join('');
   }
@@ -18410,6 +18427,7 @@
   }
   function renderTimerStep(){
     var m = modeById(state.selectedModeId);
+    syncTurnSec();
     // 第22弾-2：人狼カセットのタイマーは「話し合いの時間」であって、
     // ラウンドの制限時間ではない。ワードウルフだけ直っていて、
     // 人狼（wolfRole）が条件から漏れ、「せいげん時間」のままだった。
@@ -18419,6 +18437,8 @@
     var isBomb = !!(m.bomb || gameIdForMode(m.id) === 'bomb');
     el('timerStepLead').textContent = isTalk
       ? '話し合いの時間を決めよう。時間になったら自動で投票へ進みます。'
+      : m.byPeople && lapRotates()
+        ? '1人が説明する時間を決めよう。' + state.players.length + '人なら ' + secText(autoSec(m, state.players.length)) + 'くらい。こだわらなければそのまま「つぎへ」でOK。'
       : (isBomb ? '制限時間を決めよう。こだわらなければそのまま「つぎへ」でOK。'
                 : 'このラウンドの制限時間を決めよう。こだわらなければそのまま「つぎへ」でOK。');
     el('timerEnableToggle').classList.toggle('on', state.timerEnabled);
@@ -18449,6 +18469,7 @@
     var b = e.target.closest('.preset-btn');
     if(!b) return;
     state.customTimer = parseInt(b.dataset.sec, 10);
+    state.timerFor = state.selectedModeId;
     setWheelsToSeconds(state.customTimer);
     renderTimerPresets();
   });
@@ -28385,7 +28406,9 @@
     var m = modeById(modeIdOverride || state.selectedModeId) || {};
     var room = rt && rt.state.room;
     var n = Math.max(2, nOverride || (room ? room.playerCount : state.players.length));
-    var sec = state.timerEnabled ? (state.customTimer || m.timer || 180) : (m.timer || 180);
+    // 指示83：人数で時間が決まる遊び方は、自分で決めた時だけ customTimer を使う（棚や一覧からは、いま選んでいる遊び方の時間が混ざらない）
+    var sec = !m.byPeople ? (state.timerEnabled ? (state.customTimer || m.timer || 180) : (m.timer || 180))
+      : (state.timerEnabled && state.timerFor === m.id && state.customTimer) || autoSec(m, n);
     var round = function(v){ return Math.max(1, Math.round(v / 60)); };
 
     // クイズ解除：コード1本あたり、読んで選んで約25秒
@@ -28451,18 +28474,24 @@
     return { min: round(n * (sec + 20)), perRound: true };
   }
 
+  /** 秒を、話し言葉の長さに： 90 → 1分半・120 → 2分・45 → 45秒・100 → 1分40秒 */
+  function secText(sec){
+    var 分 = Math.floor(sec / 60), 秒 = sec % 60;
+    return (分 ? 分 + '分' : '') + (分 && 秒 === 30 ? '半' : 秒 ? 秒 + '秒' : '');
+  }
   function enterReady(){
     var names = state.players.map(function(p){ return p.name; }).join('、');
     // 第10弾：プリセット名（変更していれば「カスタム」）＋いま有効なオプションを見せる
     var tags = optionTags().map(function(t){
       return '<span class="opt-tag">'+t.icon+' '+escapeHtml(t.label)+'</span>';
     }).join('');
-    var est = estimatePlayMinutes();
+    syncTurnSec();
+    var est = estimatePlayMinutes(), 一人 = est.perRound && state.timerEnabled && lapRotates() ? '<span class="v2-nb">（1人 ' + secText(state.customTimer) + '）</span>' : '';
     // AI が読む・AI がヒントを出す遊び方と、ずっと同じ人が説明する設定は、全員に回らない。1回の長さ（時計の分）だけを書く
     if(est.perRound && !lapRotates()) est = { min: Math.max(1, Math.round(((state.timerEnabled && state.customTimer) || (modeById(state.selectedModeId) || {}).timer || 180) / 60)), ひと番: true };
     el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b> '+escapeHtml(names)+
       '<div class="ready-est" id="readyEst">⏳ ' +
-        (est.ひと番 ? '1回 だいたい ' : est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分</div>' +
+        (est.ひと番 ? '1回 だいたい ' : est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分' + 一人 + '</div>' +
       (tags ? '<div class="opt-tag-row">'+tags+'</div>' : '');
     resetHoldRing();
     // 指示57：手渡しの「準備OKの前」はここ（2-4）。
@@ -31577,6 +31606,7 @@
    */
   function lapStart(){
     describerCheck();
+    syncTurnSec();
     play.lapDone = {};
     play.lapStartScores = {};
     state.players.forEach(function(p){ play.lapStartScores[p.id] = p.score; });

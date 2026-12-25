@@ -291,7 +291,7 @@ const 出ているボタン = (t) => ['modeNextBtn', 'modeAutoBtn'].map((id) => 
     const 押す = t.doc.getElementById('holdBtn').dispatchEvent; t.doc.getElementById('holdBtn').dispatchEvent = () => true;   // 「準備はいい？」で止める
     await H.runWizardToPlay(t.win, t.doc);
     t.doc.getElementById('holdBtn').dispatchEvent = 押す;
-    assertEqual(t.doc.getElementById('readyEst').textContent.replace(/\s+/g, ' ').trim(), '⏳ 全員が1回ずつ説明して だいたい 13分', '13分が何の長さか');
+    assertEqual(t.doc.getElementById('readyEst').textContent.replace(/\s+/g, ' ').trim(), '⏳ 全員が1回ずつ説明して だいたい 9分（1人 2分）', '9分が何の長さか（4人は1人2分から。指示83）');
     assertEqual(t.doc.getElementById('pickerSkipBtn').textContent, 'だれが当てたかは記録しない', '意味が取れる');
     assert(!/justify-content:\s*space-between/.test(/\.tp-label\{([^}]*)\}/.exec(HTML)[1]), '見出しの絵文字と字を、左右に離さない');
     t.win.close();

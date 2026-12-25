@@ -18,12 +18,19 @@
   var me = document.currentScript, IN = (me && me.getAttribute('data-in')) || 'body';
   function one(t) {
     var p = t.parentNode, s = t.nodeValue;
-    if (s.length < 6 || !/[\u3041-\u3096]/.test(s) || !p || p.nodeType !== 1 || !p.closest(IN) || p.closest('script,style,textarea,option,title,svg')) return;
+    if (s.length < 6 || !/[\u3041-\u3096]/.test(s) || !p || p.nodeType !== 1 || p.hasAttribute('data-bp') || !p.closest(IN) || p.closest('script,style,textarea,option,title,svg')) return;
     if (/flex|grid/.test(getComputedStyle(p).display)) return;
     var a = window.BudouxJa.parse(s), at = s.length, i;
     if (a.length < 2) return;
     for (i = a.length - 1; i > 0; i--) { at -= a[i].length; p.insertBefore(document.createElement('wbr'), t.splitText(at)); }
     p.style.wordBreak = 'keep-all'; p.style.overflowWrap = 'anywhere';   // 切れ目を置いた箱だけ。ほかの箱の幅の決まり方は変えない
+    // Safari の keep-all は、かっこのすぐ後ろと「3,000」の途中でも折る（行の終わりが「 だけになる）。その文節だけ、ひとかたまりにする
+    // （カミキリのチャットが見つけて測った直し・12/25）
+    Array.prototype.slice.call(p.childNodes).forEach(function (n) {
+      if (n.nodeType !== 3 || !/[「『（(【]|\d[,.]\d/.test(n.nodeValue)) return;
+      var q = document.createElement('span'); q.setAttribute('data-bp', '');
+      q.style.cssText = 'display:inline-block;word-break:normal;text-indent:0'; p.replaceChild(q, n); q.appendChild(n);
+    });
   }
   function cut(n) {
     if (n.nodeType === 3) return one(n);

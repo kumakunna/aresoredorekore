@@ -37,6 +37,16 @@ async function page(html, o) {
     await new Promise((ok) => setTimeout(ok, 30));
     assert(/｜/.test(t.cut('#o p')), 'あとから出た文：' + t.cut('#o p')); assertEqual(t.cut('#n'), 'まとめて切ると、点がぐんとふえる。', 'p の外');
   });
+  await r.test('3b かっこか「3,000」のある文節は、ひとかたまりに包む（iOS 26 の Safari は、かっこのすぐ後ろと数の途中で折る）。包んだ中は、もう切らない', async () => {
+    const t = await page('<p id="a">敵に当たる直前に飛び立つと「紙一重」。1回の遊びで3,000枚を切る。</p>'), a = t.d.getElementById('a');
+    await new Promise((ok) => setTimeout(ok, 30));   // 包んだ物を、あとから出た字として見つけた時も
+    const 包 = Array.from(a.querySelectorAll('[data-bp]')).map((e) => e.textContent);
+    assertEqual(包.length, 2, '包んだ数：' + 包.join('／')); assert(/「/.test(包[0]) && /3,000/.test(包[1]), 包.join('／'));
+    assertEqual(a.textContent, '敵に当たる直前に飛び立つと「紙一重」。1回の遊びで3,000枚を切る。', '字');
+    // 「（1人だけ違う」は、文節だけで切り直すと2つに分かれる言葉
+    t.d.body.insertAdjacentHTML('beforeend', '<p id="b">ウルフ（1人だけ違うお題の人）の人数を決めよう。</p>'); await new Promise((ok) => setTimeout(ok, 30));
+    assert(t.d.querySelector('#b [data-bp]'), 'あとから出た文も包む'); assertEqual(t.d.querySelectorAll('[data-bp] wbr, [data-bp] [data-bp]').length, 0, '包んだ中は切らない：' + t.cut('#b'));
+  });
   await r.test('4 Chrome では、何もしない（文節の辞書も読まない）', async () => {
     const t = await page('<p id="a">敵に当たる直前に飛び立つと「紙一重」。</p>', { chrome: true }); assertEqual(t.read, false, '辞書'); assertEqual(t.d.querySelectorAll('wbr').length, 0, '切れ目');
   });

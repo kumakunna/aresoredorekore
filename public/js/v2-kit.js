@@ -152,9 +152,22 @@
    *  ① iPhone（Safari）：`word-break:keep-all` の時、Chrome は「、」のあとや「（」の前でも折るが、**Safari は空白と <wbr> でしか折らない**。
    *     1行に入らない文が「ぴった／りで止める」と折れていた（スマホの86場面のうち40）。Chrome が折る所と同じ所に <wbr> を入れる。
    *  ② どのブラウザでも：それでも言葉の途中で折れている文・行の頭が「。」「？」になっている文にだけ、文節の切れ目（phrase と同じ）を入れる。
+   *  ③ iOS 26 までの Safari：`keep-all` なのに、「（」「「」のすぐ後ろと「3,000」の途中で折る（行の終わりが「（」だけになる。iOS 27 では直っている）。
+   *     その2字・その数を、折らない1つのまとまり（.v2-nb）で包む。
    * 何回呼んでも増えない。jsdom は字の幅を測れないので、②は何もしない
    */
   var noMark = null;   // 記号で折らないブラウザ（iPhone・iPad・Mac の Safari）か。名前ではなく、1回だけ本当に折ってみて決める
+  var openGap = false;   // その中で、かっこのすぐ後ろで折ってしまう物（iOS 26 まで）か。同じく、折ってみて決める
+  var GAP = /[（「『【(]|\d[,.]\d/, STICK = /[（「『【(]+(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\s\uD800-\uDFFF])|\d+(?:[,.]\d+)+/g;   // 絵文字は2つで1字
+  /** 字の中の、折ってはいけない所を .v2-nb で包む。残った字の node を返す（包んだ物は、もう見ない） */
+  function stick(t) {
+    var d = D(), m, cut = []; STICK.lastIndex = 0;
+    while ((m = STICK.exec(t.nodeValue))) cut.push([m.index, m[0].length]);
+    for (var i = cut.length - 1; i >= 0; i--) {
+      var a = t.splitText(cut[i][0]), sp = d.createElement('span'); a.splitText(cut[i][1]);
+      sp.className = 'v2-nb'; a.parentNode.replaceChild(sp, a); sp.appendChild(a);
+    }
+  }
   var OPEN = '（「『【', CLOSE = '、。，．！？」』）】・…〜～：；', STAY = 'ーっゃゅょぁぃぅぇぉッャュョァィゥェォ', MARK = /[、。，．！？」』）】・…〜～：；（「『【]/;
   /** a と b の間で折ってよいか（文の記号の所） */
   function canBreak(a, b) { return (CLOSE.indexOf(a) !== -1 && (CLOSE + STAY).indexOf(b) === -1) || (OPEN.indexOf(b) !== -1 && OPEN.indexOf(a) === -1); }
@@ -183,7 +196,9 @@
     var s = ns.map(function (n) { return n.nodeValue; }).join(''), parts = keepYomi(s, Budoux.parse(s)), at = s.length, k = ns.length, from = at;
     for (var i = parts.length - 1; i > 0; i--) {
       at -= parts[i].length; while (at < from) from -= ns[--k].nodeValue.length;
-      if (at > from || !ns[k].previousSibling || ns[k].previousSibling.nodeName !== 'WBR') ns[k].parentNode.insertBefore(D().createElement('wbr'), at > from ? ns[k].splitText(at - from) : ns[k]);
+      var q = at > from ? ns[k].splitText(at - from) : ns[k];
+      if (at === from && q.parentNode.className === 'v2-nb') q = q.parentNode;   // 折らないまとまりの前に置く（中に置くと、2つに増える）
+      if (at > from || !q.previousSibling || q.previousSibling.nodeName !== 'WBR') q.parentNode.insertBefore(D().createElement('wbr'), q);
     }
   }
   /** 行を組む箱を1つ見て、言葉の途中で折れていたら切れ目を置く。中が字と <b> だけなら文のまとまりで、札などが混ざっていれば字の切れはしごとに */
@@ -196,21 +211,25 @@
     if (plain) { if (ns.length) cutWords(ns); return; }
     ns.forEach(function (t) { if (!/flex|grid/.test(getComputedStyle(t.parentElement).display) && badSplit(t)) cutWords([t]); });
   }
-  function breaks(scope, safari) {   // safari は検査のため（jsdom は Safari ではない）
+  function breaks(scope, safari) {   // safari は検査のため（jsdom は Safari ではない）。iOS 26 の形でも見る
     var d = D(); if (!d) return;
     if (noMark === null && d.body) {
       var pr = d.createElement('span'); pr.style.cssText = 'position:absolute;visibility:hidden;display:block;width:3.2em;font-size:20px;white-space:normal;word-break:keep-all;overflow-wrap:normal'; pr.textContent = 'ああ、ああ';
-      d.body.appendChild(pr); noMark = pr.scrollWidth > pr.clientWidth + 4; pr.remove();   // 折れれば箱に入る。jsdom は 0 と 0 で「折る」
+      d.body.appendChild(pr); noMark = pr.scrollWidth > pr.clientWidth + 4;   // 折れれば箱に入る。jsdom は 0 と 0 で「折る」
+      pr.style.width = '2.2em'; pr.textContent = 'あ「ああ'; openGap = pr.clientWidth > 0 && pr.scrollWidth <= pr.clientWidth + 4;   // 「 のすぐ後ろで折れたら、箱に入る
+      if (openGap) noMark = true;   // iOS 26 は「、」のあとでは折る。「 の前では折らないので、切れ目は同じように置く
+      pr.remove();
     }
     var w = d.createTreeWalker(scope || d.body, 4 /* 字 */), n, list = [], boxes = [];
     while ((n = w.nextNode())) if (n.nodeValue.length > 3 && /[\u3041-\u30fa\u4e00-\u9fa0]/.test(n.nodeValue)) list.push(n);   // かな・漢字のある字だけ（字の形で書くと、書体の束に足りない字と数えられる）
     list.forEach(function (t) {
-      var p = t.parentElement, i, c; if (!p || !p.closest('.v2') || p.closest('textarea,option,script,style')) return;
-      var mark = (noMark || safari) && MARK.test(t.nodeValue);
-      if (!mark && !p.getClientRects().length) return;   // 見えていない字は、折れ方を測れない。見た目の計算（重い）の前にやめる
+      var p = t.parentElement, i, c, ts; if (!p || p.className === 'v2-nb' || !p.closest('.v2') || p.closest('textarea,option,script,style')) return;
+      var mark = (noMark || safari) && MARK.test(t.nodeValue), gap = (openGap || safari) && GAP.test(t.nodeValue);
+      if (!mark && !gap && !p.getClientRects().length) return;   // 見えていない字は、折れ方を測れない。見た目の計算（重い）の前にやめる
       c = getComputedStyle(p); if (c.wordBreak !== 'keep-all') return;
-      if (mark && !/flex|grid/.test(c.display)) {
-        for (i = t.nodeValue.length - 1; i > 0; i--) if (canBreak(t.nodeValue[i - 1], t.nodeValue[i])) p.insertBefore(d.createElement('wbr'), t.splitText(i));
+      if ((mark || gap) && !/flex|grid/.test(c.display)) {
+        for (ts = [t], i = t.nodeValue.length - 1; i > 0; i--) if (canBreak(t.nodeValue[i - 1], t.nodeValue[i])) { ts.push(t.splitText(i)); p.insertBefore(d.createElement('wbr'), ts[ts.length - 1]); }
+        if (gap) ts.forEach(stick);
       }
       while (p.parentElement && getComputedStyle(p).display === 'inline') p = p.parentElement;   // その字の行を組む箱
       if (boxes.indexOf(p) === -1) boxes.push(p);

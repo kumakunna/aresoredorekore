@@ -10,7 +10,7 @@ const { launch, createRunner, assert, assertEqual, waitScreen } = require('./har
   const r = createRunner('safari-breaks：iPhone の改行');
   const t = await launch({ fakeSocket: true, atEntry: true, loggedOut: true }), d = t.doc, V2 = t.win.V2;
   /** 字を1つ置いて、V2.breaks をかけ、切れ目を「｜」で見せる */
-  const cut = (html, attr) => { const e = d.createElement('div'); e.className = 'v2'; e.innerHTML = '<p style="word-break:keep-all" ' + (attr || '') + '>' + html + '</p>'; d.body.appendChild(e); V2.breaks(e, true); V2.breaks(e, true); const p = e.firstChild, s = p.innerHTML.replace(/<wbr>/g, '｜'), x = p.textContent; e.remove(); return { s, x }; };
+  const cut = (html, attr) => { const e = d.createElement('div'); e.className = 'v2'; e.innerHTML = '<p style="word-break:keep-all" ' + (attr || '') + '>' + html + '</p>'; d.body.appendChild(e); V2.breaks(e, true); V2.breaks(e, true); const p = e.firstChild, s = p.innerHTML.replace(/<wbr>/g, '｜').replace(/<span class="v2-nb">(.*?)<\/span>/g, '$1'), h = p.innerHTML.replace(/<wbr>/g, '｜').replace(/<span class="v2-nb">(.*?)<\/span>/g, '[$1]'), x = p.textContent; e.remove(); return { s, x, h }; };   // h：折らないまとまり（.v2-nb）を [ ] で見せる
 
   await r.test('1 Chrome が折る所と同じ所に、切れ目が入る。字は変わらない・2回かけても増えない', async () => {
     [['心の中で10秒数えて、ぴったりで止める', '心の中で10秒数えて、｜ぴったりで止める'], ['みんなのスマホで遊ぶ（TVがあれば映せる）', 'みんなのスマホで遊ぶ｜（TVがあれば映せる）'], ['もどせません。メモしておいてね', 'もどせません。｜メモしておいてね'],
@@ -19,6 +19,12 @@ const { launch, createRunner, assert, assertEqual, waitScreen } = require('./har
   });
   await r.test('2 行の頭に「、」「）」「っ」「ー」が来る切れ目は、入れない', async () => {
     ['あ、。い', 'え！？っと', 'まって…ー'].forEach((s) => { const x = cut(s).s; assert(!/｜[、。，．！？」』）】・…っゃゅょー]/.test(x), s + ' → ' + x); });
+  });
+  await r.test('2b iOS 26 の Safari：「 や（ のすぐ後ろと、3,000 の途中で折らせない（2字か、数を1つのまとまりに）。2回かけても増えない・絵文字を割らない', async () => {
+    [['声を合わせて「せーの」で押す', '声を合わせて｜[「せ]ーの」｜で押す'], ['1回の遊びで3,000枚を切る', '1回の遊びで[3,000]枚を切る'], ['だれか（「はい」の人）が押す', 'だれか｜[（「は]い」｜の人）｜が押す'],
+      ['進行役（🎤の人）が読む', '進行役｜[（🎤]の人）｜が読む'], ['かっこの無い文は、そのまま', 'かっこの無い文は、｜そのまま']]
+      .forEach(([a, b]) => { const c = cut(a); assertEqual(c.h, b, a); assertEqual(c.x, a, '字はそのまま：' + a); });
+    assert(/\.v2 \.v2-nb\{white-space:nowrap;\}/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'index.html'), 'utf8')), 'まとまりの見た目（index.html の1行）');
   });
   await r.test('3 さわらない物：keep-all でない字・新しい見た目の外・flex の箱にじかに置いた字', async () => {
     const e = d.createElement('div'); e.innerHTML = '<p style="word-break:keep-all">あ、い</p><div class="v2"><p style="word-break:normal">あ、い</p><p style="word-break:keep-all;display:flex">あ、い</p></div>'; d.body.appendChild(e); V2.breaks(e, true); assertEqual(e.querySelectorAll('wbr').length, 0, '3つとも'); e.remove();

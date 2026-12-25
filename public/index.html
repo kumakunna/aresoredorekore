@@ -8357,6 +8357,7 @@
   #app .dr.dr .player-row:first-child{border:3px solid var(--wi);background:var(--wc2);}
   #app .dr.dr .reveal-title{margin:0 0 18px;font-family:var(--v2-jp);font-weight:900;font-size:40px;line-height:1.25;letter-spacing:0;color:var(--wi);}
   #app .dr.dr .reveal-title > small{display:block;font-size:20px;line-height:1.4;overflow-wrap:anywhere;}
+  #app .dr.dr .ready-summary .opt-tag-row{justify-content:flex-start;}   /* 指示82：札（AI出題・脱落あり）だけ真ん中に寄っていた。ほかの字と同じ左に */
   /* 指示82：つぎの人へのボタンは、ほかの画面と同じ下の位置。点の一覧は、残った場所の真ん中（人が多い時は、上から並べて下へ送れる） */
   #app .dr#scr-reveal > .reveal-title{margin-top:auto;}
   #app .dr#scr-reveal > .reveal-list{margin-bottom:auto;}
@@ -11400,13 +11401,13 @@
       bullets:["1人が、お題を言葉だけで説明する","ほかの人は、お題が何かを当てる","名前を言う・見せる・ジェスチャーは禁止","当てた人と、説明した人に1点ずつ（2人の時は、当てた人だけ）","全員が1回ずつ説明したら、結果が出る"]},
     {id:"seal",   icon:"🔒", title:"封印ワード",   sub:"3分ラウンド・禁止ワードを自動表示", timer:180, advanced:true, strict:false, oneWord:false,
       opts:{describe:'human', seal:'on', survival:false, showSeal:true},
-      bullets:["通常プレイと同じルールで説明・回答する","お題ごとに禁止ワードが自動で表示される","禁止ワードを使わずに説明しよう"]},
+      bullets:["1人がお題を説明して、ほかの人が当てる（通常プレイと同じ）","お題ごとに、言ってはいけない言葉（禁止ワード）が出る","禁止ワードを使わずに説明しよう","全員が1回ずつ説明したら、結果が出る"]},
     {id:"speed",  icon:"⏱",  title:"秒でこれ",     sub:"1分のスピードラウンド", timer:60, advanced:false, strict:false, oneWord:false, hidden:true,
       opts:{describe:'human', seal:'none', survival:false, showSeal:true},
       bullets:["1分間のスピードラウンド","テンポよく次々に当てていく","瞬発力が勝負"]},
     {id:"outstrict", icon:"📣", title:"一発アウト", sub:"禁止ワードを言ったら即アウト・次のお題へ", timer:180, advanced:true, strict:true, oneWord:false,
       opts:{describe:'human', seal:'strict', survival:false, showSeal:true},
-      bullets:["禁止ワードを言ったら即アウト","アウトになると自動で次のお題へ","封印ワードよりシビアな真剣勝負"]},
+      bullets:["1人がお題を説明して、ほかの人が当てる（通常プレイと同じ）","禁止ワードを言ったら即アウト。自動で次のお題へ","封印ワードよりシビアな真剣勝負","全員が1回ずつ説明したら、結果が出る"]},
     {id:"oneword", icon:"💬", title:"ひとことで、あれ", sub:"AIが一言ヒント・もっと欲しければ追加", timer:180, advanced:false, strict:false, oneWord:true, ai:true,
       opts:{describe:'hint', seal:'none', survival:false, showSeal:false},
       bullets:["説明する人はいない。AIが一言ヒントを出す","ヒントは単語ひとつだけ","「もう一言」で最大3個まで増やせる","少ないヒントで当てよう"]},

@@ -17,5 +17,6 @@
  {"name": "82-16 ⚙ の見出しに、ゲームの書体が着せられる", "file": "public/index.html", "suite": "tests/fixes82.js", "from": "  .v2.v2-setov.v2-setov .sec-title,.v2.v2-setov.v2-setov .tp-label{font-family:var(--v2-jp);}\n", "to": "", "expect": "⚙ の見出しの書体", "only": "1 ⚙"},
  {"name": "82-17 クイズ王が、まだテスト中", "file": "public/index.html", "suite": "tests/fixes82.js", "from": "{ id:'quizou',          genre:'brain', ready:true, icon", "to": "{ id:'quizou',          genre:'brain', ready:true, hidden:true, testing:true, icon", "expect": "2 クイズ王", "only": "2 クイズ王"},
  {"name": "82-18 もう取れない称号を、取れると言う", "file": "public/js/titles.js", "suite": "tests/fixes82.js", "from": "label: '早撃ち', retired: 外したクイズ,", "to": "label: '早撃ち',", "expect": "いま取れる物", "only": "3 クイズ王"},
- {"name": "82-19 同じ顔ぶれの2つ目のゲームで、記録の入れ物を作らない", "file": "public/index.html", "suite": "tests/fixes82.js", "from": "      if(!lapFresh() && state.autoSaveRecords) ensureMatch();", "to": "      lapFresh();", "expect": "2つ目のゲームの入れ物", "only": "4 同じ顔ぶれ"}
+ {"name": "82-19 同じ顔ぶれの2つ目のゲームで、記録の入れ物を作らない", "file": "public/index.html", "suite": "tests/fixes82.js", "from": "      if(!lapFresh() && state.autoSaveRecords) ensureMatch();", "to": "      lapFresh();", "expect": "2つ目のゲームの入れ物", "only": "4 同じ顔ぶれ"},
+ {"name": "82-20 「つぎは？」から結果へ、もどれない", "file": "public/index.html", "suite": "tests/aresore-lap.js", "from": "n, back: back,", "to": "n, back: false,", "expect": "← がある", "only": "7 もう1周"}
 ]

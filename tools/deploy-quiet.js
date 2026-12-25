@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 /** files（変わったファイルの道）が全部、動かし直さなくてよい物か。ids は箱のゲームの id */
 function quiet(files, ids) {
   return files.length > 0 && files.every((f) => /^(docs|tests|src)\//.test(f) || /^[^/]+\.md$/.test(f) || f.startsWith('public/img/box/') ||
-    f === 'public/js/box-games.js' || f === 'public/js/box-kit.js' || ids.some((id) => /^[a-z][a-z0-9]*$/.test(id) && f.startsWith('public/' + id + '/')));
+    f === 'public/js/box-games.js' || f === 'public/js/box-kit.js' || f === 'public/js/box-acc.js' || ids.some((id) => /^[a-z][a-z0-9]*$/.test(id) && f.startsWith('public/' + id + '/')));
 }
 /** 箱のゲームの id。表が読めなければ、投げる */
 const boxIds = () => require(path.join(ROOT, 'public/js/box-games.js')).GAMES.map((g) => g.id);

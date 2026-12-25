@@ -33,6 +33,7 @@ const names = (r) => r.list.map((g) => g.name);
       const at2 = (k) => (new RegExp('data-' + k + '="([^"]*)"').exec(m[1]) || ['', ''])[1];
       assertEqual(at2('game'), g.id, at + 'の data-game'); assert(h.indexOf(m[0]) < h.search(/<script(?![^>]*box-kit)/), at + '：box-kit.js は、ほかの script より前');
       assert(SAVE[g.id], at + 'の預け先が box-save.js に無い'); assertEqual(at2('keep'), SAVE[g.id].keys.join(' '), at + 'の data-keep'); assertEqual(at2('drop'), SAVE[g.id].drop.join(' '), at + 'の data-drop（送らない名前）');
+      const ai = h.indexOf('<script src="/js/box-acc.js"></script>'); assertEqual(ai > h.indexOf(m[0]), !!SAVE[g.id].acc, at + '：box-save.js の acc（アカウントで続きから）と、box-acc.js を読むかが、そろっていない');
     });
   });
 

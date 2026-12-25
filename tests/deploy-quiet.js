@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 
   await r.test('1 決まり：ゲームの中身・箱の表・写真・docs・tests だけなら止めない。1つでもほかの物があれば止める', async () => {
     const ids = boxIds(); assert(ids.indexOf('gakon') !== -1 && ids.length >= 3, '箱の表から id を読む：' + ids);
-    const ok = ['public/gakon/index.html', 'public/ketachigai/js/game.js', 'public/kamikiri/sw.js', 'src/kamikiri/1.js', 'public/img/box/gakon.jpg', 'public/js/box-games.js', 'public/js/box-kit.js', 'docs/あ.md', 'tests/x.js', 'CLAUDE.md'];
+    const ok = ['public/gakon/index.html', 'public/ketachigai/js/game.js', 'public/kamikiri/sw.js', 'src/kamikiri/1.js', 'public/img/box/gakon.jpg', 'public/js/box-games.js', 'public/js/box-kit.js', 'public/js/box-acc.js', 'docs/あ.md', 'tests/x.js', 'CLAUDE.md'];
     ok.forEach((f) => assert(quiet([f], ids), '止めない：' + f)); assert(quiet(ok, ids), '全部いっしょでも');
     const ng = ['server.js', 'realtime.js', 'kamikiri-room.js', 'box-save.js', 'package.json', 'public/index.html', 'public/js/version.js', 'public/js/name-filter.js', 'public/js/ui-text.js', 'public/gakonx/a.js', 'public/gakon', 'tools/deploy.sh', '.env.example', 'public/img/box.jpg', 'x/docs/a', 'public/sound/a.mp3'];
     ng.forEach((f) => { assert(!quiet([f], ids), '止める：' + f); assert(!quiet(ok.concat(f), ids), 'まざっていても止める：' + f); });

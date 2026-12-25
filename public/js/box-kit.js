@@ -11,6 +11,8 @@
  *      箱の外（Claude のアーティファクトなど）では、この2つは出ない。だから、同じファイルをどちらにも置ける
  *   2. 記録の控え：ブラウザの記録が消えていたら、サーバーから戻して開き直す（box-save.js）。ログインは要らない
  *   3. Claude のアーティファクトだけにある物の代わり：claude.use('downloads')（画像の保存）と <claude-share>
+ *   4. BoxKit.acc：ログインした人の記録を、アカウントに預ける道（box-save.js の表で acc の付いたゲーム。使うのは /js/box-acc.js）。
+ *      ログインしている間は、2 の控えは休む（アカウントの方に入っている）
  */
 (function () {
   'use strict';
@@ -70,13 +72,14 @@
     if (i === p.length - 1) { if (p[i] in o) o[p[i]] = ''; return; }
     if (p[i] === '*') Object.keys(o).forEach(function (k) { drop(o[k], p, i + 1); }); else drop(o[p[i]], p, i + 1);
   }
-  function pack() {
+  /** 預ける形。src（記録の名前と、中身の字）が無ければ、ブラウザの記録から。人の名前は、ここで外す */
+  function strip(src) {
     var out = {}, n = 0;
     KEEP.forEach(function (k) {
-      var s = read(k); if (s == null) return;
+      var s = src ? src[k] : read(k); if (s == null) return;
       try { var o = JSON.parse(s); DROP.forEach(function (p) { drop(o, p, 0); }); out[k] = JSON.stringify(o); n++; } catch (e) {}
     });
-    return n ? JSON.stringify({ data: out }) : null;
+    return n ? out : null;
   }
   if (!KEEP.length || !window.fetch) return;
   // もどす記録は、開き直したあとの、ここで書く（ゲームの script が読むより前）。開き直す前に書くと、
@@ -91,20 +94,40 @@
   var had = read(YET) == null && KEEP.some(function (k) { return read(k) != null; }), ready = false, last = null;
   function yet(on) { try { if (on) localStorage.setItem(YET, '1'); else localStorage.removeItem(YET); } catch (e) {} }
   if (!had) yet(true);
+  var who = null, first = null;       // who：いまログインしている人（acc の付いたゲームだけ）　first：開いた時に聞いた1回目の返事
+  function ask(at) {
+    return fetch(API + (at ? '?at=' + at : ''), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { if (!r.ok) throw { st: r.status }; return r.json(); }).then(function (r) { who = r.user || null; return r; });
+  }
   // サーバーに何があるかを確かめてからでないと、送らない（通信が切れている時に、生まれたての記録で上書きしない）
   function look(n) {
-    fetch(API, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (r) {
-      // 1回だけ（もどせない端末で、開き直しをくり返さない）
-      if (!had && r.data && !note('once') && note('once', '1') && note('put', JSON.stringify(r.data))) { location.reload(); return; }
+    (first = ask()).then(function (r) {
+      // 1回だけ（もどせない端末で、開き直しをくり返さない）。ログインしている人の記録は、ゲームの側（box-acc.js）が合わせる
+      if (!who && !had && r.data && !note('once') && note('once', '1') && note('put', JSON.stringify(r.data))) { location.reload(); return; }
       yet(false); ready = true;
     }).catch(function () { if (n < 5) setTimeout(look, 20000 * (n + 1), n + 1); });
   }
   function push() {
-    if (!ready) return;
-    var s = pack(); if (!s || s === last) return;
+    if (!ready || who) return;
+    var d = strip(), s = d && JSON.stringify({ data: d }); if (!s || s === last) return;
     fetch(API, { method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: s.length < 60000, body: s })
       .then(function (r) { if (r.ok) last = s; }).catch(function () {});
   }
+  function json(r) { return r.json().catch(function () { return {}; }); }
+  var acc = {
+    /** { data, at, vv, user, dev }。at（最後に見た時の at）を渡して、そのままなら { same:1, at, user } だけ。つながらない時は投げる */
+    get: function (at) { var p = first; first = null; return !at && p || ask(at); },
+    /** o：{ base, u, vv }　src：{ 記録の名前: 中身の字 }　end：ページを閉じる時。返事は { ok, at, user } か、{ why:'old'・'who', data, at, vv, user } */
+    put: function (o, src, end) {
+      var d = strip(src), s = d && JSON.stringify({ data: d, base: o.base, u: o.u, vv: o.vv }); if (!s) return Promise.reject({ st: 0 });
+      return fetch(API, { method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: !!end && s.length < 60000, body: s })
+        .then(function (r) { return json(r).then(function (x) { if (!r.ok && r.status !== 409) throw { st: r.status, why: x.why }; who = x.user || null; return x; }); });
+    },
+    /** kind：login・register・logout。断られた時は { st, say（そのまま画面に出せる文）, why } を投げる */
+    auth: function (kind, d) {
+      return fetch('/api/auth/' + kind, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(d || {}) })
+        .then(function (r) { return json(r).then(function (x) { if (!r.ok) throw { st: r.status, say: x.error, why: x.why }; if (kind === 'logout') who = null; return x; }); });
+    }
+  };
   look(0);
   // ゲーム自身の「閉じる時の保存」より後に動くように、読み終わってから付ける
   addEventListener('load', function () {
@@ -112,5 +135,5 @@
     addEventListener('pagehide', push);
     document.addEventListener('visibilitychange', function () { if (document.hidden) setTimeout(push, 0); });
   });
-  window.BoxKit = { id: id, home: home, share: share, push: push, state: function () { return { had: had, ready: ready, sent: !!last }; } };
+  window.BoxKit = { id: id, home: home, share: share, push: push, acc: acc, state: function () { return { had: had, ready: ready, sent: !!last }; } };
 })();

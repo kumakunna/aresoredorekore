@@ -18,6 +18,8 @@
 <!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え。ほかの script より前に置く（public/js/box-kit.js） -->
 <script src="/js/box-kit.js" data-game="gakon" data-keep="gakon.save.v1" data-drop="name riv.*.name"></script>
 <script src="/js/box-phrase.js" data-in="p"></script>
+<!-- ログインした人の記録を、アカウントで1つにする（PC とスマホで続きから） -->
+<script src="/js/box-acc.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 書体は自分のフォルダから（tools/box-fonts.js。新しい字を足したら作り直す） -->
 <link rel="preload" as="font" type="font/woff2" href="fonts/rounded-500.woff2" crossorigin>
@@ -166,19 +168,27 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 .achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px;margin-top:10px}.ach{background:var(--cell);border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.4;color:var(--sub)}.ach b{display:block;font-size:14px;color:var(--ink)}.ach.no{opacity:.55}.ach.ok{box-shadow:inset 5px 0 0 #eab308}
 table{border-collapse:collapse;width:100%;font-size:14px}td{padding:6px 4px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:800}
 .card{background:#fff;color:#1a2238;border-radius:12px;padding:14px 16px;max-width:380px;box-shadow:0 3px 0 #0b123833;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
-input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:9px 12px;font-size:16px}textarea{min-height:76px;font-size:16px;overflow-wrap:anywhere;overflow:hidden;resize:none}
+input[type=text],input[type=password],textarea{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:9px 12px;font-size:16px}textarea{min-height:76px;font-size:16px;overflow-wrap:anywhere;overflow:hidden;resize:none}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .opt input[type=range]{width:150px;accent-color:var(--cold)}
+/* ログイン */
+.acc{background:var(--cell);border-radius:12px;padding:12px 16px 16px;margin:12px 0 8px}.acc h3{font-size:16px;margin-bottom:4px}.acc .lead{margin-bottom:12px}.acc .btn.gray{background:var(--panel)}
+.acf label{display:block;font-weight:800;font-size:14px;margin-top:12px}.acf label[hidden]{display:none}.acf input{display:block;margin-top:4px;font-weight:500}.acf .seg{margin-bottom:12px}.acf .seg button{flex:1;min-height:44px;padding:0 4px}
+.acf .pw{display:block;position:relative}.acf .pw input{padding-right:76px}.acf .pw button{position:absolute;right:4px;top:2px;min-height:44px;padding:0 12px;font-weight:800;font-size:14px;color:var(--cold)}
+.acf .err{color:var(--hot);font-weight:800;font-size:14px;margin-top:12px}.acf .err:empty{display:none}.acf .btn[disabled]{opacity:.7}
+.wel td:first-child{white-space:nowrap}.wel span{display:inline-block}.two{margin-top:12px}.two th{font-size:14px;padding:4px;border-bottom:2px solid var(--line);text-align:right}.two th:first-child,.two td:first-child{text-align:left;font-weight:500;color:var(--sub)}.two td{text-align:right;font-weight:800}.two .up{color:var(--cold)}
+.hold #app{pointer-events:none}.hold #stage::after{content:'続きを確かめています';position:absolute;left:50%;top:45%;transform:translateX(-50%);z-index:4;padding:12px 16px;border-radius:12px;background:#0b1238e6;color:#fff;font-weight:800;font-size:15px;white-space:nowrap;opacity:0;animation:holdin .2s .5s forwards}@keyframes holdin{to{opacity:1}}
 /* ダイアログ */
-#modal{position:fixed;inset:0;background:#0b1238b3;display:none;place-items:center;z-index:9;padding:14px;overflow-y:auto}#modal.on{display:grid}
+#modal{position:fixed;inset:0;background:#0b1238b3;display:none;place-items:center;z-index:21;padding:14px;overflow-y:auto}#modal.on{display:grid}
 .dlg{background:var(--panel);color:var(--ink);border-radius:18px;padding:20px 20px 18px;width:min(100%,460px);border-top:12px solid var(--body);animation:tin .2s}
 .dlg h2{font:400 24px/1.25 "Dela Gothic One","M PLUS Rounded 1c",sans-serif;margin-bottom:8px}.dlg p+p{margin-top:8px}.dlg .btn{width:100%;margin-top:10px}.dlg .hero{display:grid;place-items:center;background:#d9e8f4;border-radius:12px;padding:12px;margin-bottom:12px}
-#intro{position:fixed;inset:0;z-index:20;background:#070c26;color:#fff;display:none;text-align:center;overflow:hidden}#intro.on{display:grid;grid-template-rows:1fr auto;justify-items:center}
+#intro{position:fixed;inset:0;z-index:20;background:#070c26;color:#fff;display:none;text-align:center;overflow:hidden}#intro.on{display:grid;grid-template-rows:1fr auto auto;justify-items:center}
 #icv{position:absolute;inset:0;image-rendering:pixelated}
 #intro .in{position:relative;padding:max(5vh,24px) 18px 0;transition:opacity .5s}
 #intro h1{font:400 clamp(60px,19vw,118px)/1.05 "Dela Gothic One","M PLUS Rounded 1c",sans-serif;margin:0 0 .12em;color:#fff;text-shadow:0 5px 0 #0b1238}
-#intro p{line-height:1.95;font-size:17px;text-shadow:0 2px 0 #0b1238,0 0 10px #0b1238}#intro .btn{grid-row:2;position:relative;width:auto;background:#f5c518;color:#1a2238!important;padding:6px 30px;min-height:56px;font-size:18px;margin-bottom:max(2.5vh,14px)}
-#intro.go .btn{opacity:0}#intro.go .in{opacity:0}
+#intro p{line-height:1.95;font-size:17px;text-shadow:0 2px 0 #0b1238,0 0 10px #0b1238}#intro .btn{grid-row:2;position:relative;width:auto;background:#f5c518;color:#1a2238!important;padding:6px 30px;min-height:56px;font-size:18px;margin-bottom:8px}
+#intro .sub{grid-row:3;position:relative;min-height:44px;padding:8px 16px;margin-bottom:max(1vh,4px);color:#fff;font-weight:800;font-size:15px;line-height:28px;text-shadow:0 2px 0 #0b1238,0 0 10px #0b1238}#intro button.sub{text-decoration:underline;text-underline-offset:4px}
+#intro.go .btn,#intro.go .in,#intro.go .sub{opacity:0}
 @media (min-aspect-ratio:1/1){#intro .in{position:absolute;left:6vw;top:9vh;padding:0;text-align:left}#intro h1{font-size:min(9.4vw,17vh)}}
 #endx{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:none;place-items:center;text-align:center;padding:24px;cursor:pointer}#endx.on{display:grid}#endx p{font-size:18px;line-height:2.2;max-width:26em}#endx h1{font:400 clamp(60px,20vw,150px)/1 "Dela Gothic One",sans-serif;margin:0}
 #endx.w{background:#fff;color:#1a2238}
@@ -1565,7 +1575,7 @@ function newState() {
   };
 }
 function newRT() {
-  RT = { g: 0, gHold: 0, gMax: 0, idle: 0, guests: [], gT: 6, gid: 1, rT: 8, rS: null, evT: 150, t1: 0, t5: 0, sinceCalc: 9, timeKey: '', lastDigits: '0000', taps: 0 };
+  RT = { ready: RT.ready || 0, g: 0, gHold: 0, gMax: 0, idle: 0, guests: [], gT: 6, gid: 1, rT: 8, rS: null, evT: 150, t1: 0, t5: 0, sinceCalc: 9, timeKey: '', lastDigits: '0000', taps: 0 };
 }
 
 /* ---- 効果の計算 ---- */
@@ -2423,17 +2433,17 @@ Object.assign(HOOK, {
 
 /* ---- 押す ---- */
 let flT = 0;
-function doPress(cx, cy) { auInit(); if (AU.c && AU.c.state === 'suspended') AU.c.resume(); const r = press(); dropCan(); snd('gakon'); const t = performance.now(); if (t - flT > 70) { flT = t; const s = SC.s; floatT((cx ?? SC.W / 2 * s) + (Math.random() - .5) * 70, (cy ?? (SC.my - 30) * s) - 22 - Math.random() * 26, '+' + fmt(r.v), r.crit ? 'big' : ''); } }
+function doPress(cx, cy) { if (HOLD) return; played(); auInit(); if (AU.c && AU.c.state === 'suspended') AU.c.resume(); const r = press(); dropCan(); snd('gakon'); const t = performance.now(); if (t - flT > 70) { flT = t; const s = SC.s; floatT((cx ?? SC.W / 2 * s) + (Math.random() - .5) * 70, (cy ?? (SC.my - 30) * s) - 22 - Math.random() * 26, '+' + fmt(r.v), r.crit ? 'big' : ''); } }
 app.stage.addEventListener('pointerdown', e => {
   if (e.target.closest('#evbtn') || e.button > 0) return; const b = app.cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, lx = x / SC.s, ly = y / SC.s; auInit();
-  if (S.up.k2) { const o = RT.guests.filter(o => !o.greeted && o.t > 1.2 && Math.abs(lx - (o.x ?? -99)) < 15 && ly > (o.y ?? 0) - 14 && ly < (o.y ?? 0) + 48).pop(); if (o && greet(o.gid)) return; } doPress(x, y);
+  if (S.up.k2) { const o = RT.guests.filter(o => !o.greeted && o.t > 1.2 && Math.abs(lx - (o.x ?? -99)) < 15 && ly > (o.y ?? 0) - 14 && ly < (o.y ?? 0) + 48).pop(); if (o && greet(o.gid)) return played(); } doPress(x, y);
 });
 app.cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); doPress(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal.on')) { if (!$('#modal').dataset.lock) closeM(); return; } if (/INPUT|TEXTAREA/.test(e.target.tagName) || $('#modal.on') || $('#intro.on')) return; if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target !== app.cv && !e.repeat) { e.preventDefault(); doPress(); } if (/^[1-5]$/.test(e.key)) { const g = GROUPS[+e.key - 1]; if (groupOpen(g)) go(g[2].find(tabOpen)); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal.on')) { if (!$('#modal').dataset.lock || $('#acf')) closeM(); return; } if (/INPUT|TEXTAREA/.test(e.target.tagName) || $('#modal.on') || $('#intro.on')) return; if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target !== app.cv && !e.repeat) { e.preventDefault(); doPress(); } if (/^[1-5]$/.test(e.key)) { const g = GROUPS[+e.key - 1]; if (groupOpen(g)) go(g[2].find(tabOpen)); } });
 
 /* ---- ダイアログ ---- */
 let mQ = [], mClose = null;
-function dlg(title, body, btns = [{ t: 'とじる', a: 'mclose', c: 'gray' }], o = {}) { if ($('#modal.on') && !o.now) { mQ.push([title, body, btns, o]); return; } const m = $('#modal'); m.innerHTML = `<div class="dlg">${o.hero ? `<div class="hero">${o.hero}</div>` : ''}<h2>${title}</h2>${body}${btns.map(b => `<button class="btn ${b.c || ''}" data-a="${b.a}"${b.d ? ` data-d="${b.d}"` : ''}>${b.t}</button>`).join('')}</div>`; m.classList.add('on'); m.dataset.lock = o.lock ? 1 : ''; mClose = o.close || null; const f = $('.btn', m); f && f.focus({ preventScroll: true }); }
+function dlg(title, body, btns = [{ t: 'とじる', a: 'mclose', c: 'gray' }], o = {}) { if ($('#modal.on') && !o.now) { mQ.push([title, body, btns, o]); return; } const m = $('#modal'); m.innerHTML = `<div class="dlg">${o.hero ? `<div class="hero">${o.hero}</div>` : ''}<h2>${title}</h2>${body}${btns.map(b => `<button class="btn ${b.c || ''}" data-a="${b.a}"${b.d ? ` data-d="${b.d}"` : ''}>${b.t}</button>`).join('')}</div>`; m.classList.add('on'); m.dataset.lock = o.lock ? 1 : ''; m.dataset.sys = o.sys ? 1 : ''; mClose = o.close || null; const f = $('.btn', m); f && f.focus({ preventScroll: true }); }
 function closeM() { const f = mClose; mClose = null; $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; f && f(); const n = mQ.shift(); if (n) dlg(...n); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !e.target.dataset.lock) closeM(); });
 
@@ -2544,14 +2554,14 @@ ${S.p2 + S.p3 > 0 ? `<h3 style="margin-top:20px">夢</h3><p class="lead">しば�
   },
   card: {
     n: '名刺', open: () => S.run >= 1e5 || S.p1 > 0, key: () => S.riv.length + S.name + S.skin + U.msg,
-    html() { const me = { name: S.name || '名無しの自販機', L: Math.log10(Math.max(1, S.all)), cus: Object.keys(S.cus).length, ach: Object.keys(S.ach).length, p1: S.p1, p2: S.p2, p3: S.p3, y: years(), skin: S.skin, me: 1 }; const L = [me, ...S.riv].sort((a, b) => b.L - a.L); return `<p class="lead">名刺コードを友だちに送ると、おたがいの自販機がランキングにならびます。1枚もらうごとに売上 +2%（10枚まで）。</p><div class="card"><span>${pxi(machineSprite({ skin: S.skin, n: S.n, temp: S.temp, digits: '7777' }), 1.5)}</span><div><b style="font-size:19px">${esc(me.name)}</b><p>${PLACES[S.at].name}</p><p>売上 ${yen(S.all)}</p><p>稼働 ${N(me.y + 1)}年目　図鑑 ${me.cus}　実績 ${me.ach}</p></div></div><div class="opt"><label for="nm">名前</label><input type="text" id="nm" maxlength="12" value="${esc(S.name)}" placeholder="12文字まで" style="max-width:220px"></div><div class="row" style="margin:10px 0"><button class="btn red" data-a="cardcopy">名刺コードをコピー</button></div><textarea id="mycode" readonly rows="${Math.ceil(cardCode().length / 26) + 1}" aria-label="わたしの名刺コード">${cardCode()}</textarea><div class="opt" style="border:0"><label for="rc">もらった名刺コードを貼る</label></div><textarea id="rc" placeholder="GKN-…"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-a="cardadd">受け取る</button><span>${U.msg}</span></div><h3 style="margin-top:18px">自販機ランキング</h3><table>${L.map((r, i) => `<tr><td style="width:3em">${i + 1}位</td><td style="text-align:left;font-weight:500"><b>${esc(r.name)}</b>${r.me ? '（あなた）' : ''}<br><span style="color:var(--sub);font-size:13px">図鑑${r.cus} 実績${r.ach} 機種変更${r.p1} スリープ${r.p2}${r.p3 ? ' はじまり' + r.p3 : ''}</span></td><td>${yen(10 ** r.L)}${r.me ? '' : `<br><button class="tag" data-a="carddel" data-d="${esc(r.uid)}">はずす</button>`}</td></tr>`).join('')}</table>`; },
+    html() { const me = { name: S.name || '名無しの自販機', L: Math.log10(Math.max(1, S.all)), cus: Object.keys(S.cus).length, ach: Object.keys(S.ach).length, p1: S.p1, p2: S.p2, p3: S.p3, y: years(), skin: S.skin, me: 1 }; const L = [me, ...S.riv].sort((a, b) => b.L - a.L); return `<p class="lead">名刺コードを友だちに送ると、おたがいの自販機がランキングにならびます。1枚もらうごとに売上 +2%（10枚まで）。</p><div class="card"><span>${pxi(machineSprite({ skin: S.skin, n: S.n, temp: S.temp, digits: '7777' }), 1.5)}</span><div><b style="font-size:19px">${esc(me.name)}</b><p>${PLACES[S.at].name}</p><p>売上 ${yen(S.all)}</p><p>稼働 ${N(me.y + 1)}年目　図鑑 ${me.cus}　実績 ${me.ach}</p></div></div><div class="opt"><label for="nm">名前</label><input type="text" id="nm" maxlength="12" value="${esc(S.name)}" placeholder="12文字まで" style="max-width:220px"></div>${AC.linked() ? '<p class="lead">自分の名前と、もらった名刺の名前は、この端末だけに残ります。</p>' : ''}<div class="row" style="margin:10px 0"><button class="btn red" data-a="cardcopy">名刺コードをコピー</button></div><textarea id="mycode" readonly rows="${Math.ceil(cardCode().length / 26) + 1}" aria-label="わたしの名刺コード">${cardCode()}</textarea><div class="opt" style="border:0"><label for="rc">もらった名刺コードを貼る</label></div><textarea id="rc" placeholder="GKN-…"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-a="cardadd">受け取る</button><span>${U.msg}</span></div><h3 style="margin-top:18px">自販機ランキング</h3><table>${L.map((r, i) => `<tr><td style="width:3em">${i + 1}位</td><td style="text-align:left;font-weight:500"><b>${esc(r.name || '友だちの自販機')}</b>${r.me ? '（あなた）' : ''}<br><span style="color:var(--sub);font-size:13px">図鑑${r.cus} 実績${r.ach} 機種変更${r.p1} スリープ${r.p2}${r.p3 ? ' はじまり' + r.p3 : ''}</span></td><td>${yen(10 ** r.L)}${r.me ? '' : `<br><button class="tag" data-a="carddel" data-d="${esc(r.uid)}">はずす</button>`}</td></tr>`).join('')}</table>`; },
   },
   skin: { n: '見た目', open: () => S.caps >= 5 || S.p1 > 0 || Object.keys(S.skins).length > 1, key: () => S.skin + Object.keys(S.skins).join() + S.caps, html: () => `<p class="lead">王冠で、色をぬりかえます。画面の色もいっしょに変わります。（王冠 ${N(S.caps)}）</p><div class="zu" style="grid-template-columns:repeat(auto-fill,minmax(98px,1fr))">${SKINS.map(s => { const own = S.skins[s.i], on = S.skin === s.i; return `<button class="${own ? '' : 'no'}" style="color:${own ? '#1a2238' : 'var(--ink)'};${on ? 'box-shadow:0 0 0 3px var(--cold)' : ''}" data-a="skin" data-d="${s.i}" title="${s.text}">${pxi(machineSprite({ skin: s.i, n: Array(24).fill(1), temp: [], digits: '    ' }), 1)}<b>${s.name}</b><span>${on ? 'いまこれ' : own ? 'ぬりかえる' : '王冠 ' + s.cost}</span></button>`; }).join('')}</div>` },
   opt: {
-    n: '設定', open: () => true, key: () => JSON.stringify(S.opt) + CL.st + U.msg,
-    html: () => `<div class="row boxrow"><button class="btn" data-box-home>あつまれへ</button><button class="btn gray" data-box-share>このゲームを共有</button></div><div class="opt"><span>音</span><button class="btn gray" data-a="opt" data-d="snd">${S.opt.snd ? 'ON' : 'OFF'}</button></div><div class="opt"><label for="vol">音の大きさ</label><input type="range" id="vol" min="0" max="1" step=".05" value="${S.opt.vol}"></div><div class="opt"><span>自販機のうなり（作業用の環境音）</span><button class="btn gray" data-a="opt" data-d="hum">${S.opt.hum ? 'ON' : 'OFF'}</button></div><div class="opt"><span>電気の周波数</span><div class="seg"><button class="${S.opt.hz === 50 ? 'on' : ''}" data-a="hz" data-d="50">50Hz 東日本</button><button class="${S.opt.hz === 60 ? 'on' : ''}" data-a="hz" data-d="60">60Hz 西日本</button></div></div><div class="opt"><span>数字の書きかた</span><div class="seg">${['1.23億', '123M', '1.23e8'].map((t, i) => `<button class="${S.opt.num === i ? 'on' : ''}" data-a="num" data-d="${i}">${t}</button>`).join('')}</div></div><div class="opt"><span>雨・雪・花びらなどの演出</span><button class="btn gray" data-a="opt" data-d="fx">${S.opt.fx ? 'ON' : 'OFF'}</button></div><h3 style="margin-top:18px">セーブ</h3><p class="lead">${CL.st === 'on' ? '自動で保存しています。同じClaudeアカウントなら、スマホとPCで続きから遊べます。' : store.ok && window.BoxKit ? 'このブラウザに自動で保存しています。ブラウザの記録が消えた時は、次に開くと、控えから戻ります。別の端末で続ける時は、セーブコードを使ってください。' : store.ok ? 'このブラウザに自動で保存しています。別の端末で続ける時や、念のための控えには、セーブコードを使ってください。' : 'このブラウザには保存できないようです。閉じる前に、セーブコードをコピーしておいてください。'}</p><div class="row"><button class="btn" data-a="save">いま保存</button><button class="btn gray" data-a="export">セーブコードをコピー</button></div><textarea id="imp" style="margin-top:10px" placeholder="セーブコードを貼って「読みこむ」">${esc(U.imv || '')}</textarea><div class="row" style="margin-top:8px"><button class="btn gray" data-a="import">読みこむ</button><span>${U.msg}</span></div><details><summary>最初からやり直す</summary><button class="btn red" data-a="wipe">すべて消して、設置の日にもどる</button></details>`,
+    n: '設定', open: () => true, key: () => JSON.stringify(S.opt) + accBody() + U.msg,
+    html: () => `<div class="row boxrow"><button class="btn" data-box-home>あつまれへ</button><button class="btn gray" data-box-share>このゲームを共有</button></div>${accBody()}<div class="opt"><span>音</span><button class="btn gray" data-a="opt" data-d="snd">${S.opt.snd ? 'ON' : 'OFF'}</button></div><div class="opt"><label for="vol">音の大きさ</label><input type="range" id="vol" min="0" max="1" step=".05" value="${S.opt.vol}"></div><div class="opt"><span>自販機のうなり（作業用の環境音）</span><button class="btn gray" data-a="opt" data-d="hum">${S.opt.hum ? 'ON' : 'OFF'}</button></div><div class="opt"><span>電気の周波数</span><div class="seg"><button class="${S.opt.hz === 50 ? 'on' : ''}" data-a="hz" data-d="50">50Hz 東日本</button><button class="${S.opt.hz === 60 ? 'on' : ''}" data-a="hz" data-d="60">60Hz 西日本</button></div></div><div class="opt"><span>数字の書きかた</span><div class="seg">${['1.23億', '123M', '1.23e8'].map((t, i) => `<button class="${S.opt.num === i ? 'on' : ''}" data-a="num" data-d="${i}">${t}</button>`).join('')}</div></div><div class="opt"><span>雨・雪・花びらなどの演出</span><button class="btn gray" data-a="opt" data-d="fx">${S.opt.fx ? 'ON' : 'OFF'}</button></div><h3 style="margin-top:18px">セーブコード</h3><p class="lead">${store.ok ? '念のための控えや、ログインしないで別の端末へ移す時に使います。' : 'このブラウザには保存できないようです。ログインするか、閉じる前にセーブコードをコピーしておいてください。'}</p><div class="row"><button class="btn" data-a="export">セーブコードをコピー</button></div><textarea id="imp" style="margin-top:10px" placeholder="セーブコードを貼って「読みこむ」">${esc(U.imv || '')}</textarea><div class="row" style="margin-top:8px"><button class="btn gray" data-a="import">読みこむ</button><span>${U.msg}</span></div><details><summary>最初からやり直す</summary><button class="btn red" data-a="wipe">すべて消して、設置の日にもどる</button></details>`,
   },
-  help: { n: '遊びかた', open: () => true, key: () => S.locMax + '' + S.p1 + S.p2, html: () => `<div class="page"><h3>すること</h3><p>自販機の画面をタップすると、1本売れます。お金がたまったら「商品」をならべてください。ならべた商品は、放っておいても売れつづけます。画面を閉じていても、最初は8時間ぶんまで売れています。</p></div><div class="page"><h3>早くのばすコツ</h3><p>商品は、10・25・50・100列…の節目で売上がぐんと上がります。まとめ買いの「節目」が便利です。迷ったら、いちばん新しい商品と、買える強化から。</p></div><div class="page"><h3>つめた〜い と あったか〜い</h3><p>夏はつめた〜い、冬はあったか〜いがよく売れます。「ヒーターを付ける」を買うと、緑茶・缶コーヒー・だしなどは、商品の「i」から切りかえられます。季節は10分、一年は40分で変わります。</p></div><div class="page"><h3>お客さん</h3><p>「しゃべる機能」を買ったあとは、「！」の出ている人をタップすると「まいど！」と言えて、多めに払ってくれます。来る人は、停留所・季節・時間・天気・稼働年数で変わります。</p></div><div class="page"><h3>やり直しは、損ではない</h3><p>機種変更をすると最初にもどりますが、アルミで改造できるので、次は何倍も早く進みます。その先には、もっと大きなやり直しも二つあります。</p></div><div class="page"><h3>キーボード</h3><p>スペースキーで押す。1〜5でタブを切りかえ。</p></div>` },
+  help: { n: '遊びかた', open: () => true, key: () => S.locMax + '' + S.p1 + S.p2, html: () => `<div class="page"><h3>すること</h3><p>自販機の画面をタップすると、1本売れます。お金がたまったら「商品」をならべてください。ならべた商品は、放っておいても売れつづけます。画面を閉じていても、最初は8時間ぶんまで売れています。</p></div><div class="page"><h3>早くのばすコツ</h3><p>商品は、10・25・50・100列…の節目で売上がぐんと上がります。まとめ買いの「節目」が便利です。迷ったら、いちばん新しい商品と、買える強化から。</p></div><div class="page"><h3>つめた〜い と あったか〜い</h3><p>夏はつめた〜い、冬はあったか〜いがよく売れます。「ヒーターを付ける」を買うと、緑茶・缶コーヒー・だしなどは、商品の「i」から切りかえられます。季節は10分、一年は40分で変わります。</p></div><div class="page"><h3>お客さん</h3><p>「しゃべる機能」を買ったあとは、「！」の出ている人をタップすると「まいど！」と言えて、多めに払ってくれます。来る人は、停留所・季節・時間・天気・稼働年数で変わります。</p></div><div class="page"><h3>やり直しは、損ではない</h3><p>機種変更をすると最初にもどりますが、アルミで改造できるので、次は何倍も早く進みます。その先には、もっと大きなやり直しも二つあります。</p></div><div class="page"><h3>キーボード</h3><p>スペースキーで押す。1〜5でタブを切りかえ。</p></div><div class="page"><h3>スマホとPCで続きから</h3><p>設定で「あつまれ、あれこれ」のアカウントに入ると、スマホでもPCでも、続きから遊べます。アカウントは、設定で作れます。ログインしなくても、全部遊べます。</p></div>` },
 };
 const silCache = {}; const sil = g => silCache[g.spr] || (silCache[g.spr] = silhouette(guestSprite(g.spr))); const silC = c => silCache['c' + c.spr] || (silCache['c' + c.spr] = silhouette(coinSprite(c.spr)));
 const set = (e, t) => { t = String(t); if (e && e.textContent !== t) e.textContent = t; };
@@ -2592,23 +2602,29 @@ const ACT = {
   cardcopy: () => copy(cardCode(), '#mycode'), cardadd: () => { const r = readCard($('#rc').value); if (!r) U.msg = 'コードが読みとれませんでした。'; else if (r.uid === S.uid) U.msg = 'それは、自分の名刺です。'; else { const i = S.riv.findIndex(x => x.uid === r.uid); if (i >= 0) S.riv[i] = r; else if (S.riv.length < 50) S.riv.push(r); U.msg = `「${esc(r.name)}」の名刺をもらいました。`; snd('mis'); recalc(); } $('#rc').blur(); renderPanel(true); }, carddel: d => { S.riv = S.riv.filter(r => r.uid !== d); recalc(); renderPanel(true); },
   skin: d => { d = +d; const s = SKINS[d]; if (!S.skins[d]) { if (S.caps < s.cost) return toast('見た目', '王冠が足りません'); S.caps -= s.cost; S.skins[d] = 1; } S.skin = d; paint(); snd('node'); renderPanel(true); },
   opt: d => { S.opt[d] = S.opt[d] ? 0 : 1; auInit(); humSet(); SC.fx = S.opt.fx; if (!SC.fx) SC.parts = []; renderPanel(true); }, hz: d => { S.opt.hz = +d; S.st.hzs = (S.st.hzs || 0) | (d === '50' ? 1 : 2); if (S.st.hzs === 3) hid('hz'); auInit(); humSet(); renderPanel(true); }, num: d => { S.opt.num = +d; renderPanel(true); },
-  save: () => { saveNow(true); toast('セーブ', '保存しました', 'place'); }, export: () => { const c = 'GKS-' + b64e(pack()); U.imv = c; renderPanel(true); copy(c, '#imp'); }, import: () => { const t = $('#imp').value.trim().replace(/^GKS-/, ''); try { const n = unpack(b64d(t)); dlg('このセーブで続ける？', saveBody(n) + '<p>いまのデータは、上書きされます。</p>', [{ t: '読みこむ', a: 'importgo', c: 'red' }, { t: 'やめる', a: 'mclose', c: 'gray' }]); U.imp = n; } catch (e) { U.msg = 'コードが読みとれませんでした。'; $('#imp').blur(); renderPanel(true); } }, importgo: () => { closeM(); adopt(U.imp); U.imp = null; U.imv = ''; toast('セーブ', '読みこみました', 'place'); saveNow(true); },
-  wipe: () => dlg('ほんとうに、最初から？', '<p>図鑑も、日記も、すべて消えます。元にはもどせません。</p>', [{ t: 'ぜんぶ消す', a: 'wipego', c: 'red' }, { t: 'やめる', a: 'mclose', c: 'gray' }]), wipego: () => { closeM(); const o = S.opt; S = newState(); S.opt = o; newRT(); recalc(); paint(); saveNow(true); go('prod'); intro(); },
+  save: async () => { saveNow(false); const ok = await AC.push(); toast('セーブ', ok ? 'アカウントに保存しました' : 'このブラウザに保存しました。アカウントへは、つながった時に入れます', 'place'); }, export: () => { const c = 'GKS-' + b64e(pack()); U.imv = c; renderPanel(true); copy(c, '#imp'); }, import: () => { const t = $('#imp').value.trim().replace(/^GKS-/, ''); try { const n = unpack(b64d(t)); dlg('このセーブで続ける？', saveBody(n) + '<p>いまのデータは、上書きされます。</p>', [{ t: '読みこむ', a: 'importgo', c: 'red' }, { t: 'やめる', a: 'mclose', c: 'gray' }]); U.imp = n; } catch (e) { U.msg = 'コードが読みとれませんでした。'; $('#imp').blur(); renderPanel(true); } }, importgo: () => { closeM(); adopt(U.imp); U.imp = null; U.imv = ''; toast('セーブ', '読みこみました', 'place'); saveNow(true); },
+  wipe: () => dlg('ほんとうに、最初から？', `<p>図鑑も、日記も、すべて消えます。元にはもどせません。</p>${AC.state().st === 'lost' ? `<p>「${esc(AC.state().name)}」のアカウントのセーブは、残ります。</p>` : AC.linked() ? '<p>アカウントのセーブも、最初にもどります。</p>' : ''}`, [{ t: 'ぜんぶ消す', a: 'wipego', c: 'red' }, { t: 'やめる', a: 'mclose', c: 'gray' }]), wipego: () => { closeM(); AC.forget(); const o = S.opt; S = newState(); S.opt = o; newRT(); recalc(); paint(); saveNow(true); go('prod'); intro(); },
   event: () => { const i = S.evq[0]; if (i === undefined) return; const e = EVENTS[i]; dlg(e.t, `<p>${e.x}</p>`, [{ t: e.a[0], a: 'evpick', d: i + ',0', c: 'yel' }, { t: e.b[0], a: 'evpick', d: i + ',1', c: 'yel' }]); }, evpick: d => { const [i, k] = d.split(',').map(Number), r = doEvent(i, k), e = EVENTS[i]; snd('mis'); dlg(e.t, `<p>${r.t}</p><p><b>${esc(r.r)}</b></p>`, undefined, { now: 1 }); },
   ginfo: d => { const g = GUESTS[d], v = S.cus[d], op = g.loc < 0 || g.loc <= S.locMax; if (!v) return dlg('？？？', `<p>まだ会っていません。</p><p>${op ? `来る場所：${g.loc < 0 ? 'どこでも' : PLACES[g.loc].name}${g.cond ? `<br>来るとき：${condText(g.cond)}` : ''}` : 'もっと先の停留所に、来るらしい。'}</p>`, undefined, { hero: pxi(sil(g), 3) }); const st = starOf(v); dlg(g.name, `<p>${g.text}</p><p>${stars(st)}　${N(v)}回来た${st < 5 ? `（次の★まで あと${N(STAR_AT[st] - v)}回）` : ''}</p><p>来る場所：${g.loc < 0 ? 'どこでも' : PLACES[g.loc].name}${g.cond ? `　来るとき：${condText(g.cond)}` : ''}<br>好きな飲み物：${prodOpen(g.fav) || S.n[g.fav] ? PRODUCTS[g.fav].name : '？？？'}<br>図鑑ボーナス：売上 +${N(RAR_B[g.r] * st * 100, 1)}%</p>`, undefined, { hero: pxi(guestSprite(g.spr), 4) }); },
   pinfo: d => prodDlg(+d), temp: d => { const [i, h] = d.split(',').map(Number), r = setTemp(i, h); if (r === 'boom') { const soda = [4, 8, 17].includes(i); if (soda) hid('shake'); toast(PRODUCTS[i].name, soda ? '缶がふくらんだので、やめておいた' : 'あたためると、ただのぬるい水気です'); } if (r === 'heater') toast('温度', '先に「ヒーターを付ける」を買ってください'); if (r === 'ok') { snd('move'); closeM(); prodDlg(i); } },
-  mclose: closeM, start: () => { if (!SC.off) return; SC.off = 0; S.tut = 1; auInit(); snd('p1'); $('#intro').classList.add('go'); setTimeout(() => { introEnd(); saveNow(true); app.cv.focus({ preventScroll: true }); }, 1500); }, cloud: d => { closeM(); cloudPick(+d); }, title: () => { },
+  mclose: closeM, start: () => { if (!SC.off) return; SC.off = 0; S.tut = 1; auInit(); snd('p1'); $('#intro').classList.add('go'); setTimeout(() => { introEnd(); saveNow(true); app.cv.focus({ preventScroll: true }); }, 1500); }, title: () => { },
+  acopen: d => accForm(+d), acmode: d => accForm(+d), aceye: () => { const p = $('#acp'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('[data-a=aceye]').textContent = on ? 'かくす' : '見せる'; }, acgo: () => accGo(), acretry: () => { AC.open().then(j => { if (j === 'mine') saveNow(true); }); },
+  acpick: d => { closeM(); AC.pick(d); hold(0); },
+  acout: () => dlg('ログアウトしますか？', '<p>この端末からは、セーブが消えます。アカウントには残るので、また入れば続きから遊べます。</p><p>「あつまれ、あれこれ」からも、ログアウトします。</p>', [{ t: 'ログアウト', a: 'acoutgo', c: 'red' }, { t: 'やめる', a: 'mclose', c: 'gray' }]),
+  acoutgo: () => { closeM(); AC.logout().catch(() => dlg('ログアウトできませんでした', '<p>いまは、つながらないようです。セーブがアカウントに入り終わってから、もう一度ためしてください。</p>')); }, tabgo: () => takeTab(),
 };
+/* 見るだけ・えらぶだけのボタン。これ以外は「人が遊んだ」と数える（アカウントの記録とくらべる時の印） */
+const LOOK = new Set('group tab mode gf af br model p1 p2 p3 sleep cinfo ginfo rinfo pinfo rpick mat labclr labauto event cardcopy opt hz num save export import wipe mclose title acopen acmode aceye acgo acout acoutgo acpick acretry tabgo'.split(' '));
 const labCanMat = (a, b) => { const f = labInfo(a, b); return !f.max && (a === b ? S.mat[a] >= f.need * 2 : S.mat[a] >= f.need && S.mat[b] >= f.need); };
 const coinBody = c => `<p>${c.text}</p><p>効果：${effText(c.eff)}</p>`, recBody = r => `<p>「${r.name}」　${MATS[r.a].name}＋${MATS[r.b].name}</p><p>${r.text}</p><p>効果：${effText(r.eff, recPow(S.rec[r.i] || 1))}</p>`;
 const saveBody = s => `<table><tr><td>ぜんぶの売上</td><td>${yen(s.all)}</td></tr><tr><td>稼働</td><td>${N(Math.floor((s.wt - SEASON) / YEAR) + 1)}年目</td></tr><tr><td>図鑑・実績</td><td>${Object.keys(s.cus).length}・${Object.keys(s.ach).length}</td></tr><tr><td>最後に遊んだ時</td><td>${new Date(s.last).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr></table>`;
 function prodDlg(i) { const P = PRODUCTS[i], n = S.n[i], up = [...Array(8).keys()].filter(t => S.up['p' + i + '_' + t]).length; dlg(P.name, `<p>${P.desc}</p><table><tr><td>ならべた列</td><td>${N(n)}列</td></tr><tr><td>1列あたり</td><td>毎秒 ${yen(D.pm[i])}</td></tr><tr><td>合計</td><td>毎秒 ${yen(D.p[i])}${D.rate ? `（${N(D.p[i] / D.rate * 100, 1)}%）` : ''}</td></tr><tr><td>次の節目</td><td>${N(msNext(n))}列で ×${+D.msb.toFixed(2)}</td></tr><tr><td>強化</td><td>${up}/8</td></tr><tr><td>いまの季節</td><td>${S.temp[i] ? 'あったか〜い' : 'つめた〜い'} ×${+(S.temp[i] ? D.hS : D.cS).toFixed(2)}</td></tr></table>`, [...(P.temp === 'h' ? [] : [{ t: S.temp[i] ? '「つめた〜い」にする' : '「あったか〜い」にする', a: 'temp', d: i + ',' + (S.temp[i] ? 0 : 1), c: S.temp[i] ? '' : 'red' }]), { t: 'とじる', a: 'mclose', c: 'gray' }], { hero: pxi(prodSprite(i), 4) }); }
 function shake(id) { snd('lose'); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; auInit(); const f = ACT[b.dataset.a]; if (f) { f(b.dataset.d, b); refresh(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; auInit(); const f = ACT[b.dataset.a]; if (f) { if (!LOOK.has(b.dataset.a)) played(); f(b.dataset.d, b); refresh(); } });
 /* 商品は長押しで連続して買える */
 let holdT = 0; const holdStop = () => { clearTimeout(holdT); holdT = 0; };
-const buyTap = i => { const k = buyCount(i, S.opt.buy); if (buy(i, k)) { const e = $('#sl' + i); TABS.prod.upd(); } else { const k1 = Math.min(k, maxBuy(i)); if (k > 1 && k1 > 0 && S.opt.buy !== 'ms') buy(i, k1); else snd('lose'); } refresh(); };
-app.panel.addEventListener('pointerdown', e => { U.down = 1; const s = e.target.closest('[data-buy]'); if (!s || e.button > 0) return; const i = +s.dataset.buy, rep = () => { if (!holdT) return; const k = buyCount(i, S.opt.buy); if (costOf(i, k) <= S.yen) { buy(i, k); TABS.prod.upd(); s.dataset.held = 1; } holdT = setTimeout(rep, 110); }; holdStop(); holdT = setTimeout(rep, 420); });
+const buyTap = i => { played(); const k = buyCount(i, S.opt.buy); if (buy(i, k)) { const e = $('#sl' + i); TABS.prod.upd(); } else { const k1 = Math.min(k, maxBuy(i)); if (k > 1 && k1 > 0 && S.opt.buy !== 'ms') buy(i, k1); else snd('lose'); } refresh(); };
+app.panel.addEventListener('pointerdown', e => { U.down = 1; const s = e.target.closest('[data-buy]'); if (!s || e.button > 0) return; const i = +s.dataset.buy, rep = () => { if (!holdT) return; const k = buyCount(i, S.opt.buy); if (costOf(i, k) <= S.yen) { played(); buy(i, k); TABS.prod.upd(); s.dataset.held = 1; } holdT = setTimeout(rep, 110); }; holdStop(); holdT = setTimeout(rep, 420); });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { holdStop(); setTimeout(() => { U.down = 0; if (U.pend) { U.pend = 0; renderPanel(); } }, 60); });
 app.panel.addEventListener('scroll', holdStop, { passive: true }); app.panel.addEventListener('contextmenu', e => { if (e.target.closest('.slot')) e.preventDefault(); });
 app.panel.addEventListener('click', e => { const s = e.target.closest('[data-buy]'); if (!s) return; auInit(); if (s.dataset.held) { delete s.dataset.held; return; } buyTap(+s.dataset.buy); });
@@ -2630,76 +2646,127 @@ let tkT = 0; function ticker() { const c = D.time, ok = TICKER.filter(t => { if 
 
 /* ---- はじめ・おわり ---- */
 function intro() { // 電源の入っていない自販機。コンセントを入れると、灯りがつく
-  const e = $('#intro'); e.innerHTML = '<canvas id="icv" aria-hidden="true"></canvas><div class="in"><h1>ガコン</h1><p>あなたは、自販機です。<br>トラックから降ろされて、<br>目の前は、田んぼ。<br>まわりに、だれもいません。</p></div><button class="btn" data-a="start">コンセントを入れる</button>'; e.classList.add('on'); e.classList.remove('go'); SC.off = 1; size();
+  const e = $('#intro'); e.innerHTML = '<canvas id="icv" aria-hidden="true"></canvas><div class="in"><h1>ガコン</h1><p>あなたは、自販機です。<br>トラックから降ろされて、<br>目の前は、田んぼ。<br>まわりに、だれもいません。</p></div><button class="btn" data-a="start">コンセントを入れる</button>' + introSub(); e.classList.add('on'); e.classList.remove('go'); SC.off = 1; size();
 }
+const introSub = () => { const a = AC.state(); return AC.none ? '' : a.st === 'on' ? `<p class="sub">「${esc(a.name)}」でログイン中</p>` : '<button class="sub" data-a="acopen" data-d="0">ログインして、続きから</button>'; };
 function introEnd() { const e = $('#intro'); SC.off = 0; e.classList.remove('on', 'go'); e.innerHTML = ''; lastMs = Date.now(); size(); }
 function ending(first, g) {
   const e = $('#endx'); if (!first) { toast('はじまり', `ガコン +${g}`, 'ms'); snd('p3'); go('bang'); return; }
   const L = [['もう、だれもいない。'], ['売るものも、残り一本。'], ['缶の中身は、からっぽ。<br>でも、落とせば、音はするはずだ。'], ['', 'gakon'], ['その音は、どこまでも広がって、<br>冷えて、かたまって、星になった。', 'w'], ['ああ、と思った。', 'w'], ['宇宙のはじまりの音は、<br>これだったのか。', 'w'], [`押した回数　${N(S.st.clk)}回<br>むかえた人　${N(S.st.vis)}人<br>立っていた年月　${N(years() + 1)}年<br>書いた日記　${Object.keys(S.dia).length}ページ`, 'w'], ['置いてくれて、ありがとう。', 'w'], ['長い、長い時間のあと。<br>コンセントが入った。', ''], ['目の前は、田んぼ。となりは、バス停。', '']];
   let i = 0; const show = () => { if (i >= L.length) { e.classList.remove('on', 'w'); e.innerHTML = ''; e.onclick = null; go('bang'); toast('はじまり', `ガコン +${g}`, 'ms'); return; } const [t, k] = L[i++]; e.classList.toggle('w', k === 'w'); e.innerHTML = k === 'gakon' ? '<h1>ガコン。</h1>' : `<p>${t}</p>`; if (k === 'gakon') snd('p3'); }; e.classList.add('on'); e.onclick = show; show();
 }
-function welcome(r) { if (r.sec < 300) return; const m = Object.entries(r.mats); dlg('おかえりなさい', `<p>${fmtT(r.sec)}のあいだ、ちゃんと立っていました。</p><table><tr><td>売上（${Math.round(r.eff * 100)}%で営業）</td><td>+${yen(r.yen)}</td></tr><tr><td>来たお客さん</td><td>${N(r.vis)}人</td></tr>${r.first.length ? `<tr><td>はじめての人</td><td>${r.first.slice(0, 4).map(i => GUESTS[i].name).join('、')}${r.first.length > 4 ? ` ほか${r.first.length - 4}人` : ''}</td></tr>` : ''}${r.caps ? `<tr><td>王冠</td><td>+${N(r.caps)}</td></tr>` : ''}${m.length ? `<tr><td>素材</td><td>+${N(m.reduce((a, b) => a + b[1], 0))}</td></tr>` : ''}${r.y1 > r.y0 ? `<tr><td>過ぎた年月</td><td>${N(r.y1 - r.y0)}年</td></tr>` : ''}${r.lab ? `<tr><td>開発</td><td>${r.lab}本できあがり</td></tr>` : ''}</table>${r.sec > r.used + 60 ? `<p class="lead" style="margin:8px 0 0">放置で売れるのは ${fmtT(r.used)} までです。「夜間タイマー」や改造でのばせます。</p>` : ''}`, [{ t: 'ただいま', a: 'mclose', c: 'red' }], { hero: pxi(machineSprite({ skin: S.skin, n: S.n, temp: S.temp, digits: '    ' }), 1.5) }); snd('page'); }
+function welcome(r) { if (r.sec < 300) return; const m = Object.entries(r.mats); dlg('おかえりなさい', `<p>${fmtT(r.sec)}のあいだ、ちゃんと立っていました。</p><table class="wel"><tr><td>売上（${Math.round(r.eff * 100)}%で営業）</td><td>+${yen(r.yen)}</td></tr><tr><td>来たお客さん</td><td>${N(r.vis)}人</td></tr>${r.first.length ? `<tr><td>はじめての人</td><td>${r.first.slice(0, 4).map((i, k) => `<span>${GUESTS[i].name}${k < Math.min(r.first.length, 4) - 1 ? '、' : ''}</span>`).join('')}${r.first.length > 4 ? ` <span>ほか${r.first.length - 4}人</span>` : ''}</td></tr>` : ''}${r.caps ? `<tr><td>王冠</td><td>+${N(r.caps)}</td></tr>` : ''}${m.length ? `<tr><td>素材</td><td>+${N(m.reduce((a, b) => a + b[1], 0))}</td></tr>` : ''}${r.y1 > r.y0 ? `<tr><td>過ぎた年月</td><td>${N(r.y1 - r.y0)}年</td></tr>` : ''}${r.lab ? `<tr><td>開発</td><td>${r.lab}本できあがり</td></tr>` : ''}</table>${r.sec > r.used + 60 ? `<p class="lead" style="margin:8px 0 0">放置で売れるのは ${fmtT(r.used)} までです。「夜間タイマー」や改造でのばせます。</p>` : ''}`, [{ t: 'ただいま', a: 'mclose', c: 'red' }], { hero: pxi(machineSprite({ skin: S.skin, n: S.n, temp: S.temp, digits: '    ' }), 1.5) }); snd('page'); }
 
-/* ---- セーブ（ブラウザ＋使えるときはClaudeアカウント） ---- */
-const CL = { st: 'off', ref: null, busy: 0, seen: 0, other: null, tries: 0 };
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+/* ---- セーブ（ブラウザ＋ログインした人は、あつまれのアカウント） ----
+   どちらの続きにするかの決まりは /js/box-acc.js。ログインしなくても、全部遊べる（このブラウザと、box-kit.js の控えに残る）。
+   音などの設定（opt）と、人が打った名前は、端末ごと。アカウントの記録には、名前が入っていない */
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 store.ok = store.set('gakon.t', '1');
-const DEV = store.get('gakon.dev') || (() => { const d = Math.random().toString(36).slice(2, 9); store.set('gakon.dev', d); return d; })();
-function saveNow(cloud) { if (!S || !RT.ready) return; const t = pack(); store.set(SAVE_KEY, t); if (cloud) cloudSave(t); }
-/* 待っても直らない返事。来たら、このページではブラウザ保存だけにする */
-const CL_STOP = new Set(['invalid_argument', 'revoked', 'not_granted', 'capability_disabled', 'capability_removed', 'transform_error', 'quota_exceeded']);
-/* 確かめられた内容だけを受け取る。通信が切れている時の「何もない」を信じて、ほかの端末のセーブを上書きしないため */
-async function cloudRead(ref) {
-  const s = await ref.get(); if (!s.metadata || !s.metadata.fromCache) return s;
-  return new Promise((ok, ng) => {
-    let stop = null, done = false; const end = (f, v) => { if (done) return; done = true; clearTimeout(t); if (stop) stop(); f(v); };
-    const t = setTimeout(() => end(ng, { code: 'unavailable' }), 20000);
-    stop = ref.onSnapshot(x => { if (!x.metadata.fromCache) end(ok, x); }, e => end(ng, e || { code: 'unavailable' })); if (done) stop();
-  });
+let HOLD = 0; // 1 アカウントの続きを確かめている・2 どちらで続けるか選んでもらっている。どちらの間も、進めない・書かない
+const hold = n => { HOLD = n; document.documentElement.classList.toggle('hold', n === 1); };
+/* 同じブラウザで2枚ひらいた時は、あとから見た方だけが進む。前の方は止まって、見た時に続きを読み直す（古い方が、新しい方の上に書かないように）。
+   どちらの番かは、書く前にも、もどった時にも、自分で見る（止められていたタブには、知らせ（storage）が遅れて届く） */
+let AWAY = 0, taking = 0; // AWAY：ほかのタブの番
+const TAB = Math.random().toString(36).slice(2, 9), free = () => { if (AWAY) return false; const t = store.get('gakon.tab'); return !t || t.endsWith(TAB); };
+store.set('gakon.tab', TAB);
+const shut = () => { mQ = mQ.filter(q => !q[3].sys); if ($('#modal.on') && $('#modal').dataset.sys) closeM(); };
+function away() { AWAY = 1; shut(); if (!document.hidden) dlg('ほかのタブで遊んでいます', '<p>同時に2つは進められません。</p>', [{ t: 'ここで続ける', a: 'tabgo', c: 'red' }], { lock: 1, sys: 1 }); }
+addEventListener('storage', e => { if (e.key !== 'gakon.tab' || AWAY || free()) return; if (e.newValue && e.newValue[0] === '?' && e.newValue === store.get('gakon.tab') && RT.ready && !HOLD) store.set(SAVE_KEY, pack()); away(); });      // 「?」：かわる前に、最後の分を書いてほしい
+function takeTab() {
+  if (taking) return; taking = AWAY = 1; store.set('gakon.tab', '?' + TAB);
+  setTimeout(() => {
+    store.set('gakon.tab', TAB); taking = AWAY = 0; let n = null; try { n = unpack(store.get(SAVE_KEY)); } catch (e) { }
+    shut(); AC.load(); hold(0); if (n) adopt(n); if (!S.tut && !$('#intro.on')) intro(); else if (S.tut && $('#intro.on')) introEnd(); meet();
+  }, 250);
 }
-/* どちらで続けるかを選んでもらう。選ぶまでは、アカウント側には書きこまない */
-function cloudAsk(o, title, stay) { CL.other = o; dlg(title, saveBody(o), [{ t: 'そちらの続きから', a: 'cloud', d: 1, c: 'red' }, { t: stay, a: 'cloud', d: 0, c: 'gray' }], { lock: 1 }); }
-function cloudPick(y) { if (y && CL.other) { adopt(CL.other); toast('セーブ', '続きから始めます', 'place'); } CL.other = null; saveNow(true); }
-async function cloudSave(t) {
-  if (!CL.ref || CL.busy || CL.other) return; CL.busy = 1;
-  try {
-    const cur = await cloudRead(CL.ref), d = cur.exists ? cur.data() : null; let ask = null;
-    if (d && d.dev !== DEV && d.last > CL.seen && d.uid === S.uid) { CL.seen = d.last; const o = unpack(d.txt); if (o.all > S.all * 1.02) ask = o; }
-    if (ask) cloudAsk(ask, '別の端末のほうが、進んでいます', 'この端末で続ける');
-    else { CL.seen = S.last; await CL.ref.set({ txt: t, last: S.last, uid: S.uid, all: S.all, dev: DEV }); CL.st = 'on'; }
-  } catch (e) { if (e && CL_STOP.has(e.code)) { CL.ref = null; CL.st = 'off'; } }
-  CL.busy = 0;
+/* ほかのタブの番になったら、アカウントとのやりとりも止める（返事が、番をゆずったあとに来た時も） */
+const mineOnly = f => (...a) => free() ? f(...a).then(r => { if (!free()) throw { st: 0 }; return r; }) : Promise.reject({ st: 0 });
+const AC = window.BoxAcc && window.BoxKit && BoxKit.acc ? BoxAcc.create({
+  id: 'gakon', api: { get: mineOnly(BoxKit.acc.get), put: mineOnly(BoxKit.acc.put), auth: BoxKit.acc.auth }, store: { get: store.get, set: (k, v) => free() && store.set(k, v), del: k => { if (free()) store.del(k); } },
+  pack() { if (HOLD || !free() || !RT.ready || !S.tut) return null; const t = pack(); store.set(SAVE_KEY, t); return { [SAVE_KEY]: t }; },
+  read(d) { try { return unpack(d[SAVE_KEY]); } catch (e) { return null; } },
+  fresh: () => !S.tut || S.st.play < 120 && S.all < 1e5, ahead: n => n.all > S.all * 1.02,      // 2%：2台とも開きっぱなしの時に、取りかえっこをつづけないように
+  take(n, why) {
+    mQ.length = 0; closeM(); const o = S; n.opt = o.opt; if (!n.name && n.uid === o.uid) n.name = o.name; for (const r of n.riv) if (!r.name) r.name = (o.riv.find(x => x.uid === r.uid) || {}).name || '';
+    if ($('#intro.on')) introEnd(); hold(0); adopt(n); store.set(SAVE_KEY, JSON.stringify(n));
+    toast('セーブ', { first: `「${AC.state().name}」の続きから`, moved: 'ほかの端末の続きから', other: `「${AC.state().name}」のセーブに切りかえた`, pick: 'アカウントの続きから', dev: '前のセーブをもどした' }[why], 'place');
+  },
+  blank() { mQ.length = 0; closeM(); hold(0); const o = S.opt; S = newState(); S.opt = o; newRT(); recalc(); paint(); store.set(SAVE_KEY, pack()); go('prod'); intro(); },
+  ask(n, was) {
+    if (!HOLD) saveNow(false); hold(2); const nm = esc(AC.state().name), t = n && n.all >= S.all, o = { lock: 1, sys: 1 };
+    if (!n) return dlg('どのセーブで始めますか？', `<p>この端末には「${esc(was)}」のセーブがあります。「${nm}」のアカウントには、まだありません。</p><p>最初から始めると、この端末のセーブは消えます。</p>${twoBody(S)}`, [{ t: 'このセーブを引き継ぐ', a: 'acpick', d: 'mine', c: 'red' }, { t: '最初から始める', a: 'acpick', d: 'theirs', c: 'gray' }], o);
+    const b = [{ t: 'アカウントの続きから', a: 'acpick', d: 'theirs', c: t ? 'red' : 'gray' }, { t: 'この端末の続きから', a: 'acpick', d: 'mine', c: t ? 'gray' : 'red' }];
+    dlg('どちらで続けますか？', `<p>この端末と「${nm}」のアカウントで、別々に進んでいます。選ばなかったほうは、消えます。</p>${twoBody(S, n)}`, t ? b : b.reverse(), o);
+  },
+  change() { const e = $('#intro .sub'), a = AC.state(); if (e) e.outerHTML = introSub(); if (a.st === 'on') store.del('gakon.lost'); else if (a.st === 'lost' && !store.get('gakon.lost')) { store.set('gakon.lost', '1'); toast('セーブ', 'ログインが切れています。設定から入れます', 'place'); } }
+}) : { none: 1, state: () => ({ st: 'off', name: '', done: 0 }), linked: () => false, acted: () => false, touch() { }, end() { }, load() { }, pick() { }, forget() { }, open: async () => 'off', push: async () => false, login: async () => { throw {}; }, logout: async () => { } };
+let actT = 0, asked = 0; // actT：最後に人が遊んだ時刻　asked：サーバーに聞いて、ログインしていないと分かった
+function played() { actT = Date.now(); AC.touch(); }
+/* how：true アカウントにも・'end' 閉じる時（返事を待たない） */
+function saveNow(how) { if (!S || !RT.ready || HOLD || AWAY) return; if (!free()) return away(); store.set(SAVE_KEY, pack()); if (how === 'end') AC.end(); else if (how) AC.push(); }
+
+/* ---- ログイン ---- */
+const accAgo = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'たったいま' : m < 60 ? m + '分前' : Math.floor(m / 60) + '時間前'; };
+function accBody() {
+  if (AC.none) return ''; const a = AC.state(), n = `「${esc(a.name)}」`, B = (t, x, d, c) => `<button class="btn ${c || ''}" data-a="${x}"${d === undefined ? '' : ` data-d="${d}"`}>${t}</button>`;
+  const [h, p, b] = a.st === 'lost' ? ['ログインが切れています', `このブラウザには保存しています。${n}にもう一度入ると、続きがアカウントに入ります。`, B('ログイン', 'acopen', 0)]
+    : a.st === 'far' ? [`${n}でログイン中`, 'いまはつながらないので、このブラウザに保存しています。つながった時に、アカウントへ入れます。', B('もう一度つなぐ', 'acretry')]
+      : a.st === 'wait' ? [`${n}でログイン中`, 'アカウントのセーブを確かめています。', '']
+        : a.st === 'off' ? ['スマホとPCで続きから', `${store.ok ? 'いまは、このブラウザに自動で保存しています。' : ''}ログインすると、どの端末でも続きから遊べます。しなくても、全部遊べます。`, B('ログイン', 'acopen', 0) + B('アカウントを作る', 'acopen', 1, 'gray')]
+          : [`${n}でログイン中`, `自動で、アカウントに保存しています${a.done ? `（${accAgo(a.done)}）` : ''}。ほかの端末でも、同じアカウントに入ると続きから遊べます。`, B('いま保存', 'save') + B('ログアウト', 'acout', undefined, 'gray')];
+  return `<div class="acc"><h3>${h}</h3><p class="lead">${p}</p>${b ? `<div class="row">${b}</div>` : ''}</div>`;
 }
-async function cloudInit() {
-  try {
-    if (!window.claude || !claude.use) return; const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return;
-    const ref = db.doc('data/users/' + id + '/save'), sn = await cloudRead(ref), d = sn.exists ? sn.data() : null; CL.ref = ref; let o = null; if (d) try { o = unpack(d.txt); } catch (e) { }
-    if (!o) { cloudSave(pack()); return; } CL.st = 'on'; CL.seen = d.last || 0;
-    if (d.dev === DEV && o.uid === S.uid && o.rev <= S.rev) return;
-    const fresh = S.st.play < 120 && S.all < 1e5; if (fresh || (o.uid === S.uid && o.last > S.last && o.all >= S.all && d.dev === DEV)) { if ($('#icv')) introEnd(); adopt(o); toast('セーブ', '続きから始めます', 'place'); return; }
-    if (o.uid === S.uid && o.all <= S.all) return;
-    cloudAsk(o, 'アカウントに、別のセーブがあります', 'この端末のデータで続ける');
-  } catch (e) { CL.ref = null; CL.st = 'off'; if (!(e && CL_STOP.has(e.code)) && ++CL.tries < 6) setTimeout(cloudInit, 60000); }
+let accBusy = 0;
+document.addEventListener('submit', e => { e.preventDefault(); accGo(); });      // ページごと送らない（打った字が、アドレスに出てしまう）
+function accForm(make) { // make：アカウントを作る
+  if (accBusy || $('#modal.on') && !$('#acf')) return; const v = $('#acu') ? [$('#acu').value, $('#acp').value] : ['', ''];
+  dlg(make ? 'アカウントを作る' : 'ログイン', `<form class="acf" id="acf" data-make="${make ? 1 : ''}" novalidate><div class="seg">${['ログイン', 'アカウントを作る'].map((t, i) => `<button type="button" class="${i === make ? 'on' : ''}" aria-pressed="${i === make}" data-a="acmode" data-d="${i}">${t}</button>`).join('')}</div><p class="lead">${make ? 'ユーザー名とパスワードを決めるだけです。本名は書かないでください。忘れると入れなくなるので、メモしておいてください。' : '「あつまれ、あれこれ」と同じアカウントです。持っている人は、それで入れます。'}</p><label>ユーザー名<input type="text" id="acu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"></label><label>パスワード${make ? '（6文字以上）' : ''}<span class="pw"><input type="password" id="acp" name="password" autocomplete="${make ? 'new' : 'current'}-password" maxlength="100"><button type="button" data-a="aceye">見せる</button></span></label><label id="aco" hidden>合言葉<input type="text" id="acw" autocomplete="off" autocapitalize="none" maxlength="40"></label><p class="err" id="ace" role="alert"></p><button class="btn red" id="acb">${make ? 'アカウントを作る' : 'ログイン'}</button></form>`, [{ t: 'とじる', a: 'mclose', c: 'gray' }], { lock: 1, now: 1 });
+  $('#acu').value = v[0]; $('#acp').value = v[1]; if (matchMedia('(pointer:fine)').matches) $('#acu').focus();
 }
-function adopt(n) { S = n; newRT(); RT.ready = 1; recalc(); paint(); U.mod = null; navKey = ''; const dt = (Date.now() - S.last) / 1000; lastMs = Date.now(); if (dt > 60) welcome(offline(dt)); if (!tabOpen(U.t)) go('prod'); else { renderNav(); renderPanel(true); } head(); }
+async function accGo() {
+  const f = $('#acf'); if (!f || accBusy) return; const make = !!f.dataset.make, u = $('#acu').value.trim(), p = $('#acp').value, w = $('#acw').value.trim(), er = t => { $('#ace').textContent = t; }, b = $('#acb');
+  if (!u) { er('ユーザー名を入れてください'); return $('#acu').focus(); } if (p.length < (make ? 6 : 1)) { er(make ? 'パスワードは、6文字以上にしてください' : 'パスワードを入れてください'); return $('#acp').focus(); }
+  accBusy = 1; b.disabled = true; b.textContent = 'つないでいます'; er(''); let j;
+  try { j = await AC.login(make, { username: u, password: p, ...(w ? { code: w } : {}) }); } catch (e) { accBusy = 0; if ($('#acf') !== f) return; b.disabled = false; b.textContent = make ? 'アカウントを作る' : 'ログイン'; if (e && e.why === 'code') $('#aco').hidden = false; er((e && e.say) || 'つながりませんでした。少し待ってから、もう一度ためしてください'); return; }
+  accBusy = 0; const n = AC.state().name; if (j === 'off') { if ($('#acf') !== f) return; b.disabled = false; b.textContent = 'ログイン'; return er('このブラウザは、ログインを覚えておけない設定のようです'); }
+  if ($('#acf') === f) closeM();
+  if (j === 'far') dlg('ログインしました', '<p>いまはつながりにくいようです。つながった時に、セーブを合わせます。</p>'); else if (j === 'mine') { if ($('#intro.on')) dlg('ログインしました', `<p>「${esc(n)}」のアカウントには、まだセーブがありません。ほかの端末で遊んでいた人は、先にその端末でログインしてください。</p><p>ここから始めても、アカウントに残ります。</p>`); else toast('セーブ', `「${n}」のアカウントに入れた`, 'place'); }
+  renderPanel(true);
+}
+/* この端末（a）と、アカウント（b。無い時もある）をならべて見せる */
+function twoBody(a, b) {
+  const y = s => N(Math.floor((s.wt - SEASON) / YEAR) + 1) + '年目', c = s => Object.keys(s.cus).length + '・' + Object.keys(s.ach).length, d = s => new Date(s.last).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const m = b ? a.all - b.all : 0, R = [['ぜんぶの売上', s => yen(s.all)], ['稼働', y], ['図鑑・実績', c], ['機種変更', s => N(s.p1) + '回'], ['最後に遊んだ時', d]];
+  return `<table class="two">${b ? '<tr><th></th><th>この端末</th><th>アカウント</th></tr>' : ''}${R.map(([t, f], i) => `<tr><td>${t}</td><td class="${!i && m > 0 ? 'up' : ''}">${f(a)}</td>${b ? `<td class="${!i && m < 0 ? 'up' : ''}">${f(b)}</td>` : ''}</tr>`).join('')}</table>`;
+}
+function adopt(n) { S = n; newRT(); RT.ready = 1; recalc(); paint(); U.mod = null; navKey = ''; lastMs = S.last || Date.now(); if (!tabOpen(U.t)) go('prod'); else { renderNav(); renderPanel(true); } head(); }
 
 /* ---- 動かす ---- */
-let lastMs = Date.now(), uiT = 0, scT = 0, svT = 0, lastF = 0, clT = 0;
+let lastMs = Date.now(), uiT = 0, scT = 0, svT = 0, lastF = 0, clT = 0, poT = 0;
 function advance() { const n = Date.now(); let dt = (n - lastMs) / 1000; lastMs = n; if (dt <= 0) return 0; if (dt > 180) { const r = offline(dt); welcome(r); return .1; } const real = dt; while (dt > 0) { const q = Math.min(dt, real > 3 ? 1 : .1); tick(q); dt -= q; } return real; }
-function frame(t) {
-  requestAnimationFrame(frame); if (!RT.ready) return; const dt = Math.min(.1, (t - lastF) / 1000); if (t - lastF < 30) return; lastF = t; const icv = $('#icv'); if (icv) { lastMs = Date.now(); drawScene(icv, dt); return; } advance(); drawScene(app.cv, dt);
-  uiT += dt; if (uiT > .15) { uiT = 0; head(); const T = TABS[U.t]; renderNav(); renderPanel(); T.upd && T.upd(); if (flags.size) flags.clear(); for (const k in TABS) if (tabOpen(k) && !S.seen['o_' + k]) { S.seen['o_' + k] = 1; if (S.st.play > 5 && !['prod', 'opt', 'help', 'ach', 'stat'].includes(k)) toast('新しい画面', `「${TABS[k].n}」が使えるようになった`, 'place'); } }
-  tkT -= dt; if (tkT <= 0) ticker(); svT += dt; if (svT > 15) { svT = 0; saveNow(false); } clT += dt; if (clT > 150 && RT.idle < 150) { clT = 0; saveNow(true); }
+/* もどってきた時・開いた時：ほかの端末で進んでいたら、その続きにする。確かめる間（長くて2.5秒）は進めない */
+async function meet() {
+  const was = AC.linked(), p = AC.open().then(j => { if (j === 'off') asked = !AC.none; if (j === 'mine') { setTimeout(() => saveNow(true), 400); if (!was && S.tut) toast('セーブ', `「${AC.state().name}」のアカウントに入れた`, 'place'); } }); if (!AC.linked() || $('#intro.on')) return;
+  hold(1); await Promise.race([p, new Promise(r => setTimeout(r, 2500))]); if (HOLD === 1) hold(0);
 }
-setInterval(() => { if (document.hidden && RT.ready && !$('#intro.on')) { advance(); if ((svT += 1) > 30) { svT = 0; saveNow(false); } } }, 1000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(true); if (AU.c) AU.c.suspend(); } else { if (AU.c) AU.c.resume(); if (RT.ready && !$('#intro.on')) advance(); } });
-addEventListener('pagehide', () => saveNow(true));
+function frame(t) {
+  requestAnimationFrame(frame); if (!RT.ready) return; const dt = Math.min(.1, (t - lastF) / 1000); if (t - lastF < 30) return; lastF = t; const icv = $('#icv'); if (icv) { lastMs = Date.now(); drawScene(icv, dt); return; } if (!HOLD && !AWAY) advance(); drawScene(app.cv, dt);
+  uiT += dt; if (uiT > .15) { uiT = 0; head(); const T = TABS[U.t]; renderNav(); renderPanel(); T.upd && T.upd(); if (flags.size) flags.clear(); for (const k in TABS) if (tabOpen(k) && !S.seen['o_' + k]) { S.seen['o_' + k] = 1; if (S.st.play > 5 && !['prod', 'opt', 'help', 'ach', 'stat'].includes(k)) toast('新しい画面', `「${TABS[k].n}」が使えるようになった`, 'place'); } if (S.st.play > 600 && !S.seen.acc && asked && AC.state().st === 'off') { S.seen.acc = 1; toast('セーブ', '設定でログインすると、スマホとPCで続きから', 'place'); } }
+  tkT -= dt; if (tkT <= 0) ticker(); svT += dt; if (svT > 15) { svT = 0; saveNow(false); } clT += dt; poT += dt; const q = (Date.now() - actT) / 1000; if (clT > (AC.acted() ? q > 3 ? 8 : 30 : 600)) { clT = 0; saveNow(true); } if (poT > 30) { poT = 0; if (q > 5 && !HOLD && !AWAY && AC.linked()) AC.open(); }      // 遊び終わって3秒で預ける（すぐ、もう1台にさわる人のため）。続けて遊んでいる間は30秒ごと・放っておいた分は10分ごと。さわっていない画面も、30秒ごとに聞く（変わっていなければ軽い）
+}
+setInterval(() => { if (document.hidden && RT.ready && !HOLD && !AWAY && !$('#intro.on')) { advance(); if ((svT += 1) > 30) { svT = 0; saveNow(false); } } }, 1000);
+let gone = 0, seen = Date.now();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { gone = Date.now(); saveNow('end'); if (AU.c) AU.c.suspend(); } else back(); });
+function back() { if (AU.c) AU.c.resume(); if (!RT.ready) return; if (!free()) takeTab(); else if (Date.now() - gone > 5000 && !HOLD) meet(); }
+addEventListener('pagehide', () => saveNow('end')); addEventListener('pageshow', e => { if (e.persisted) back(); });
+/* 開いたままの画面に、しばらくして人がもどってきた時（スマホで進めてから、PC の前にすわった時など） */
+for (const n of ['pointermove', 'pointerdown', 'keydown', 'focus']) addEventListener(n, () => { const t = Date.now(); if (t - seen > 5000 && !HOLD && !AWAY && !document.hidden && AC.linked()) AC.open(); seen = t; }, { capture: true, passive: true });
 const size = () => { const i = $('#icv'), b = i ? i.parentNode : app.stage, w = b.clientWidth, h = b.clientHeight - (i ? 0 : 24); if (w && h > 0) sceneSize(i || app.cv, w, h); }; const ro = new ResizeObserver(size); ro.observe(app.stage); addEventListener('resize', size);
 {
   const h = new Date().getHours(); const boot = data => {
     let n = null; const c = [store.get(SAVE_KEY), data && data.save].filter(Boolean).map(t => { try { return unpack(t); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => b.last - a.last); n = c[0]; S = n || newState(); newRT(); recalc(); RT.ready = 1; SC.fx = S.opt.fx && !matchMedia('(prefers-reduced-motion:reduce)').matches; paint(); size(); lastMs = Date.now();
-    if (n) { const dt = (Date.now() - S.last) / 1000; if (dt > 60) welcome(offline(dt)); if (h >= 2 && h < 4) hid('night'); } else { if (h >= 2 && h < 4) hid('night'); }
-    if (!S.tut) intro(); U.t = 'prod'; S.seen.prod = S.seen.opt = S.seen.help = 1; renderNav(); renderPanel(true); head(); cloudInit();
+    if (n) lastMs = S.last || lastMs; if (h >= 2 && h < 4) hid('night');      // 閉じていた間の分は、下の meet のあとに advance が数える
+    if (!S.tut) intro(); U.t = 'prod'; S.seen.prod = S.seen.opt = S.seen.help = 1; renderNav(); renderPanel(true); head(); meet();
   };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ save: S && RT.ready ? pack() : '' })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {}); requestAnimationFrame(frame);
 }

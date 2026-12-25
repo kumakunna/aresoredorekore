@@ -377,7 +377,7 @@ async function つぎの人へ(t) {
       await waitScreen(t.win, t.doc, 'scr-ready', 3000); assertEqual(字(t, 'readyEst'), '⏳ 1回 だいたい 3分', 'ずっと同じ人（6人）');
       長押し(t); await 渡って始める(t); assertEqual(時計(t), '03:00', 'ずっと同じ人の時計'); t.終わる(); }
     // 「（1人 2分）」は、まん中で折らない（390 で「（1人／2分）」になっていた）
-    { const t = await えらぶ所まで(名.slice(0, 4)); await 準備まで(t); assertEqual((t.doc.querySelector('#readyEst .v2-nb') || {}).textContent, '（1人 2分）', '1つのまとまり'); assert(/\.ready-est \.v2-nb\{white-space:nowrap;\}/.test(fs.readFileSync(path.join(__dirname, '..', 'public/index.html'), 'utf8')), '折らない'); t.終わる(); }
+    { const t = await えらぶ所まで(名.slice(0, 4)); await 準備まで(t); assertEqual((t.doc.querySelector('#readyEst .ready-one') || {}).textContent, '（1人 2分）', '1つのまとまり'); assert(/\.ready-est \.ready-one\{white-space:nowrap;\}/.test(fs.readFileSync(path.join(__dirname, '..', 'public/index.html'), 'utf8')), '折らない'); t.終わる(); }
     const 足す = async (t, names) => {
       click(t.doc, 'floatingGearBtn'); await sleep(t.win, 60); t.doc.querySelector('#setRootMenu [data-setpage="game"]').click(); await sleep(t.win, 60); t.doc.querySelector('#settingsOverlay [data-setpage="players"]').click(); await sleep(t.win, 80);
       const 行 = () => t.doc.querySelectorAll('#setNameRows .set-name'); while (行().length < names.length) { click(t.doc, 'setPlayerPlusBtn'); await sleep(t.win, 10); }

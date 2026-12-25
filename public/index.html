@@ -1887,6 +1887,7 @@
   }
   /* 第32弾-A-3-9：この設定だと だいたい何分かかるか */
   .ready-est{margin-top:8px;font-size:13px;color:var(--ink-soft);}
+  .ready-est .ready-one{white-space:nowrap;}   /* 「（1人 2分）」を、まん中で折らない */
   /* 第32弾-A：みんなの状況を開くボタン。⚙の隣に置く */
   .floating-status{
     position:fixed;top:10px;right:52px;z-index:60;
@@ -4884,7 +4885,7 @@
   /* 数字の箱（V2.digits の <i>）は斜体にしない。どこに置いても同じ形 */
   .v2 i{font-style:normal;}
   /* 1行に入れたい字：はみ出たら「…」。上下は切らない（字の箱を詰めているので、hidden だと字の頭と足が欠ける） */
-  .v2 .v2-nb, .ready-est .v2-nb{white-space:nowrap;}   /* 折らない2字（「（い」など）と数（3,000）。iOS 26 までの Safari の時だけ、V2.breaks が付ける。準備の札の「（1人 2分）」は、いつも */
+  .v2 .v2-nb{white-space:nowrap;}   /* 折らない2字（「（い」など）と数（3,000）。iOS 26 までの Safari の時だけ、V2.breaks が付ける */
   .v2 .v2-cut{white-space:nowrap;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis;min-width:0;}
   .v2 .v2-ic{display:inline-flex;width:1em;height:1em;flex:none;}
   .v2 .v2-ic svg{width:100%;height:100%;display:block;}
@@ -14904,7 +14905,7 @@
     'サンタクロース': { aliases:['サンタ'] },
     '延長コード': { aliases:['延長ケーブル'] },
     '消火器': { aliases:['消化器'] },
-    'しおり': { aliases:['栞'] },
+    'しおり': { aliases:['\u681E'] },   // 漢字の「しおり」。声の聞き取り用で画面には出ないので、書体の束に入れないように番号で書く
     '自撮り棒': { aliases:['セルカ棒'] },
     'つり革': { aliases:['吊り革','吊革'] },
     'ぬか床': { aliases:['糠床'] },
@@ -28561,7 +28562,7 @@
       return '<span class="opt-tag">'+t.icon+' '+escapeHtml(t.label)+'</span>';
     }).join('');
     syncTurnSec();
-    var est = estimatePlayMinutes(), 一人 = est.perRound && state.timerEnabled && lapRotates() ? '<span class="v2-nb">（1人 ' + secText(state.customTimer) + '）</span>' : '';
+    var est = estimatePlayMinutes(), 一人 = est.perRound && state.timerEnabled && lapRotates() ? '<span class="ready-one">（1人 ' + secText(state.customTimer) + '）</span>' : '';
     // AI が読む・AI がヒントを出す遊び方と、ずっと同じ人が説明する設定は、全員に回らない。1回の長さ（時計の分）だけを書く
     if(est.perRound && !lapRotates()) est = { min: Math.max(1, Math.round(((state.timerEnabled && state.customTimer) || (modeById(state.selectedModeId) || {}).timer || 180) / 60)), ひと番: true };
     el('readySummary').innerHTML = '<b>'+escapeHtml(currentPlayTitle())+'</b> '+escapeHtml(names)+

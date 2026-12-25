@@ -1,0 +1,8 @@
+// ライバル(ひとりの対戦)の強さ: 自動の虫と何度も対戦させて、勝つ割合・長さ・送った枚数を見る。  node cpusim.js <回数> <novice,average,good> [ライバルの番号,…] [sp]
+const {open}=require('./lib.js');const fs=require('fs');(async()=>{const n=+process.argv[2]||12,bots=(process.argv[3]||'novice,average,good').split(','),only=process.argv[4]&&process.argv[4]!=='all'?process.argv[4].split(',').map(Number):[0,1,2,3,4],sp=process.argv[5]==='sp';
+const {b,p,errs}=await open(sp?{viewport:{width:412,height:915},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:720}});await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});
+for(const i of only)for(const k of bots){const rs=await p.evaluate(([i,k,n,sp])=>{const K=__kami,{G,P,VS}=K,out=[];K.manual=true;K.noPaint=true;K.META.tips=new Proxy({},{get:()=>1});K.META.ct=Object.fromEntries([0,1,2,3,4].map(j=>['rv'+j,1]));
+  for(let g=0;g<n;g++){K.rvStart(i);K.rvFight();G.touch=sp;const bt=makeBot(BOTS[k]);let t=0,hp=4,first=0;for(;t<240&&VS.on;t+=1/60){if(P.st!=='dead')bt(1/60);K.tick(1/60);if(P.hp<hp){hp=P.hp;first=first||t}}
+    const l=VS.list||[];out.push({win:l[0]?.id==='me',t,me:l.find(q=>q.id==='me')?.sent||0,cpu:l.find(q=>q.id==='cpu')?.sent||0,why:VS.why,w:G.wave,hp:P.hp});K.toTitle()}return out},[i,k,n,sp]);
+  const med=f=>rs.map(f).sort((a,b)=>a-b)[n>>1];console.log(`${i} ${await p.evaluate(i=>__kami.RVS[i].n,i)} 対 ${k.padEnd(8)} 勝ち ${rs.filter(r=>r.win).length}/${n}  ${med(r=>r.t).toFixed(0)}秒(${Math.min(...rs.map(r=>r.t)).toFixed(0)}〜${Math.max(...rs.map(r=>r.t)).toFixed(0)}) 送った ${med(r=>r.me)} 送られた ${med(r=>r.cpu)} 時間切れ ${rs.filter(r=>r.why==='time').length}`)}
+const e=errs.filter(x=>typeof x==='string');console.log('ERR',e);await b.close()})();

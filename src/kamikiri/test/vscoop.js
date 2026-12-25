@@ -1,11 +1,9 @@
 // 協力とボスラッシュの対戦を、3台で通す。 U=サーバーの住所  PART=1,2,3
-const {SHOT}=require('./env');
+process.env.TU='1';const {SHOT}=require('./env');
 const {chromium}=require('./env').pw;const fs=require('fs'),path=require('path');const U=(process.env.U||'http://127.0.0.1:4391')+'/kamikiri/',PART=(process.env.PART||'1,2,3').split(',');
-const {FD,css}=require('./env');
 let ng=0;const ok=(n,v,x='')=>{console.log((v?'○ ':'× ')+n,v?'':x);if(!v)ng++};
 (async()=>{const b=await chromium.launch({executablePath:require('./env').CHROME,args:['--no-sandbox','--disable-gpu','--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});const errs=[];
   const mk=async(w,h,phone,name)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,locale:'ja-JP'});await c.addInitScript(()=>{try{localStorage.setItem('kamikiri.meta','{"tips":{"practice":1,"race":1,"miss":1,"multi":1,"ply":1,"half":1},"plays":3}')}catch{}});const p=await c.newPage();p.nm=name;p.on('pageerror',e=>errs.push(name+' '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' ')));
-    await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:css}));await p.route('https://fonts.gstatic.com/**',r=>{const f=path.join(FD,new URL(r.request().url()).pathname);fs.existsSync(f)?r.fulfill({status:200,body:fs.readFileSync(f),headers:{'access-control-allow-origin':'*','content-type':'font/woff2'}}):r.abort()});
     await p.goto(U);await p.waitForTimeout(500);await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});await p.evaluate(()=>__kami.openVs());await p.waitForTimeout(600);await p.fill('#vsName',name);return p};
   const A=await mk(390,780,true,'くま'),B=await mk(1000,600,false,'ねこ'),C=await mk(390,780,true,'とり'),ALL=[A,B,C];
   await A.click('#vsMake');await A.waitForTimeout(500);const code=await A.textContent('#vsNo');for(const p of[B,C]){await p.fill('#vsCode',code);await p.click('#vsGoIn');await p.waitForTimeout(400)}

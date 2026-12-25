@@ -7,7 +7,7 @@
 //   4 うその止め方：たった時間より長い・多すぎる点・早すぎる全部・飛んだ記録と合わないレース
 //   5 日替わりの台：となりの日まで・ない日・古い台の掃除
 //   6 協力：部屋が決めた数だけを使い、同じ1回は1行にまとまる
-//   7 DB に鍵そのものを残さない・名前の決まり・自分で全部消せる・1行消せるのは持ち主だけ
+//   7 DB に鍵そのものを残さない・名前の決まり・自分で全部消せる・1行消せるのは持ち主だけ・同じ人の2つの名前をまとめる
 //   8 おかしな頼みが来ても落ちない・多すぎる頼みは断る
 //   9 部屋とつないで：協力が終わると、1人ずつに整理券が届く。対戦では届かない
 'use strict';
@@ -32,7 +32,8 @@ function startTestServer(opts) {
   const S = mountKamikiriRank(app, Object.assign({ db, now: () => clock.t, owner: (req) => req.headers['x-test-owner'] === '1' }, o));
   app.use((e, req, res, next) => { if (res.headersSent) return next(e); return res.status(e.status || 500).json({ ok: false, why: 'body' }); });   // 読めない中身は、server.js と同じく 400
   const srv = http.createServer(app);
-  if (o.room) { srv.io = new Server(srv); srv.room = mountKamikiri(app, srv.io, { times: { countMs: 40, pickMs: 60, pick0Ms: 60, liveMs: 20 }, onTeam: (r) => S.team(r.kind, r) }); }
+  // 部屋を作るには、ログインがいる（その検査は kamikiri.js の13番）ので、つなぐ人は、みんなログインしていることにする
+  if (o.room) { srv.io = new Server(srv); srv.io.engine.use((req, res, next) => { req.session = { userId: 7 }; next(); }); srv.room = mountKamikiri(app, srv.io, { times: { countMs: 40, pickMs: 60, pick0Ms: 60, liveMs: 20 }, onTeam: (r) => S.team(r.kind, r) }); }
   return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => {
     const port = srv.address().port, base = 'http://127.0.0.1:' + port + '/kamikiri/api/rank/';
     /** 1台の端末。名前を付けた時にもらった鍵を、次からいっしょに送る */
@@ -161,6 +162,17 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
   await r.test('7 1行消せるのは持ち主だけ。ほかの人には、消す印も返さない', async () => {
     const s = await startTestServer(), a = s.phone(), o = s.phone('', true); await a.name('あか'); await a.play('normal', { v: 10 }); const l = await s.list('normal'); assertEqual(l.owner, undefined); const id = l.rows[0].id;
     assertEqual((await a.ask('DELETE', 'row?id=' + id)).status, 403, '自分の行でも、この道からは消せない'); assertEqual((await s.list('normal')).rows.length, 1); assertEqual((await s.list('normal', o)).owner, true); assertEqual((await o.ask('DELETE', 'row?id=' + id)).ok, true); assertEqual((await s.list('normal')).rows.length, 0); assertEqual((await o.ask('DELETE', 'row?id=x')).ok, false); await s.close();
+  });
+
+  await r.test('7 同じ人の2つの名前を、1つにまとめる（ログインして、PC とスマホが合わさった時）。台ごとに、よい方だけが残る', async () => {
+    const s = await startTestServer(), pc = s.phone(), sp = s.phone(), c = s.phone(); await pc.name('くま'); await sp.name('スマホ'); await c.name('ねこ');
+    await pc.play('normal', { v: 5000 }); await sp.play('normal', { v: 7000 }); await c.play('normal', { v: 6000 }); await pc.play('hard', { v: 900 }); await sp.play('hard', { v: 100 }); await sp.play('easy', { v: 30 });
+    const key = sp.key; for (const bad of [undefined, null, 'x', key.toUpperCase(), { a: 1 }, 'f'.repeat(32), pc.key]) { const q = await pc.ask('POST', 'join', { b: bad }); assert(q.ok && !q.n, 'まとまってしまう：' + String(bad)); }
+    assertEqual((await s.phone().ask('POST', 'join', { b: key })).status, 400, '自分の鍵が無い人'); assertEqual((await s.phone('e'.repeat(32)).ask('POST', 'join', { b: key })).status, 400, '知らない鍵の人'); assertEqual(names(await s.list('normal')), '1スマホ7000,2ねこ6000,3くま5000', 'まだ、そのまま');
+    const j = await pc.ask('POST', 'join', { b: key }); assert(j.ok && j.n === 2 && j.name === 'くま', JSON.stringify(j));
+    assertEqual(names(await s.list('normal')), '1くま7000,2ねこ6000', 'よい方が残る'); assertEqual(names(await s.list('hard')), '1くま900', '自分の方がよい台は、そのまま'); assertEqual(names(await s.list('easy')), '1くま30', '片方だけにある台');
+    assertEqual((await s.list('normal', pc)).me.v, 7000, '自分の行'); assertEqual((await s.list('normal', sp)).name, '', '前の鍵は、もう使えない'); assertEqual(s.db.prepare('SELECT COUNT(*) AS n FROM kamikiri_rank_who').get().n, 2, '名前の行も片づく');
+    const again = await pc.ask('POST', 'join', { b: key }); assert(again.ok && again.n === 0, '2回目は何も起きない'); await s.close();
   });
 
   await r.test('8 おかしな頼みが来ても落ちない。多すぎる頼みは断る', async () => {

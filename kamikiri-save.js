@@ -1,15 +1,22 @@
 // kamikiri-save.js — 紙切りのゲーム「カミキリ」（public/kamikiri/）の記録を預かる
 //
 // 記録はふだん端末のブラウザ（localStorage）にある。ブラウザが消すことがあるので、同じ物をここにも置いておき、
-// 消えていた時に戻す。ログインは要らない。あつまれのアカウント・部屋・対戦の記録とは、つながっていない。
+// 消えていた時に戻す。ログインは要らない。
+// **ログインしている人の記録は、端末ごとではなく、アカウントごとに1つ**（PC とスマホで、同じ記録になる）。
+// アカウントは「あつまれ」の物をそのまま使う（ログイン・登録は server.js の /api/auth/）。ここは、だれがログインしているかを見るだけ。
 //
-//   GET    /kamikiri/api/save          … 預けてある記録。{ ok, data, at }（無ければ data は null）
-//   PUT    /kamikiri/api/save { data } … 預ける。はじめての端末には、ここで番号（cookie）を渡す
-//   DELETE /kamikiri/api/save          … 消す（画面の「記録を消す」）
-//   POST   /kamikiri/api/code { data } … 引っこし番号を出す（8けた・24時間）
-//   POST   /kamikiri/api/take { code } … 引っこし番号で受け取る
+//   GET    /kamikiri/api/save                … 預けてある記録。{ ok, data, at, user, wipe, dev }
+//            user … ログインしている人 { id, name }（していなければ null）。wipe … 「記録を消す」をした時刻（ほかの端末にも消してもらう）
+//            dev  … ログインした人の端末に、ログインする前から預けてあった記録（まだアカウントに入れていない分）
+//   PUT    /kamikiri/api/save { data, base, u } … 預ける。はじめての端末には、ここで番号（cookie）を渡す
+//            base … 受け取った時の at。ほかの端末が先に預けていたら、上書きせずに 409 { why:'old', data, at } を返す（画面が合わせてから、もう一度送る）
+//            u    … この記録の持ち主（画面の覚え）。いまログインしている人とちがえば、409 { why:'who', … }
+//   DELETE /kamikiri/api/save                … 消す（画面の「記録を消す」）
+//   POST   /kamikiri/api/code { data }       … 引っこし番号を出す（8けた・24時間）
+//   POST   /kamikiri/api/take { code }       … 引っこし番号で受け取る
 //
 // ・端末の見分けは cookie の番号だけ（HttpOnly・当てられない長さ）。DB には、番号そのものではなく、その SHA-256 を置く
+// ・base の無い頼み（v2.40 までの画面が開いたままの端末）は、ログインしていても、端末の分として預かる。アカウントの記録を、古い画面が上書きしないように
 // ・中身は点数・設定・見つけた物だけ。**名前は端末が外してから送る**（ここでも外す）
 // ・中身の意味は知らない。大きさと形（オブジェクトか）だけを見る。受け取った端末が、使う前に項目ごとに確かめる
 // ・400日さわっていない記録は消す。数が多すぎる時は、古い順に消す
@@ -65,25 +72,38 @@ function createKamikiriStore(db, opts) {
     cOld: db.prepare('DELETE FROM kamikiri_codes WHERE until < ? OR left <= 0'),
     cCount: db.prepare('SELECT COUNT(*) AS n FROM kamikiri_codes')
   };
-  /** 預けてよい形か。よければ文字列、だめなら null */
-  function pack(data) {
+  /** 預けてよい形か。よければ文字列、だめなら null。sat … 途中の1回（save）を、端末が書いた時刻。wipe … 前に「記録を消す」をした時刻 */
+  function pack(data, wipe) {
     if (!isObj(data) || !isObj(data.meta)) return null;
     const meta = Object.assign({}, data.meta);
     delete meta.name;
-    const s = JSON.stringify({ meta, save: isObj(data.save) ? data.save : null });
+    const o = { meta, save: isObj(data.save) ? data.save : null }, sat = Math.floor(Number(data.sat));
+    if (sat > 0 && sat < 1e14) o.sat = sat;
+    if (wipe) o.wipe = wipe;
+    const s = JSON.stringify(o);
     return Buffer.byteLength(s) <= L.bytes ? s : null;
   }
+  const ACC = (uid) => 'user:' + uid;   // アカウントの分の番号（端末の番号は16進32けたなので、ぶつからない）
   return {
-    limits: L,
+    limits: L, ACC,
     get(id) { const r = q.get.get(sha(id)); return r ? { data: JSON.parse(r.data), at: r.at } : null; },
-    put(id, data) {
-      const s = pack(data); if (!s) return null;
-      const key = sha(id), at = now();
-      if (!q.get.get(key)) { const over = q.count.get().n + 1 - L.rows; if (over > 0) q.trim.run(over); }
+    /** 預ける。{ at } か { why, … }。base を渡した時は、それより新しい物があれば上書きしない */
+    put(id, data, base) {
+      const key = sha(id), r = q.get.get(key), old = r && JSON.parse(r.data), s = pack(data, old && old.wipe);
+      if (!s) return { why: 'shape' };
+      if (r && base !== undefined && base !== r.at) return { why: 'old', data: old, at: r.at };
+      if (!r) { const over = q.count.get().n + 1 - L.rows; if (over > 0) q.trim.run(over); }
+      const at = r ? Math.max(now(), r.at + 1) : now();       // 同じ時刻に2回来ても、かならず進む
       q.put.run(key, s, at);
-      return at;
+      return { at };
     },
     del(id) { q.del.run(sha(id)); },
+    /** アカウントの「記録を消す」。消した時刻だけを残して、ほかの端末が古い記録を持ってきても、そこで気づけるようにする */
+    wipe(id) {
+      const key = sha(id), r = q.get.get(key), t = r ? Math.max(now(), r.at + 1) : now();
+      q.put.run(key, JSON.stringify({ meta: {}, save: null, sat: t, wipe: t }), t);
+      return t;
+    },
     code(data) {
       const s = pack(data); if (!s) return null;
       q.cOld.run(now());
@@ -131,22 +151,46 @@ function mountKamikiriSave(app, opts) {
     try { fn(req, res); } catch (e) { console.error('[kamikiri] 記録の受け渡しで例外:', e.message); if (!res.headersSent) res.status(500).json({ ok: false, why: 'error' }); }
   };
   const no = (res, status, why) => res.status(status).json({ ok: false, why });
+  // いまログインしている人。セッション（server.js）の番号から、見せる名前を引く
+  let row = null;
+  const userOf = o.user || ((req) => {
+    const uid = req.session && req.session.userId;
+    if (!uid || !o.db) return null;
+    if (!row) row = o.db.prepare('SELECT id, username, display_name FROM users WHERE id = ?');
+    const u = row.get(uid);
+    return u ? { id: u.id, name: u.display_name || u.username } : null;
+  });
+  const has = (r) => !!r && Object.keys(r.data.meta).length > 0;      // 消したしるしだけの行は、記録ではない
+  const out = (r) => (has(r) ? r.data : null);
 
   app.get('/kamikiri/api/save', guard((req, res) => {
-    const id = idOf(req), r = id && store.get(id);
-    if (r) give(res, id);                                   // 開くたびに、cookie の期限をのばす
-    res.json({ ok: true, data: r ? r.data : null, at: r ? r.at : 0 });
+    const id = idOf(req), dev = id && store.get(id), user = userOf(req);
+    if (dev) give(res, id);                                 // 開くたびに、cookie の期限をのばす
+    if (!user) return res.json({ ok: true, data: out(dev), at: dev ? dev.at : 0, user: null });
+    const r = store.get(store.ACC(user.id));
+    return res.json({ ok: true, data: out(r), at: r ? r.at : 0, user, wipe: (r && r.data.wipe) || 0, dev: out(dev) });
   }));
   app.put('/kamikiri/api/save', guard((req, res) => {
+    const b = isObj(req.body) ? req.body : {}, user = b.base === undefined ? null : userOf(req);
     let id = idOf(req);
-    if (tooMany(req, 'puts') || (!id && tooMany(req, 'fresh'))) return no(res, 429, 'busy');
-    if (!id) id = crypto.randomBytes(16).toString('hex');
-    const at = store.put(id, req.body && req.body.data);
-    if (!at) return no(res, 400, 'shape');
-    give(res, id);
-    res.json({ ok: true, at });
+    if (tooMany(req, 'puts') || (!id && !user && tooMany(req, 'fresh'))) return no(res, 429, 'busy');
+    if (!id && !user) id = crypto.randomBytes(16).toString('hex');
+    // u … 送ってきた記録が、だれの物か（画面の覚え）。別の人がログインしていたら、まぜない
+    if (user && b.u && b.u !== user.id) { const r = store.get(store.ACC(user.id)); return res.status(409).json({ ok: false, why: 'who', data: out(r), at: r ? r.at : 0, user, wipe: (r && r.data.wipe) || 0 }); }
+    const r = store.put(user ? store.ACC(user.id) : id, b.data, b.base);
+    if (r.why === 'old') return res.status(409).json({ ok: false, why: 'old', data: r.data, at: r.at, user, wipe: r.data.wipe || 0 });
+    if (r.why) return no(res, 400, r.why);
+    if (!user) give(res, id);
+    else if (id) { store.del(id); res.clearCookie(COOKIE, { path: '/kamikiri' }); }       // 端末の分は、もうアカウントに入った
+    return res.json({ ok: true, at: r.at, user });
   }));
-  app.delete('/kamikiri/api/save', guard((req, res) => { const id = idOf(req); if (id) store.del(id); res.json({ ok: true }); }));
+  app.delete('/kamikiri/api/save', guard((req, res) => {
+    const id = idOf(req), user = userOf(req);
+    if (id) store.del(id);
+    if (!user) return res.json({ ok: true });
+    const t = store.wipe(store.ACC(user.id));
+    return res.json({ ok: true, at: t, wipe: t, user });
+  }));
   app.post('/kamikiri/api/code', guard((req, res) => {
     if (tooMany(req, 'code')) return no(res, 429, 'busy');
     const c = store.code(req.body && req.body.data);

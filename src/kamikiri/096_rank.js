@@ -10,7 +10,7 @@ const rkOf=()=>RC?RC.id?'race'+RC.id:RC.vs?'':'race0:'+today():VS.on?'':G.daily?
 /* はじまり: 整理券をもらう。つづきからなら、前の整理券のまま */
 async function rkBegin(save){
   const me=++RK.run;Object.assign(RK,{id:'',b:WEB?rkOf():'',st:'',r:null,res:null,why:''});if(!RK.b)return;
-  if(save){RK.id=/^[0-9a-f]{32}$/.test(save.rk)?save.rk:'';if(!RK.id)RK.why='前の版で始めた回は、ランキングに入らない';return}
+  if(save){RK.id=/^[0-9a-f]{32}$/.test(save.rk)?save.rk:'';if(!RK.id)RK.why='前の版ではじめた回は、ランキングに入らない';return}
   for(const w of[0,1500,4000,9000]){if(w)await new Promise(r=>setTimeout(r,w));if(me!==RK.run)return;try{const o=await rkApi('POST','run',{b:RK.b});if(me===RK.run)RK.id=o.id;return}catch(e){if(e.st===400)return}}
 }
 const rkRes=()=>{
@@ -18,7 +18,7 @@ const rkRes=()=>{
   if(RC)return{...o,w:0,v:0,t:T(RC.t),gh:RC.rec};if(G.mode==='rush')return{...o,v:G.top?RUSH.length:max(0,G.wave-1),t};if(tally())return{...o,v:floor(stormN()),t};return{...o,v:floor(G.score),t:T(G.st.time)}};
 /* 終わり。quiet=結果の画面を出さない時(友だちとのレース) */
 function rkEnd(quiet){
-  if(!RK.b)return rkShow();if(G.cont)RK.why='途中からやり直した回は、ランキングに入らない';else if(G.endless)RK.why='「おかわり」の分は、ランキングに入らない';else if(!RK.id)RK.why=RK.why||'つながっていない時に始めた回は、ランキングに入らない';
+  if(!RK.b)return rkShow();if(G.cont)RK.why='途中からやり直した回は、ランキングに入らない';else if(G.endless)RK.why='「おかわり」の分は、ランキングに入らない';else if(!RK.id)RK.why=RK.why||'つながっていない時にはじめた回は、ランキングに入らない';
   if(RK.why){RK.st='no';return rkShow()}const q=rkRes();if(!RC&&!q.v){RK.b='';return rkShow()}RK.res={id:RK.id,...q};RK.id='';rkSend(quiet);
 }
 const rkQ=id=>store.set('rkq',[id,...store.get('rkq',[]).filter(q=>q!==id)].slice(0,20));      // 名前を付けた時に、いっしょにのせる分
@@ -36,7 +36,9 @@ async function rkNext(run){
 }
 /* 送れなかった結果は、次に開いた時にもう一度 */
 const rkKeep=(d,on)=>{const l=store.get('rkf',[]).filter(q=>q.id!==d.id);if(on)l.unshift(d);if(on||l.length!==store.get('rkf',[]).length)store.set('rkf',l.slice(0,5))};
-async function rkFlush(){for(const d of store.get('rkf',[])){try{const o=await rkApi('POST','add',d);if(o.anon)rkQ(d.id);rkKeep(d,false)}catch(e){if(e.st&&e.st<500&&e.st!==429)rkKeep(d,false);else return}}}
+/* 前の名前の分を、アカウントの名前にまとめる。つながらない時は、次に開いた時に */
+async function rkFold(){for(const k of store.get('rkj',[])){try{await rkApi('POST','join',{b:k})}catch(e){if(!e.st||e.st>=500||e.st===429)return}store.set('rkj',store.get('rkj',[]).filter(q=>q!==k));RV.c={}}}
+async function rkFlush(){rkFold();for(const d of store.get('rkf',[])){try{const o=await rkApi('POST','add',d);if(o.anon)rkQ(d.id);rkKeep(d,false)}catch(e){if(e.st&&e.st<500&&e.st!==429)rkKeep(d,false);else return}}}
 
 /* 名前を付ける */
 const RKW={empty:'名前を入れてね',long:'名前は8字まで',blocked:'この名前は使えない。ほかの名前にしてね',busy:'いま、こみあっている。少し待ってからもう一度'};

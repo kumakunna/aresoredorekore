@@ -355,7 +355,7 @@ const kamikiriRank = require('./kamikiri-rank').mountKamikiriRank(app, { db,
   owner: (req) => { const u = req.session && req.session.userId ? kkUser.get(req.session.userId) : null; return !!u && isTester(u.username); } });
 // カミキリ（/kamikiri/）の対戦の部屋。遊びは端末の中で動き、ここは部屋・合図・送った紙だけ（kamikiri-room.js）。協力の結果だけ、ランキングへ渡す
 require('./kamikiri-room').mountKamikiri(app, io, { onTeam: (r) => kamikiriRank.team(r.kind, r) });
-// カミキリの記録を預かる。ログインは要らない（端末の見分けは専用の cookie だけ）。あつまれの記録とは別（kamikiri-save.js）
+// カミキリの記録を預かる。ログインしている人はアカウントごと、していない人は端末ごと（専用の cookie）に1つ。あつまれの記録とは別（kamikiri-save.js）
 require('./kamikiri-save').mountKamikiriSave(app, { db });
 // 指示80 束2：箱に入れたゲーム（ガコン・ケタちがい…）の記録の控えを預かる（box-save.js）。ログインは要らない。人の名前は置かない
 require('./box-save').mountBoxSave(app, { db });

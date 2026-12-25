@@ -40,15 +40,16 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{A.unlock();if(WZ.on){if(e.pointerId===WZ.pid)wzUp();return}if(I&&e.pointerId===I.id)letGo()});
 cv.addEventListener('pointercancel',e=>{if(WZ.on&&e.pointerId===WZ.pid){wzUp();return}if(I&&e.pointerId===I.id)cancelAim()});
+for(const k of['touchend','click'])document.addEventListener(k,()=>A.unlock(),{capture:true,passive:true});      // iPhone は、指をはなした時と押した時にしか、音を出させてくれない
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('.scr'))e.preventDefault()},{passive:false});
 /* 1つ前へもどる(Esc と、スマホの「もどる」)。する事が無い時(タイトル)は false。hard=スマホの「もどる」 */
 function goBack(hard){
   if(!$('#gotS').hidden)gotClose();
-  else if(shown==='#pause'){if(hard&&!VS.on)toTitle();else pause(false)}else if(shown==='#set')closeSet();else if(shown==='#rank')closeRank();else if(shown==='#pbEnd')pbBack();
+  else if(shown==='#pause'){if(hard&&(!VS.on||VS.cpu))toTitle();else pause(false)}else if(shown==='#set')closeSet();else if(shown==='#acc')closeAcc();else if(shown==='#rank')closeRank();else if(shown==='#pbEnd')pbBack();else if(shown==='#rival')closeRv();
   else if(['#help','#box','#vs','#vsSite','#stat','#goal'].includes(shown)||hard&&shown==='#result')toTitle();
   else if(!shown&&G.phase==='title'){if(G.go)return true;if(P.hold)cancelAim();else if(G.scene==='title')return false;else begin(G.scene==='modes'?'back':G.scene==='ura'?'front':'mode')}
-  else if(shown&&shown.startsWith('#vs')){if(hard)toast('部屋をぬける時は「ぬける」を押してね',3)}
+  else if(shown&&shown.startsWith('#vs')){if(VS.cpu){if(!VS.on){rvDrop();openRv(RI.i)}}else if(hard)toast('部屋をぬける時は「ぬける」を押してね',3)}
   else if(P.hold)cancelAim();else pause(true);
   return true;
 }
@@ -64,15 +65,15 @@ document.addEventListener('keydown',e=>{
   else if(!shown&&G.phase==='title'&&!G.go&&(k==='enter'||k===' ')&&document.activeElement===document.body){const b=E.find(q=>q.btn==='new');if(b){const a=aimTo(b.x,b.y);a&&fireDash(a.dx,a.dy,a.len)}}
 });
 const click=(id,fn)=>$(id).addEventListener('click',()=>{A.unlock();fn()});
-const again=()=>{if(G.mode==='race'){startRace(G.course);return}RC=null;Q=[];PC=[];LAND=[];CUTS=[];if(G.mode==='pb')return pbAgain();const d=!!G.daily,mode=G.mode;G.mat=MODES[mode].ura?URA[0]:MATS[0];document.documentElement.style.setProperty('--mat',G.mat.bg);G.run=false;layout();P.x=W/2;P.y=H/2;newRun({daily:d,mode})};
+const again=()=>{if(VS.cpu){const i=RI.i;G.paused=false;show(null);rvStart(i);return}if(G.mode==='race'){startRace(G.course);return}RC=null;Q=[];PC=[];LAND=[];CUTS=[];if(G.mode==='pb')return pbAgain();const d=!!G.daily,mode=G.mode;G.mat=MODES[mode].ura?URA[0]:MATS[0];document.documentElement.style.setProperty('--mat',G.mat.bg);G.run=false;layout();P.x=W/2;P.y=H/2;newRun({daily:d,mode})};
 click('#bPause',()=>pause(true));$('#wz').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();A.unlock();wzGo()});$('#wz').addEventListener('click',e=>{if(!e.detail){A.unlock();wzGo()}});click('#bGo',()=>pause(false));click('#bRetry',again);click('#bQuit',toTitle);
 click('#bAgain',again);click('#pbAgain',pbAgain);click('#pbBack',pbBack);click('#pbTitle',toTitle);click('#bCont',retryBoss);click('#bTitle',toTitle);click('#bCopy',copyShare);click('#bSave',savePng);click('#bRe',reroll);
 click('#bMore',()=>{G.endless=true;$('#hud').hidden=false;openPick()});
 /* 下の帯: 押した札を切りはなしてから、その画面を開く */
 const ticket=(id,fn)=>click(id,()=>{const b=$(id);if(b.classList.contains('cut'))return;A.snip(2);buzz(8);if(calm){fn();return}b.classList.add('cut');setTimeout(()=>{b.classList.remove('cut');if(G.phase==='title'&&!G.go)fn()},150)});
 ticket('#bBox',()=>openBox());click('#bBoxX',toTitle);ticket('#bGoal',openGoal);click('#bGoalX',toTitle);ticket('#bStat',openStat);click('#bStatX',toTitle);ticket('#bRank',()=>openRank());ticket('#bHelp',openHelp);click('#bHelpX',toTitle);click('#skip',()=>G.prac&&endPractice());
-ticket('#bSet',openSet);click('#bSet2',openSet);click('#bSetX',closeSet);click('#setOut',outCode);ticket('#bShare',()=>shareGame());click('#bInst',async()=>{if(!inst)return;const q=inst;inst=null;q.prompt();const r=await q.userChoice.catch(()=>null);if(r?.outcome==='accepted')$('#appBox').hidden=true;else inst=q});click('#setLoad',inCode);click('#setWipe',wipeAll);click('#setDef',()=>{META.set={};META.ctl='abs';saveMeta();A.levels();applySet('q');applySet('mat');noPics();const f=setFrom;openSet();setFrom=f;setMsg('最初の設定にもどした')});
-click('#vsMake',()=>vsEnter('create'));click('#vsGoIn',()=>vsEnter('join'));click('#vsX',toTitle);click('#vsSiteX',toTitle);click('#vsLeave',toTitle);click('#vsQuitB',toTitle);
+ticket('#bAcc',()=>openAcc());click('#bAccX',()=>closeAcc());click('#bAccOut',accOut);click('#setAcc',()=>openAcc('#set'));click('#vsLogin',()=>{META.name=$('#vsName').value.trim();saveMeta();openAcc('#vs')});ticket('#bSet',openSet);click('#bSet2',openSet);click('#bSetX',closeSet);click('#setOut',outCode);ticket('#bShare',()=>shareGame());click('#bInst',async()=>{if(!inst)return;const q=inst;inst=null;q.prompt();const r=await q.userChoice.catch(()=>null);if(r?.outcome==='accepted')$('#appBox').hidden=true;else inst=q});click('#setLoad',inCode);click('#setWipe',wipeAll);click('#setDef',()=>{META.set={};META.ctl='abs';saveMeta();A.levels();applySet('q');applySet('mat');noPics();const f=setFrom;openSet();setFrom=f;setMsg('最初の設定にもどした')});
+click('#vsMake',()=>vsEnter('create'));click('#vsGoIn',()=>vsEnter('join'));click('#vsX',toTitle);click('#vsCpu',()=>{RI.res=null;openRv()});click('#rvGo',()=>rvStart(RI.at));click('#rvX',()=>closeRv());click('#vsSiteX',toTitle);click('#vsLeave',toTitle);click('#vsQuitB',toTitle);
 $('#vsRule').addEventListener('click',e=>{const b=e.target.closest('button'),r=VS.room;if(!b||b.disabled||!r)return;A.unlock();A.snip(1);ask('rule',{kind:b.dataset.kind||r.kind,course:b.dataset.course===undefined?r.course:+b.dataset.course})});
 click('#vsReady',()=>ask('ready',{on:!vsMe()?.ready}));click('#vsLink',()=>copyTo($('#vsLink'),`${location.origin}/kamikiri/?r=${VS.code}`,'リンクをコピー'));click('#vsCopy',()=>copyTo($('#vsCopy'),VS.code,'番号をコピー'));click('#vsNo',()=>copyTo($('#vsCopy'),VS.code,'番号をコピー'));
 for(const q of['#vsName','#vsCode'])$(q).addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)vsEnter($('#vsCode').value?'join':'create')});

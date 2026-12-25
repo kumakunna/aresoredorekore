@@ -1,0 +1,6 @@
+/* tools/box-fonts.js が作る（手で直さない）。使っている字だけの書体。ここに無い字は、端末の書体で出る。SIL Open Font License：OFL.txt */
+@font-face{font-family:"Dela Gothic One";font-weight:400;font-display:swap;src:url(dela.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:500;font-display:swap;src:url(zen-500.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url(zen-700.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url(zen-900.woff2) format("woff2")}
+@font-face{font-family:"Yusei Magic";font-weight:400;font-display:swap;src:url(yusei.woff2) format("woff2")}

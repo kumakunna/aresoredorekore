@@ -10,10 +10,10 @@ const WEEKS=[
   {id:'mag',t:'じしゃくの台',s:'着地すると、まわりの紙が寄ってくる。集めて、まとめて切る',mag:250,cnt:1.4,cap:1.35,mat:{bg:'#444a58',ln:'#d3daea',hue:['#ff5a3c','#5cc4f2','#ffd23c','#ff9fbd','#b7dc3c']}},
   {id:'dark',t:'停電',s:'明かりは、虫のまわりだけ。光る目をたよりに切る',dark:1,spd:.96,mat:{bg:'#1d2440',ln:'#8f9ad0',hue:['#ff6a4a','#ffd23c','#ff9fbd','#7fd4ff','#c9ef5a']}},
   {id:'fast',t:'早送り',s:'紙も、虫も、音楽も、早送り',fast:1.22,spd:1.5,cnt:1.15,mat:{bg:'#5b2a86',ln:'#e2c8ff',hue:['#ffd23c','#ff6a4a','#7fd4ff','#ff9fbd','#c9ef5a']}},
-  {id:'big',t:'巨大な紙',s:'紙が、ぜんぶ大きい。よける場所がせまい',big:1.7,cnt:.8,cap:.62,spd:.92,mul:1.4,mat:{bg:'#1f6b3a',ln:'#b9f0c4',hue:['#ff5a3c','#ffc12e','#ff9fbd','#5cc4f2','#ffe9c2']}},
+  {id:'big',t:'巨大な紙',s:'紙が、全部大きい。よける場所がせまい',big:1.7,cnt:.8,cap:.62,spd:.92,mul:1.4,mat:{bg:'#1f6b3a',ln:'#b9f0c4',hue:['#ff5a3c','#ffc12e','#ff9fbd','#5cc4f2','#ffe9c2']}},
   {id:'waza',t:'切り抜きまつり',s:'切り抜きのゲージが、4倍の速さでたまる',wzk:4,cnt:1.5,cap:1.5,spd:1.12,mat:{bg:'#8c2f5e',ln:'#ffc6de',hue:['#ffd23c','#7fd4ff','#fff1d0','#b7dc3c','#ff8a5c']}},
   {id:'one',t:'一撃',s:'体力は1つだけ。1回当たると、おわり。得点3倍',hp:-99,nohp:1,mul:3,spd:.98,mat:{bg:'#17181c',ln:'#ff7a5c',hue:['#ff5a3c','#ffd23c','#ffffff','#7fd4ff','#ff9fbd']}},
-  {id:'ply',t:'重ね折り',s:'紙が、ぜんぶ2枚重ね。1回で切れるのは、上の1枚だけ',ply:1,cnt:.72,cap:.68,spd:.95,mul:1.3,mat:{bg:'#6f5119',ln:'#ffe2a8',hue:['#ff5a3c','#5cc4f2','#ffe9c2','#ff9fbd','#b7dc3c']}},
+  {id:'ply',t:'重ね折り',s:'紙が、全部2枚重ね。1回で切れるのは、上の1枚だけ',ply:1,cnt:.72,cap:.68,spd:.95,mul:1.3,mat:{bg:'#6f5119',ln:'#ffe2a8',hue:['#ff5a3c','#5cc4f2','#ffe9c2','#ff9fbd','#b7dc3c']}},
   {id:'tool',t:'文房具まつり',s:'はじめに5つ、そのあとも2つずつ、文房具が選べる。紙も、はげしい',pk0:5,pk:2,slots:14,cnt:1.4,cap:1.4,spd:1.24,mat:{bg:'#2b4fa8',ln:'#c4d6ff',hue:['#ff5a3c','#ffc12e','#ff9fbd','#b7dc3c','#ffe9c2']}},
 ];
 const ymd=t=>t.getFullYear()*1e4+(t.getMonth()+1)*100+t.getDate();

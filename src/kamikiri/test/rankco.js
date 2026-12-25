@@ -1,5 +1,5 @@
 // 協力の結果を、ランキングにのせる通し(2台)
-const {SHOT}=require('./env');
+process.env.TU='1';const {SHOT}=require('./env');
 const {open}=require('./lib.js');const U=(process.env.U||'http://127.0.0.1:4391')+'/kamikiri/';let ng=0;const ok=(n,v,x='')=>{console.log((v?'○ ':'× ')+n,v?'':x);if(!v)ng++};(async()=>{
 const {b,c,p,errs}=await open({viewport:{width:390,height:780},hasTouch:true,isMobile:true,deviceScaleFactor:2});await p.close();const mk=async(ctx,name)=>{const q=await ctx.newPage();q.on('pageerror',e=>errs.push('PAGEERROR '+e.message));await q.goto(U);await q.evaluate(()=>{localStorage.setItem('kamikiri.meta','{"tips":{"practice":1,"race":1,"multi":1,"ply":1},"plays":3}')});await q.reload();await q.waitForTimeout(500);await q.evaluate(()=>__kami.openVs());await q.waitForTimeout(500);await q.fill('#vsName',name);return q};
 const A=await mk(c,'くま'),B=await mk(await b.newContext({viewport:{width:1000,height:640},locale:'ja-JP'}),'ねこ');await A.click('#vsMake');await A.waitForTimeout(500);const code=await A.textContent('#vsNo');await B.fill('#vsCode',code);await B.click('#vsGoIn');await B.waitForTimeout(400);

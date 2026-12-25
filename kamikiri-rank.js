@@ -10,6 +10,7 @@
 //   POST   /kamikiri/api/rank/old  { b, t, gh }       … ランキングができる前の、レースの最速。飛んだ記録がある時だけ・その台にまだ記録が無い時だけ
 //   GET    /kamikiri/api/rank/list?b=台               … 上から100人と、自分の順位
 //   GET    /kamikiri/api/rank/ghost?id=行             … レースの分身（飛んだ記録）
+//   POST   /kamikiri/api/rank/join { b }              … 同じ人の2つの鍵を、1つにまとめる（ログインして、PC とスマホの記録が合わさった時）。b の分を、自分（x-kk）の方へ移す
 //   DELETE /kamikiri/api/rank/me                      … 自分の分を、名前ごと全部消す
 //   DELETE /kamikiri/api/rank/row?id=行               … 1行消す。持ち主（server.js の isTester）だけ
 //
@@ -149,6 +150,8 @@ function createKamikiriRank(db, opts) {
     mates: db.prepare('SELECT p.name, r.who FROM kamikiri_rank r JOIN kamikiri_rank_who p ON p.id = r.who WHERE r.board = ? AND r.run = ? ORDER BY r.id'),
     ghost: db.prepare('SELECT r.gh, r.t, r.bug, r.col, r.board, p.name FROM kamikiri_rank r JOIN kamikiri_rank_who p ON p.id = r.who WHERE r.id = ?'),
     dropRow: db.prepare('DELETE FROM kamikiri_rank WHERE id = ?'),
+    rowsOf: db.prepare('SELECT id, board, v, t FROM kamikiri_rank WHERE who = ?'),
+    move: db.prepare('UPDATE kamikiri_rank SET who = ? WHERE id = ?'),
     dropWho: db.prepare('DELETE FROM kamikiri_rank WHERE who = ?'),
     days: db.prepare("SELECT DISTINCT board FROM kamikiri_rank WHERE board LIKE '%:%'"),
     dropBoard: db.prepare('DELETE FROM kamikiri_rank WHERE board = ?')
@@ -255,6 +258,21 @@ function createKamikiriRank(db, opts) {
       const r = q.ghost.get(int(id, 1, 1e12) || 0);
       return r && r.gh ? { ok: true, r: JSON.parse(r.gh), t: r.t, bug: r.bug, c: r.col, b: r.board, name: r.name } : { ok: false, why: 'none' };
     },
+    /** 2つの鍵を1つに。台ごとに、よい方だけを残す。両方の鍵を知っている人にしかできない */
+    join: db.transaction((key, from) => {
+      const a = key ? q.who.get(sha(key)) : null, b = from && from !== key ? q.who.get(sha(from)) : null;
+      if (!a) return { ok: false, why: 'shape' };
+      if (!b) return { ok: true, n: 0, name: a.name };
+      let n = 0;
+      for (const x of q.rowsOf.all(b.id)) {
+        const m = q.mine.get(x.board, a.id);
+        if (m && (m.v > x.v || (m.v === x.v && m.t <= x.t))) continue;
+        if (m) q.dropRow.run(m.id);
+        q.move.run(a.id, x.id); n += 1;
+      }
+      q.dropWho.run(b.id); q.whoDel.run(b.id);
+      return { ok: true, n, name: a.name };
+    }),
     drop(key) {
       const who = key ? q.who.get(sha(key)) : null;
       if (who) { q.dropWho.run(who.id); q.whoDel.run(who.id); }
@@ -313,6 +331,7 @@ function mountKamikiriRank(app, opts) {
   on('post', 'old', 'add', (req) => S.old(body(req), keyOf(req)));
   on('get', 'list', 'list', (req) => { const r = S.list(req.query.b, keyOf(req)); if (r.ok && owner(req)) r.owner = true; return r; });
   on('get', 'ghost', 'ghosts', (req) => S.ghost(req.query.id));
+  on('post', 'join', 'name', (req) => S.join(keyOf(req), /^[0-9a-f]{32}$/.test(String(body(req).b)) ? String(body(req).b) : null));
   on('delete', 'me', 'name', (req) => S.drop(keyOf(req)));
   on('delete', 'row', 'name', (req) => (owner(req) ? S.dropRow(req.query.id) : { ok: false, why: 'owner' }));
   return S;

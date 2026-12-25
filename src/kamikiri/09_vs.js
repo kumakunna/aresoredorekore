@@ -6,16 +6,20 @@ const VS={can:/^https?:$/.test(location.protocol)&&/\/kamikiri(\/|$)/.test(locat
 const PAL_NEWS=['#cfc9bb','#e9e4d8','#aaa493','#f7f3ea'];     // 相手から届く紙(新聞紙)
 MODES.vs={n:'対戦',d:'',hp:0,spd:1,cnt:1,cap:1,mul:1,ply:0,L:0,hide:1};
 const vsDef=n=>{const d=n>8?deep(n-8):WAVES[[2,3,5,6,7,9,10,11][n-1]];return{...d,n:round(d.n*.6),gap:d.gap*.9}};
+/* 同じ名前の人には、サーバーが ②③④⑤⑥⑦⑧ を付ける(ここに書いておくと、書体にも入る) */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`), vsMe=()=>VS.room?.players.find(p=>p.id===VS.me);
 const vsNote=t=>{const e=$('#vsNote');e.textContent=t||'';e.hidden=!t};
 const ask=(ev,d)=>new Promise(r=>{if(!VS.s)return r({ok:false});const t=setTimeout(()=>r({ok:false,why:'late'}),6000);VS.s.emit(ev,d||{},a=>{clearTimeout(t);r(a||{ok:false})})});
-const WHY={none:'その番号の部屋は見つからない',full:'満員(8人)で入れない',empty:'名前を入れてね',long:'名前は8字まで',blocked:'この名前は使えない。ほかの名前にしてね',busy:'いま部屋がいっぱい。少し待ってからもう一度',late:'返事が来ない。電波のよい所でもう一度'};
+const WHY={none:'その番号の部屋は見つからない',full:'満員(8人)で入れない',empty:'名前を入れてね',long:'名前は8字まで',blocked:'この名前は使えない。ほかの名前にしてね',busy:'いま部屋がいっぱい。少し待ってからもう一度',late:'返事が来ない。電波のよい所でもう一度',login:'部屋を作るには、ログインがいる',many:'開いている部屋が多すぎる。使っていない部屋から出てね',stopped:'このアカウントは、いま使えない'};
 
 function vsLoad(){                                          // つなぐための部品は、対戦する時だけ読みこむ
   if(window.io)return Promise.resolve();return new Promise((ok,ng)=>{const s=document.createElement('script');s.src='/socket.io/socket.io.js';s.onload=ok;s.onerror=()=>ng(new Error('load'));document.head.append(s)});
 }
 async function vsConnect(){
-  if(VS.s)return;await vsLoad();const s=VS.s=window.io('/kamikiri',{reconnectionDelay:500,reconnectionDelayMax:2500});      // はじめはふつうの通信でつなぎ、使えれば WebSocket に乗りかえる(WebSocket を止めている回線でも遊べる)
+  if(VS.s)return;await vsLoad();vsHook(VS.s=window.io('/kamikiri',{reconnectionDelay:500,reconnectionDelayMax:2500}))      // はじめはふつうの通信でつなぎ、使えれば WebSocket に乗りかえる(WebSocket を止めている回線でも遊べる)
+}
+/* 相手(部屋のサーバーか、ライバル)からの知らせを聞く */
+function vsHook(s){
   s.on('connect',async()=>{                                  // つなぎ直したら、同じ席へもどる。席がもう無ければ、入り直す
     if(!VS.code||!VS.me)return;const code=VS.code;let a=await ask('join',{code,id:VS.me,key:VS.key});if(a.ok&&CO&&VS.on)coSync(a.state);if(a.ok||VS.code!==code)return;
     if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:META.bug,c:lookN()});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);
@@ -40,16 +44,20 @@ async function vsConnect(){
   s.on('up',({id,by,name})=>{if(!CO)return;if(id===VS.me){if(P.st==='dead')coUp(name);return}const f=CO.f[id];if(!f)return;f.down=false;f.hp=2;if(f.tag){f.tag.dead=true;f.tag=null}if(by!==VS.me)toast(`${name} が ${f.name} を助けた`,2.6);vsFoes()});
 }
 const copyTo=async(b,t,back)=>{let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const i=document.createElement('textarea');i.value=t;i.style.cssText='position:fixed;opacity:0';document.body.append(i);i.select();try{ok=document.execCommand('copy')}catch{}i.remove()}b.textContent=ok?'コピーした':'コピーできなかった';clearTimeout(b.ct);b.ct=setTimeout(()=>b.textContent=back,1600)};
+/* 部屋を作るのは、ログインしている人だけ(決まりはサーバーの host-gate.js)。押してから断られるより、先に分かるように */
+const vsDoor=()=>{$('#vsMake').hidden=!ACC.u;$('#vsLog').hidden=!!ACC.u};
+/* だれとしてつなぐかは、つないだ時に決まる。ログインが変わったら、つなぎ直す */
+const vsAgain=()=>{vsDoor();if(VS.s&&!VS.code&&!VS.ent){VS.s.close();VS.s=null;if(shown==='#vs')vsConnect().catch(()=>{VS.s=null})}};
 async function openVs(code){
   if(!VS.can){$('#vsOpen').href=moveLink();show('#vsSite');return}
-  G.go=true;$('#vsName').value=META.name||'';$('#vsCode').value=code||'';vsNote('');show('#vs');
+  G.go=true;$('#vsName').value=META.name||'';$('#vsCode').value=code||'';vsNote('');vsDoor();show('#vs');
   try{await vsConnect()}catch{VS.s=null;vsNote('対戦のサーバーにつながらない。少し待ってからもう一度')}
 }
 async function vsEnter(ev){
   const name=$('#vsName').value.trim(),code=$('#vsCode').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/\D/g,'');META.name=name;saveMeta();
   if(ev==='join'&&code.length!==4){vsNote('4けたの部屋番号を入れてね');return}
-  vsNote('つないでいる…');try{await vsConnect()}catch{}const a=await ask(ev,{name,code,bug:META.bug,c:lookN()});
-  if(!a.ok){vsNote(WHY[a.why]||'つながらない。もう一度ためしてね');return}
+  vsNote('つないでいる…');VS.ent=1;try{await vsConnect()}catch{}const a=await ask(ev,{name,code,bug:META.bug,c:lookN()});VS.ent=0;
+  if(!a.ok){if(a.why==='login'){accSee(null);cloud.pull()}vsNote(WHY[a.why]||'つながらない。もう一度ためしてね');return}
   VS.me=a.id;VS.key=a.key;VS.code=a.code;VS.room=a.state;VS.list=VS.co=null;vsNote('');show('#vsRoom');vsLobby(true);
 }
 function vsLobby(first){
@@ -78,7 +86,7 @@ function vsSudden(lv,ms){                                      // 大詰め: 降
 }
 const vsSum=()=>VS.q.reduce((a,q)=>a+q.n,0);
 function vsTick(dt){
-  if(!VS.on)return;
+  if(!VS.on)return;if(VS.cpu){VS.cpu.tick(dt);if(!VS.on)return}
   if(VS.pow&&(VS.wait-=dt)<=0){                             // 切り終わったら、まとめて送る。届く途中の紙があれば、先に打ち消す
     let n=min(12,VS.pow),c=0;VS.pow=0;while(n&&VS.q.length){const q=VS.q[0],k=min(n,q.n);q.n-=k;n-=k;c+=k;if(!q.n)VS.q.shift()}
     if(c)say(P.x,P.y-46,`打ち消し ${c}枚`,18,{c:'#bfe9ff',life:1});
@@ -106,7 +114,7 @@ async function vsGoal(t,rec){
 const RIVAL=['#5cc4f2','#ffb81c','#ff8fb1','#b7dc3c','#b89cf0','#ff7a5c','#7fe0d0'], vsCol=id=>RIVAL[max(0,(VS.room?.players||[]).filter(p=>p.playing&&p.id!==VS.me).findIndex(p=>p.id===id))%7];      // 相手の色分け
 function vsOut(){VS.s?.emit('out',{});later(1.7,()=>{if(VS.on){show('#vsWatch');vsFoes()}})}
 function vsFoes(){
-  const r=VS.room;if(!r)return;if(CO){coFoes();return}const me=vsMe();if(r.kind==='race'||r.kind==='boss'){vsFoesR(r,me);return}const h=p=>`<span class="${p.alive?'':'out'}${p.hp<2&&p.alive?' low':''}">${esc(p.name)}<b>${p.alive?'♥'+(p.hp??4):(p.rank||'-')+'位'}</b></span>`,l=r.players.filter(p=>p.playing);
+  const r=VS.room;if(!r)return;if(CO){coFoes();return}const me=vsMe();if(r.kind==='race'||r.kind==='boss'){vsFoesR(r,me);return}const h=p=>{const hit=p.hp<(p.h0??p.hp);p.h0=p.hp;if(hit&&VS.cpu&&p.alive)A.tone(330,190,.13,.2,{type:'triangle'});return`<span class="${p.alive?'':'out'}${p.hp<2&&p.alive?' low':''}${hit?' hit':''}">${VS.cpu?`<img src="${RI.pic}" alt="">`:''}${esc(p.name)}<b>${p.alive?'♥'+(p.hp??4):(p.rank||'-')+'位'}</b></span>`},l=r.players.filter(p=>p.playing);
   if(!$('#foes').hidden)$('#foes').innerHTML=l.filter(p=>p.id!==VS.me).map(h).join('');
   if(shown==='#vsWatch')$('#vsWl').innerHTML=l.slice().sort((a,b)=>(a.rank||0)-(b.rank||0)).map(p=>`<li class="${p.alive?'':'off'}"><b>${esc(p.name)}</b><span>${p.alive?`体力 ${p.hp} ・ ${p.wave}枚目 ・ のこり${p.left??'-'}`:`${p.rank}位`}</span></li>`).join('');
   if(shown==='#vsWatch')$('#vsWh').textContent=me?.rank?`${me.rank}位でした`:'';
@@ -118,15 +126,15 @@ function vsFoesR(r,me){                                     // レースの時: 
   if(shown==='#vsWatch'){$('#vsWl').innerHTML=l.map((p,i)=>`<li><b>${p.ms?i+1+'位 ':''}${esc(p.name)}</b><span>${t(p)}</span></li>`).join('');$('#vsWh').textContent=me?.rank?`${me.rank}着でゴール`:''}
 }
 function vsEnd(list,why){
-  if(!VS.on)return;VS.on=false;VS.list=list;VS.why=why;ctAdd('vs');wearCt();setTimeout(trCheck,5200);const win=list[0]?.id===VS.me,go=vsBack;if(!RC){const up=bank(G.st.kills);if(up.b>up.a)later(6,()=>toast(grew(up),5))}
+  if(!VS.on)return;VS.on=false;VS.list=list;VS.why=why;if(!VS.cpu)ctAdd('vs');wearCt();if(!VS.cpu)setTimeout(trCheck,5200);const win=list[0]?.id===VS.me,go=VS.cpu?rvBack:vsBack;if(VS.cpu)rvEnd(win);if(!RC){const up=bank(G.st.kills);if(up.b>up.a)later(6,()=>toast(grew(up),5))}
   if(RC?.vs||G.mode==='bv'){const m=list.find(p=>p.id===VS.me),ga=RC?RC.st==='goal'&&(RC.ga||G.clock):VS.ga;if(win){META.vw=(META.vw||0)+1;saveMeta()}if(!ga){cancelAim();show(null);G.phase='winning';G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,400),96,why==='last'?'勝ち!':'時間切れ',{fs:46,sub:why==='last'?'ほかの人がぬけた':`${m?.rank||'?'}位`,e:{ghost:true}})};later(2.8,go)}else later(max(.2,3.2-(G.clock-ga)),go);return}
-  if(win&&P.st!=='dead'){show(null);cancelAim();G.phase='winning';A.chime([0,2,4,5,7,9,10]);BL=[];RG=[];VS.q=[];META.vw=(META.vw||0)+1;saveMeta();
-    for(let i=0;i<8;i++)later(.1+i*.2,()=>confetti(R(.1,.9)*W,R(.1,.8)*H,24,[...G.mat.hue,'#fff'],300,2.4));later(.5,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,430),104,'勝ち!',{fs:54,sub:`${list.length}人中1位`,e:{ghost:true}})}});later(3.4,go)}
+  if(win&&P.st!=='dead'){show(null);cancelAim();G.phase='winning';A.chime([0,2,4,5,7,9,10]);BL=[];RG=[];VS.q=[];if(!VS.cpu)META.vw=(META.vw||0)+1;saveMeta();
+    for(let i=0;i<8;i++)later(.1+i*.2,()=>confetti(R(.1,.9)*W,R(.1,.8)*H,24,[...G.mat.hue,'#fff'],300,2.4));later(.5,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,430),104,'勝ち!',{fs:54,sub:VS.cpu?`${list[1].name}に勝った`:`${list.length}人中1位`,e:{ghost:true}})}});later(3.4,go)}
   else if(P.st!=='dead'&&!shown){cancelAim();G.phase='winning';BL=[];RG=[];const r=list.find(p=>p.id===VS.me)?.rank;G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,400),96,'時間切れ',{fs:46,sub:`${r}位(送った枚数で決着)`,e:{ghost:true}})};later(3,go)}
   else later(.2,go);
 }
 function vsQuit(){VS.on=false;CO=null;if(RC)RC.vs=false;HOOK.cut=HOOK.dead=HOOK.pick=HOOK.tick=null;$('#foes').hidden=$('#pickBar').hidden=true;G.run=false}
-function vsLeave(){if(VS.code)VS.s?.emit('leave',{});vsQuit();VS.code=VS.me=VS.key='';VS.room=null;VS.list=VS.co=null}
+function vsLeave(){if(VS.cpu)rvDrop();if(VS.code)VS.s?.emit('leave',{});vsQuit();VS.code=VS.me=VS.key='';VS.room=null;VS.list=VS.co=null}
 function vsGone(t){vsLeave();toTitle();toast(t,4)}
 function drawVs(c){                                          // 届く途中の紙を、マットの上のふちに並べる
   if(VS.lv){const s=ceil((VS.end-performance.now())/1000);if(s>=0&&s<100)outline(c,`あと${s}`,W-34,18,s<11?24:17,s<11?'#ff6a4a':'#ffd23c')}

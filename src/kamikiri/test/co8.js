@@ -1,5 +1,5 @@
 // 協力を8人で。こわれないか・こみすぎないか
-const {SHOT}=require('./env');
+process.env.TU='1';const {SHOT}=require('./env');
 const {chromium}=require('./env').pw;const fs=require('fs');const U=(process.env.U||'http://127.0.0.1:4391')+'/kamikiri/';
 (async()=>{const b=await chromium.launch({executablePath:require('./env').CHROME,args:['--no-sandbox','--disable-gpu','--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});const errs=[],ps=[];
   for(let i=0;i<8;i++){const c=await b.newContext({viewport:i%3?{width:390,height:780}:{width:900,height:520},hasTouch:!!(i%3),isMobile:!!(i%3),locale:'ja-JP'});await c.addInitScript(()=>{try{localStorage.setItem('kamikiri.meta','{"tips":{"practice":1,"coop":1,"miss":1,"multi":1,"ply":1},"plays":3}')}catch{}});const p=await c.newPage();p.on('pageerror',e=>errs.push(i+' '+e.message));await p.route(/fonts\.g/,r=>r.abort());await p.goto(U);await p.waitForTimeout(300);await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});await p.evaluate(()=>__kami.openVs());await p.waitForTimeout(300);await p.fill('#vsName','なまえ'+(i+1)+'ばん');ps.push(p);if(!i){await p.click('#vsMake');await p.waitForTimeout(500);ps.code=await p.textContent('#vsNo')}else{await p.fill('#vsCode',ps.code);await p.click('#vsGoIn');await p.waitForTimeout(300)}}

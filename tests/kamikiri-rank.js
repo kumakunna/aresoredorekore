@@ -4,7 +4,8 @@
 //   1 整理券が無い・使い終わった・台がちがう物は、のらない
 //   2 名前を付けるまでは、だれの画面にも出ない。付けると、預けてあった分ものる
 //   3 1つの台に1人1行・よい方だけ。順位・同じ記録・名前の付けかえ
-//   4 うその止め方：たった時間より長い・多すぎる点・早すぎる全部・飛んだ記録と合わないレース
+//   4 うその止め方：たった時間より長い・多すぎる点・早すぎる全部・飛んだ記録と合わないレース。**うまい人の本物の記録は、ことわらない**
+//     端末に残っているレースの最速（前にことわった分・整理券が無い分）は、飛んだ記録で確かめて、よい時だけのる
 //   5 日替わりの台：となりの日まで・ない日・古い台の掃除
 //   6 協力：部屋が決めた数だけを使い、同じ1回は1行にまとまる
 //   7 DB に鍵そのものを残さない・名前の決まり・自分で全部消せる・1行消せるのは持ち主だけ・同じ人の2つの名前をまとめる
@@ -54,10 +55,10 @@ function startTestServer(opts) {
     resolve({ db, clock, S, phone, list, port, close: () => new Promise((r) => { if (srv.room) srv.room.stop(); if (srv.io) srv.io.close(); srv.close(r); if (srv.closeAllConnections) srv.closeAllConnections(); }) });
   }));
 }
-/** うそでない飛び方：1回 200 ずつ、間を gap 秒あけて len まで。belt … 止まっている間に運ばれる速さ */
-function flight(len, gap, belt) {
+/** うそでない飛び方：1回 200 ずつ、間を gap 秒あけて len まで。belt … 止まっている間に運ばれる速さ。go … 1回で進んだことにする長さ（200 より大きいと、うそ） */
+function flight(len, gap, belt, go) {
   const r = []; let at = 0.2, d = 0;
-  while (d < len) { d += 200 + Math.round((belt || 0) * gap); r.push([+at.toFixed(2), +(at + 200 / SPEED).toFixed(2), d, 0.5]); at += 200 / SPEED + gap; }
+  while (d < len) { d += (go || 200) + Math.round((belt || 0) * gap); r.push([+at.toFixed(2), +(at + 200 / SPEED).toFixed(2), d, 0.5]); at += 200 / SPEED + gap; }
   return { gh: r, t: Math.round(r[r.length - 1][1] * 1000) };
 }
 const names = (l) => l.rows.map((r) => r.p + r.names.join('＋') + r.v).join();
@@ -105,7 +106,7 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
     const go = async (b, res, el) => { const q = await a.ask('POST', 'run', { b }); s.clock.t += el * 1000; return a.ask('POST', 'add', Object.assign({ id: q.id }, res)); };
     assertEqual((await go('rush', { v: 9, t: 300000 }, 200)).why, 'odd', '200秒しかたっていないのに、300秒遊んだ');
     assert((await go('rush', { v: 9, t: 300000 }, 290)).ok, '整理券が少し遅れて届いた分は、ゆるす');
-    assertEqual((await go('rush', { v: 9, t: 30000 }, 40)).why, 'odd', '30秒で全勝'); assertEqual((await go('rush', { v: 10, t: 300000 }, 400)).why, 'odd', '10体'); assert((await go('storm', { v: 1000, t: 60000 }, 70)).ok); assertEqual((await go('storm', { v: 1001, t: 60000 }, 70)).why, 'odd'); assertEqual((await go('kami', { v: 1000, t: 20000 }, 70)).why, 'odd', '20秒で神を切った');
+    assertEqual((await go('rush', { v: 9, t: 15000 }, 40)).why, 'odd', '15秒で全勝'); assertEqual((await go('rush', { v: 10, t: 300000 }, 400)).why, 'odd', '10体'); assert((await go('storm', { v: 1000, t: 60000 }, 70)).ok); assertEqual((await go('storm', { v: 1001, t: 60000 }, 70)).why, 'odd'); assertEqual((await go('kami', { v: 1000, t: 10000 }, 70)).why, 'odd', '10秒で神を切った');
     assertEqual((await go('normal', { v: 99999999, t: 300000 }, 400)).why, 'odd', '点が多すぎる'); assertEqual((await go('normal', { v: 5000, t: 10 }, 400)).ok, true, 'はじまってすぐの点は通る');
     for (const v of [-1, 'x', '', null, undefined, 1e15, {}, [], [5], true]) assertEqual((await go('hless', { v, t: 60000 }, 70)).why, 'odd', 'v=' + String(v)); for (const t of [0, -5, 'x', undefined, 1e12]) assertEqual((await go('hless', { v: 5, t }, 70)).why, 'odd', 't=' + String(t));
     assertEqual((await s.list('normal')).rows.length, 1); await s.close();
@@ -117,15 +118,30 @@ const until = async (fn, what, ms) => { const end = Date.now() + (ms || 2500); f
     const id = (await s.list('race1')).rows[0].id, g = await s.phone().ask('GET', 'ghost?id=' + id); assert(g.ok); assertEqual(g.t, G.t); assertEqual(g.r.length, G.gh.length); assertEqual(g.name + g.b, 'あおrace1');
     const bad = (o, why, el) => a.play('race1', Object.assign({}, G, o), el || sec(G)).then((z) => assertEqual(z.why, 'odd', why));
     await bad({ gh: undefined }, '記録なし'); await bad(flight(12000, 0.25), 'ゴールの手前で終わっている'); await bad({ gh: G.gh.slice(0, 40) }, '途中まで'); await bad({ t: G.t - 2000 }, 'タイムだけ2秒速い'); await bad({ gh: G.gh.map((z, i) => (i < 9 ? z : [z[0], z[1], z[2] + 900, z[3]])) }, '途中でわざと先へ'); await bad({ gh: G.gh.map((z) => [z[0], z[1], 'x', z[3]]) }, '字がまざる'); await bad({ gh: G.gh.map((z) => [z[0] / 3, z[1] / 3, z[2], z[3]]), t: Math.round(G.t / 3) }, '3倍の速さ');
-    await bad(flight(14000, 0.0001), '休まず飛び続ける', 9); await bad({ gh: Array(2000).fill([1, 1, 1, 0.5]) }, '長すぎる');
+    await bad(flight(14000, 0.0001, 0, 500), '1回ごとのゆるみを、全部ごまかしに使った', 9); await bad({ gh: Array(2000).fill([1, 1, 1, 0.5]) }, '長すぎる');
     { const K = flight(20000, 0.6, 330), L = flight(14000, 0.6, 330), M = flight(20000, 0.6, 900); assert((await a.play('race4', K, sec(K))).ok, 'ベルトで運ばれた分は、ゆるす'); assertEqual((await a.play('race1', L, sec(L))).why, 'odd', 'ベルトの無いコースでは、だめ'); assertEqual((await a.play('race4', M, sec(M))).why, 'odd', 'ベルトより速く運ばれた'); const N = flight(32000, 0.3); assert((await a.play('race5', N, sec(N))).ok, '高速道路'); }
     for (const k of ['0', '999', 'x', '', '1e99']) assertEqual((await a.ask('GET', 'ghost?id=' + k)).status, 404, 'ghost ' + k); await s.close();
   });
 
-  await r.test('4 ランキングができる前のレースの記録：飛んだ記録がある時だけ・まだ記録の無い台にだけ、印を付けてのせる', async () => {
-    const s = await startTestServer(), a = s.phone(), F = flight(18000, 0.3), old = (o) => a.ask('POST', 'old', Object.assign({ b: 'race2', bug: 'ruri' }, F, o)); assertEqual((await old()).why, 'shape', '名前がまだの人'); await a.name('あか');
-    assertEqual((await old({ gh: undefined })).why, 'odd', '飛んだ記録なし'); assertEqual((await old({ t: F.t - 3000 })).why, 'odd', 'タイムが合わない'); for (const b of ['normal', 'race0:20261224', 'coop', 'x', null]) assertEqual((await old({ b })).why, 'shape', String(b));
-    const q = await old(); assert(q.ok && q.first); const l = await s.list('race2'); assertEqual(l.rows[0].w, 1, '前の記録の印'); assertEqual((await old(flight(18000, 0.1))).why, 'used', '2回目は通らない'); assert((await a.play('race2', flight(18000, 0.2), 60)).best); assertEqual((await s.list('race2')).rows[0].w, 0, '新しい記録なら、印は消える'); await s.close();
+  // 2026-12-25：レースの線を「自動プレイヤーより少し速い所」に引いていて、工作室の 5.60秒と 5.76秒（どちらも本物）をことわっていた
+  await r.test('4 うまい人の本物の記録を、ことわらない：どのコースも、着いたコマで次を飛び続けたタイムまで通る', async () => {
+    const s = await startTestServer(), a = s.phone(); await a.name('あか');
+    const pro = (len, end) => { const n = Math.ceil(len / 260), hop = 260 / SPEED, gap = (end - n * hop) / (n - 1), r = []; assert(gap >= 0, 'この速さは出せない'); for (let i = 0; i < n; i++) { const at = i * (hop + gap); r.push([+at.toFixed(2), +(at + hop).toFixed(2), (i + 1) * 260, 0.5]); } return { gh: r, t: Math.round(end * 1000) }; };
+    for (const end of [5.76, 5.6, 5.3, 5.0]) { const q = await a.play('race1', pro(14000, end), 9); assert(q.ok && q.best, '工作室 ' + end + '秒：' + q.why); assertEqual(q.t, Math.round(end * 1000)); }
+    for (const [b, D] of Object.entries(BOARDS)) if (D.len) { const x = b + (D.day ? ':20261224' : ''), n = Math.ceil(D.len / 260), f = pro(D.len, n * 260 / SPEED + (n - 1) / 60); const q = await a.play(x, f, 30); assert(q.ok && (q.best || b === 'race1'), x + ' ' + f.t + 'ミリ秒：' + q.why); assertEqual((await a.ask('POST', 'old', Object.assign({ b: x }, f))).ok, true, x + '（端末に残っている分として）'); }
+    { const tiny = Array.from({ length: 500 }, (_, i) => [i / 500, i / 500, (i + 1) * 29, 0.5]), g = await a.play('race1', { gh: tiny, t: 1000 }, 9); assertEqual(g.why, 'odd', '休まず飛び続けても、4.83秒はかかる（小さなずれを500回ためて、1秒でゴール）'); }
+    const slow = (len, rest, belt) => { const f = flight(len - 300, 0.3, belt); return { gh: f.gh, t: f.t + rest * 1000 }; }; assert((await a.play('race4', slow(20000, 1.2, 330), 90)).ok !== false, 'ベルトに乗ったまま、ゴールした人'); assertEqual((await a.play('race1', slow(14000, 1.2), 90)).why, 'odd', 'ベルトの無いコースで、止まったままゴール'); { const f = flight(14000, 0.2); assertEqual((await a.play('race1', { gh: f.gh, t: f.t + 1500 }, 90)).why, 'odd', 'ゴールしてから、1.5秒もたったタイム'); }
+    for (const [b, v, t] of [['rush', 9, 60000], ['storm', 1000, 20000], ['kami', 1000, 30000], ['normal', 3000000, 200000], ['ultra', 90000000, 200000], ['hless', 900000000, 400000]]) assert((await a.play(b, { v, t }, 400)).ok, b + ' のとても強い人');
+    await s.close();
+  });
+
+  await r.test('4 端末に残っているレースの最速：飛んだ記録がある時だけ・いまの記録よりよい時だけ、のせる（前にことわった分・ランキングができる前の分）', async () => {
+    const s = await startTestServer(), a = s.phone(), F = flight(18000, 0.3), old = (o) => a.ask('POST', 'old', Object.assign({ b: 'race2', bug: 'ruri', c: 101 }, F, o)); assertEqual((await old()).why, 'shape', '名前がまだの人'); await a.name('あか');
+    assertEqual((await old({ gh: undefined })).why, 'odd', '飛んだ記録なし'); assertEqual((await old({ t: F.t - 3000 })).why, 'odd', 'タイムが合わない'); for (const b of ['normal', 'daily:20261224', 'race0', 'coop', 'x', null]) assertEqual((await old({ b })).why, 'shape', String(b));
+    const q = await old(); assert(q.ok && q.first && q.best && q.place === 1, JSON.stringify(q)); const l = await s.list('race2'); assertEqual(l.rows[0].w + l.rows[0].bug + l.rows[0].c + l.rows[0].gh, '1ruri101true', '整理券なしのしるし・虫と見た目・飛んだ記録');
+    const same = await old(); assert(same.ok && !same.best, '同じ物をもう一度送っても、何も変わらない'); const worse = await old(flight(18000, 0.4)); assert(worse.ok && !worse.best && worse.t === F.t, 'おそい物では、上書きしない'); assertEqual((await s.list('race2')).rows.length, 1);
+    const G = flight(18000, 0.01), up = await old(G); assert(up.ok && up.best && up.t === G.t, '速い物なら、置きかわる：' + up.why); await a.play('race2', flight(18000, 0.2), 60); assertEqual((await s.list('race2')).rows[0].t, G.t); assert((await a.play('race2', flight(18000, 0), 60)).best); assertEqual((await s.list('race2')).rows[0].w, 0, '整理券のある記録になれば、しるしは消える');
+    const day = async (k) => { const z = await a.ask('POST', 'old', Object.assign({ b: 'race0:' + k }, flight(16000, 0.1))); return z.ok ? 'ok' : z.why; }; assertEqual([await day(20261224), await day(20261223), await day(20261217), await day(20261216), await day(20261226)].join(), 'ok,ok,ok,day,day', '日替わりのコースは、7日前の分まで'); await s.close();
   });
 
   await r.test('5 日替わり：きょうと、となりの日だけ始められる。日ごとに別の台で、60日で消える', async () => {

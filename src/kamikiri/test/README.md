@@ -27,9 +27,9 @@
 | `phrase` | 文が、言葉の途中で折れていないか（`WK=1` で iPhone と同じ種類。先に `vsdev.js` を立てる） |
 | `goal`・`week`・`back` | トロフィーと着がえとお知らせ・今週のお題とボス練習・スマホの「もどる」 |
 | `waza`・`bugs6`・`sixshot`・`rush`・`ura`・`uraend`・`uhover`・`godfair` | わざ・虫・ボスラッシュ・裏のモード・神切り |
-| `raceflow`・`racetouch`・`racebug`・`rankghost` | レース。`rankghost` は、本物の走りの記録をサーバーがこばまないか |
+| `raceflow`・`racetouch`・`racebug`・`rankghost` | レース。`rankghost` は、本物の走りの記録をサーバーがこばまないか（着いたコマで次を飛ぶ、いちばん速い腕 `tas` まで） |
 | `vs`・`vs8`・`vsre`・`vsrace`・`vscoop`・`cowake`・`co8` | 対戦と協力（2〜8台） |
-| `web`・`vault`・`rankui`・`rankco`・`rknext` | 記録を預ける・消えにくくする・ランキング。`rank*` と `rknext` は、立てたばかりのサーバーで回す（前の記録がまざると、順位がずれる） |
+| `web`・`vault`・`rankui`・`rankbest`・`rankco`・`rknext` | 記録を預ける・消えにくくする・ランキング。`rank*` と `rknext` は、立てたばかりのサーバーで回す（前の記録がまざると、順位がずれる）。`rankbest` は、速いレースの記録が、どの道からでものるか（ことわられた分・整理券が間に合わない時・ランキングより前の分） |
 | `newbie`・`memlive`・`cvcount` | はじめての人が見る順の写真・本当の速さで遊んだ時のメモリ・新しく作る絵の数（合否は無い） |
 | `weeksim`・`coursesim`・`kamisim`・`bossim`・`cpusim` | 自動の虫に何回も遊ばせて、強さや点を測る（合否は無い） |
 

@@ -37,7 +37,7 @@ async function accGo(){
   try{
     await auth(mk?'register':'login',{username:u,password:p,...(mk&&f.c.value.trim()?{code:f.c.value.trim()}:{})});f.p.value='';document.activeElement?.blur?.();
     for(let i=0;i<40&&cloud.busy;i++)await new Promise(r=>setTimeout(r,100));      // 預けている途中なら、終わるのを待つ
-    const ok=await cloud.pull();A.chime([2,4,7,9]);const say=ok?cloud.msg||'ログインした':'ログインした。記録は、つながった時に合わせる',vs=ACC.from==='#vs'&&shown==='#acc';if(vs){closeAcc();toast(say,4)}else if(shown==='#acc')accDraw(say);if(ok){await cloud.push();if(shown==='#acc')accDraw(say)}      // 部屋を作りに来た人は、そのまま「友だちと遊ぶ」へもどす
+    const ok=await cloud.pull();A.chime([2,4,7,9]);const say=ok?cloud.msg||'ログインした':'ログインした。記録は、つながった時に合わせる',vs=ACC.from==='#vs'&&shown==='#acc';if(vs){closeAcc();toast(say,4)}else if(shown==='#acc')accDraw(say);if(ok){await cloud.push();if(shown==='#acc')accDraw(say);rkFlush()}      // 部屋を作りに来た人は、そのまま「友だちと遊ぶ」へもどす
   }catch(e){
     er.textContent=e.say||(e.st===429?'何度もまちがえたので、少し待ってからもう一度':e.st?'いまは入れない。少し待ってからもう一度':'つながらない。電波のよい所でもう一度');if(mk&&e.st===403){ACC.code=true;$('#accC').hidden=false}
     const s=$('#accF');s.classList.remove('no');void s.offsetWidth;s.classList.add('no');

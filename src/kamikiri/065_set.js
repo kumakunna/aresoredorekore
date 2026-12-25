@@ -80,7 +80,7 @@ const wipeAsk=on=>{wipeT=on?1:0;$('#setWipe').textContent=on?'本当に消す(�
 /* この端末の記録を、まっさらにする(設定は残す)。name=部屋で使う名前も残すか */
 function blank(name){
   const keep={set:META.set,ctl:META.ctl,...(name&&META.name?{name:META.name}:{})};for(const k of Object.keys(META))delete META[k];Object.assign(META,JSON.parse(JSON.stringify(META0)),keep);
-  lookWas=lookKey();GOT.l=[];GOT.pop=[];store.set('rkq',[]);store.set('rkf',[]);RV.c={};saveMeta();store.set('save',null,0);
+  lookWas=lookKey();GOT.l=[];GOT.pop=[];for(const k of['rkq','rkf','rkx','rkj'])store.set(k,[]);store.set('rkb',{});COURSE.forEach((_,i)=>store.set('gh'+i,null));RV.c={};saveMeta();store.set('save',null,0);      // レースの飛んだ記録も消す(つぎの人の名前で、ランキングにのってしまわないように)
 }
 async function wipeAll(){if(!wipeT){wipeAsk(true);return}if(WEB){try{if(META.rk)await rkApi('DELETE','me')}catch{wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}}if(WEB&&!await cloud.drop()){wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}cloud.mute++;blank(true);if(WEB&&cloud.acc){META.acc=cloud.acc;saveMeta()}cloud.mute--;wipeAsk(false);setMsg(WEB?ACC.u?'記録を消した。ランキングの分と、同じアカウントのほかの端末の分も消える':'記録を消した。ランキングにのせた分も消えた':'記録を消した')}
 

@@ -369,8 +369,24 @@ async function つぎの人へ(t) {
       assertNoErrors(t.errors, n + '人'); t.終わる();
     }
     { const t = await えらぶ所まで(名.slice(0, 6), 'ai'); await 準備まで(t); assertEqual(字(t, 'readyEst'), '⏳ 1回 だいたい 3分', 'AI が説明する時は、何人いても3分'); t.終わる(); }
+    // ずっと同じ人が説明する時は、6人でも3分（全員に回らないので、短くするわけが無い）
+    { const t = await えらぶ所まで(名.slice(0, 6), 'normal'); click(t.doc, 'modeNextBtn');
+      for (let i = 0; i < 9 && 今(t) !== 'scr-set-describer'; i++) { t.doc.querySelector('#' + 今(t) + ' [data-wiz-next]').click(); await sleep(t.win, 40); }
+      Array.from(t.doc.querySelectorAll('#describerChips .hp-chip')).find((x) => x.textContent === 'びび').click();
+      t.doc.querySelector('#scr-set-describer [data-wiz-next]').click(); await sleep(t.win, 60); if (今(t) === 'scr-mode-rules') { click(t.doc, 'rulesStartBtn'); await sleep(t.win, 40); }
+      await waitScreen(t.win, t.doc, 'scr-ready', 3000); assertEqual(字(t, 'readyEst'), '⏳ 1回 だいたい 3分', 'ずっと同じ人（6人）');
+      長押し(t); await 渡って始める(t); assertEqual(時計(t), '03:00', 'ずっと同じ人の時計'); t.終わる(); }
     // 「（1人 2分）」は、まん中で折らない（390 で「（1人／2分）」になっていた）
     { const t = await えらぶ所まで(名.slice(0, 4)); await 準備まで(t); assertEqual((t.doc.querySelector('#readyEst .v2-nb') || {}).textContent, '（1人 2分）', '1つのまとまり'); assert(/\.ready-est \.v2-nb\{white-space:nowrap;\}/.test(fs.readFileSync(path.join(__dirname, '..', 'public/index.html'), 'utf8')), '折らない'); t.終わる(); }
+    const 足す = async (t, names) => {
+      click(t.doc, 'floatingGearBtn'); await sleep(t.win, 60); t.doc.querySelector('#setRootMenu [data-setpage="game"]').click(); await sleep(t.win, 60); t.doc.querySelector('#settingsOverlay [data-setpage="players"]').click(); await sleep(t.win, 80);
+      const 行 = () => t.doc.querySelectorAll('#setNameRows .set-name'); while (行().length < names.length) { click(t.doc, 'setPlayerPlusBtn'); await sleep(t.win, 10); }
+      names.forEach((n, i) => { if (n === null) return; 行()[i].value = n; 行()[i].dispatchEvent(new t.win.Event('input', { bubbles: true })); });
+      click(t.doc, 'applyPlayersBtn'); await sleep(t.win, 200); click(t.doc, 'closeSettingsBtn'); await sleep(t.win, 60);
+    };
+    // 「準備はいい？」で人を足すと、札の名前とめやすも、その場で変わる
+    { const t = await えらぶ所まで(名.slice(0, 4)); await 準備まで(t); await 足す(t, [null, null, null, null, 'えみ', 'ふみ']);
+      assertEqual(字(t, 'readyEst'), '⏳ 全員が1回ずつ説明して だいたい 11分（1人 1分半）', '足したあとのめやす'); assert(/えみ、ふみ/.test(字(t, 'readySummary')), '足した人の名前'); t.終わる(); }
     // 設定の画面：いまの人数の時間が、始めから選ばれている。さわらずに通っても、自分で決めたことにはしない
     const t = await えらぶ所まで(名.slice(0, 4), 'normal');
     click(t.doc, 'modeNextBtn');
@@ -385,13 +401,7 @@ async function つぎの人へ(t) {
     長押し(t); await 渡って始める(t); click(t.doc, 'endRoundBtn');
     await waitFor(t.win, () => 今(t) === 'scr-reveal', 6000, '番の終わり'); await つぎの人へ(t);
     // 1周のとちゅうで 6人になっても、この1周は同じ長さ。「もう1周」から 1分半
-    const 足す = async (names) => {
-      click(t.doc, 'floatingGearBtn'); await sleep(t.win, 60); t.doc.querySelector('#setRootMenu [data-setpage="game"]').click(); await sleep(t.win, 60); t.doc.querySelector('#settingsOverlay [data-setpage="players"]').click(); await sleep(t.win, 60);
-      const 行 = () => t.doc.querySelectorAll('#setNameRows .set-name'); while (行().length < names.length) { click(t.doc, 'setPlayerPlusBtn'); await sleep(t.win, 10); }
-      names.forEach((n, i) => { if (n === null) return; 行()[i].value = n; 行()[i].dispatchEvent(new t.win.Event('input', { bubbles: true })); });
-      click(t.doc, 'applyPlayersBtn'); await sleep(t.win, 200); click(t.doc, 'closeSettingsBtn'); await sleep(t.win, 60);
-    };
-    await 足す([null, null, null, null, 'えみ', 'ふみ']);
+    await 足す(t, [null, null, null, null, 'えみ', 'ふみ']);
     await 渡って始める(t); assertEqual(時計(t), '02:00', 'この1周は、同じ長さのまま'); click(t.doc, 'endRoundBtn');
     for (let i = 0; i < 4; i++) { await waitFor(t.win, () => 今(t) === 'scr-reveal', 6000, '番の終わり'); await つぎの人へ(t); await 番(t, []); }
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '結果');

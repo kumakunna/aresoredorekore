@@ -28553,7 +28553,8 @@
     var 分 = Math.floor(sec / 60), 秒 = sec % 60;
     return (分 ? 分 + '分' : '') + (分 && 秒 === 30 ? '半' : 秒 ? 秒 + '秒' : '');
   }
-  function enterReady(){
+  /** 「準備はいい？」の札（遊び方・名前・めやす）。⚙ で人を変えた時も、ここで書き直す（指示83。前は、変える前の名前のまま残っていた） */
+  function renderReady(){
     var names = state.players.map(function(p){ return p.name; }).join('、');
     // 第10弾：プリセット名（変更していれば「カスタム」）＋いま有効なオプションを見せる
     var tags = optionTags().map(function(t){
@@ -28567,6 +28568,9 @@
       '<div class="ready-est" id="readyEst">⏳ ' +
         (est.ひと番 ? '1回 だいたい ' : est.perRound ? '全員が1回ずつ説明して だいたい ' : 'だいたい ') + est.min + '分' + 一人 + '</div>' +
       (tags ? '<div class="opt-tag-row">'+tags+'</div>' : '');
+  }
+  function enterReady(){
+    renderReady();
     resetHoldRing();
     // 指示57：手渡しの「準備OKの前」はここ（2-4）。
     // 長押しでスタートする前に1回だけ聞く。**最初の1人だけ**——
@@ -33912,6 +33916,7 @@
     playerDraft = state.players.map(function(p){ return { name:p.name, handicap:!!p.handicap }; });
     playerDraftCount = playerDraft.length;
     initSettingsPlayers();
+    if((document.querySelector('.screen.active') || {}).id === 'scr-ready') renderReady();
     lapAfterMembers(説明中);
     UiKit.toast('プレイヤーを更新しました');
   });

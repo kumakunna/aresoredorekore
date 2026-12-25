@@ -391,7 +391,7 @@ async function つぎの人へ(t) {
     const t = await えらぶ所まで(名.slice(0, 4), 'normal');
     click(t.doc, 'modeNextBtn');
     for (let i = 0; i < 9 && 今(t) !== 'scr-set-timer'; i++) { t.doc.querySelector('#' + 今(t) + ' [data-wiz-next]').click(); await sleep(t.win, 40); }
-    assertEqual(字(t, 'timerPresets'), '1:00' + '1:30' + '2:00' + '3:00' + '5:00', 'えらべる長さ'); assertEqual(t.doc.querySelector('#timerPresets .on').dataset.sec, '120', '4人なら2分');
+    assertEqual(字(t, 'timerPresets'), '0:30' + '1:00' + '1:30' + '2:00' + '3:00' + '5:00', 'えらべる長さ'); assertEqual(t.doc.querySelector('#timerPresets .on').dataset.sec, '120', '4人なら2分');
     assert(/4人なら 2分くらい/.test(字(t, 'timerStepLead')), '説明の文（' + 字(t, 'timerStepLead') + '）');
     await sleep(t.win, 200);   // 並べた時の scroll が落ち着くまで
     for (let i = 0; i < 9 && /^scr-set-/.test(今(t)); i++) { t.doc.querySelector('#' + 今(t) + ' [data-wiz-next]').click(); await sleep(t.win, 40); }

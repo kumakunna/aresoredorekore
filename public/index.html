@@ -18432,7 +18432,7 @@
   // ---- タイマー設定画面（②：スクロール式ピッカー） ----
   var WHEEL_ITEM_H = 50;
   var TIMER_PRESETS = [30, 60, 180, 300, 600]; // 0:30 / 1:00 / 3:00 / 5:00 / 10:00
-  var TURN_PRESETS = [60, 90, 120, 180, 300];  // 指示83：1人の番の長さ（autoSec の3つが、必ず入っている）
+  var TURN_PRESETS = [30, 60, 90, 120, 180, 300];  // 指示83：1人の番の長さ（autoSec の3つが、必ず入っている。10分は、1人の番には長すぎるので外した）
   function buildWheel(col, max, value, min){
     min = min || 0;
     var html = '<div class="wheel-pad"></div>';

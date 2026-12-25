@@ -131,7 +131,7 @@ const BUGS=[
     wing:'#1f1c1a',head:'#1b1917',leg:'#24201d',ant:['#1b1917','#8a845c'],al:1.5,cut:'#ff9f8a',big:1.1,
     deco(c){for(const[col,l]of[['#c3be8c',[[4,-8.6,-1,-9,-4.6,-5.6,-1,-3.4],[-6.6,-9,-12,-7.6,-10.6,-4,-7,-5.2],[-14,-6,-18,-3,-14.4,-1,-12.2,-3.4]]],['#e5573f',[[4.6,-5.4,0,-2.8,-3.6,-.2,4.6,-.2],[-4.4,-4.8,-6,-1.6,-9.6,-.2,-5.6,-.2],[-5.4,-7.8,-6.4,-5.4,-9.4,-3.4,-7.6,-6.4],[-11.8,-6.4,-13.6,-4,-11.4,-1,-10,-3.2]]]]){c.fillStyle=col;for(const p of l){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<8;i+=2)c.lineTo(p[i],p[i+1]);c.fill()}}},
     neckDeco(c){c.fillStyle='#e5573f';for(const s of[-1,1]){c.beginPath();c.moveTo(5,s*1);c.lineTo(11,s*1.6);c.lineTo(9.4,s*4);c.lineTo(5.4,s*3.6);c.fill()}}},
-  {id:'modoki',name:'カミキリモドキ',hp:3,ch:3,range:1,width:1,regen:1,mult:1,mim:1,note:'ほかの虫のまねをする。だれのまねかは、1枚進むごとに変わる',un:'標本を8種あつめる',ok:()=>BUGS.filter(b=>!b.mim&&owned(b)).length>=8,
+  {id:'modoki',name:'カミキリモドキ',hp:3,ch:3,range:1,width:1,regen:1,mult:1,mim:1,note:'ほかの虫のまねをする。だれのまねかは、1枚進むごとに変わる',un:'標本を8種あつめる',ok:()=>BUGS.filter(b=>!b.mim&&found(b)).length>=8,
     wing:'#2f8f6e',head:'#e8922c',neck:'#e8922c',leg:'#c97a20',ant:['#5a3a1a','#5a3a1a'],al:.86,cut:'#bff5d8',sl:.8,
     deco(c){c.strokeStyle='rgba(8,50,40,.45)';c.lineWidth=.6;for(const y of[-2.4,-4.8,-7]){c.beginPath();c.moveTo(4,y);c.lineTo(-17,y*.55);c.stroke()}}},
   {id:'titan',name:'タイタンオオウスバカミキリ',sn:'タイタン',hp:5,ch:1,range:1.12,width:2.3,regen:1.3,mult:1,r:11.5,mand:1.7,note:'世界最大。刃がとても太い。からぶりすると、しばらく飛べない',un:'ウルトラハードで5枚目に着く',hint:'どこかの裏側に、大きな影がある',ok:()=>(META.rec.ultra?.w||0)>=5,
@@ -139,7 +139,7 @@ const BUGS=[
     deco(c){c.strokeStyle='rgba(255,205,150,.2)';c.lineWidth=.6;for(const y of[-1.8,-4,-6.2,-7.8]){c.beginPath();c.moveTo(4,y);c.quadraticCurveTo(-8,y-.6,-18,y*.4);c.stroke()}c.fillStyle='rgba(20,8,2,.35)';c.beginPath();c.moveTo(5,0);c.lineTo(5,-9);c.lineTo(1.4,-9);c.lineTo(3,0);c.fill()}},
 ];
 const DAILY=d=>d>=20261226?BUGS:BUGS.slice(0,9);             // 日替わりで選ばれる虫。新しい虫は、26日の分から(遊んでいる途中の日のコースを変えない)
-const bugOf=id=>BUGS.find(b=>b.id===id)||BUGS[0], owned=b=>!b.ok||b.ok();
+const bugOf=id=>BUGS.find(b=>b.id===id)||BUGS[0], found=b=>!b.ok||b.ok(), owned=b=>found(b)||keyOn(), myBug=()=>{const b=bugOf(META.bug);return owned(b)?b:BUGS[0]};      // found=本当に見つけた owned=使える myBug=いまの自分の虫(鍵が切れて使えなくなったら、はじめの虫)
 const wingPath=c=>{c.beginPath();c.moveTo(5,0);c.lineTo(5,-6.6);c.bezierCurveTo(1,-9.2,-12,-8.8,-18.6,-2.4);c.quadraticCurveTo(-20,-.8,-19.6,0);c.closePath()};
 const NECK=[0,4,-5.9,6.8,-6.6,8,-8.9,9.4,-6.2,12.4,-4.5,12.4,4.5,9.4,6.2,8,8.9,6.8,6.6,4,5.9];
 /* 頭を +x に向けて描く。open=はね(0〜1) jaw=あご(0〜1) walk=足の動き */

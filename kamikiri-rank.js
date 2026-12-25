@@ -7,7 +7,7 @@
 //   POST   /kamikiri/api/rank/run  { b }              … はじめる時に、整理券をもらう。{ ok, id }
 //   POST   /kamikiri/api/rank/add  { id, v, t, … }    … 終わった時に出す。名前がまだの人には、入れる順位だけ返して預かる
 //   POST   /kamikiri/api/rank/name { name, ids }      … 名前を付ける・変える。預けてある結果（ids）も、ここでのせる
-//   POST   /kamikiri/api/rank/old  { b, t, gh }       … ランキングができる前の、レースの最速。飛んだ記録がある時だけ・その台にまだ記録が無い時だけ
+//   POST   /kamikiri/api/rank/old  { b, t, gh }       … 端末に残っている、レースの最速。飛んだ記録がある時だけ・いまの記録よりよい時だけ（整理券はいらない）
 //   GET    /kamikiri/api/rank/list?b=台               … 上から100人と、自分の順位
 //   GET    /kamikiri/api/rank/ghost?id=行             … レースの分身（飛んだ記録）
 //   POST   /kamikiri/api/rank/join { b }              … 同じ人の2つの鍵を、1つにまとめる（ログインして、PC とスマホの記録が合わさった時）。b の分を、自分（x-kk）の方へ移す
@@ -20,6 +20,9 @@
 // ・協力の結果は、端末の言うことを聞かない。部屋（kamikiri-room.js）が決めた数を、整理券に書いておく
 // ・遊びは端末の中で動くので、うそを全部は防げない。ここで止めるのは、整理券の無い物・本当にたった時間より長い物・
 //   ありえない点数・飛んだ記録とタイムが合わないレース。すりぬけた物は、持ち主が1行ずつ消せる
+// ・「ありえない」の線は、遊びのしくみの上で、どうやっても出せない所に引く。自動プレイヤーや、ふつうの人の結果で決めない。
+//   （2026-12-25：レースの線を「自動プレイヤーより少し速い所」に引いていて、工作室の 5.60秒と 5.76秒——本物の記録——をことわっていた。
+//     うそを1つ通すより、本物を1つことわる方が悪い。迷ったら、ゆるい方にする）
 
 'use strict';
 
@@ -44,18 +47,18 @@ const SPEED = 2900;                    // ひと切りの速さ（ゲームの C
 
 /**
  * 台の決まり。v が大きい順・同じなら t（ミリ秒）が短い順。
- *   rate … 1秒あたりに取れる点の上限（自動で遊ばせた時の、いちばん多い所の10倍より上）
- *   full … v の上限。minMs … full に届くのに、少なくともかかる時間
+ *   rate … 1秒あたりに取れる点の上限（やられない・手数がなくならない自動プレイヤーの、100倍より上）
+ *   full … v の上限。minMs … full に届くのに、少なくともかかる時間（同じ自動プレイヤーの、4分の1より下）
  *   len  … レース（v は 0 のまま、t だけで決まる）。コースの長さ。belt … 止まっている間に運ばれる速さ（製紙工場）
  *   day  … 日ごとに分かれる台。week … 週ごと（月曜日の日付で呼ぶ）。team … 部屋が結果を決める台
  */
 const BOARDS = {
-  easy: { rate: 10000 }, normal: { rate: 10000 }, hard: { rate: 20000 }, endless: { rate: 200000 },
-  daily: { rate: 20000, day: true }, week: { rate: 100000, week: true },
-  rush: { full: 9, minMs: 45000 },
+  easy: { rate: 100000 }, normal: { rate: 100000 }, hard: { rate: 200000 }, endless: { rate: 2000000 },
+  daily: { rate: 200000, day: true }, week: { rate: 1000000, week: true },
+  rush: { full: 9, minMs: 20000 },
   race1: { len: 14000 }, race2: { len: 18000 }, race3: { len: 22000 }, race4: { len: 20000, belt: 340 }, race5: { len: 32000 }, race0: { len: 16000, day: true },
-  ultra: { rate: 120000 }, hless: { rate: 1000000 },
-  storm: { full: 1000, minMs: 12000 }, kami: { full: 1000, minMs: 30000 },
+  ultra: { rate: 1200000 }, hless: { rate: 10000000 },
+  storm: { full: 1000, minMs: 8000 }, kami: { full: 1000, minMs: 12000 },
   coop: { team: true }, cobo: { team: true }
 };
 
@@ -75,18 +78,21 @@ function board(b) {
   return { id: m[0], def, day: m[2] ? +m[2] : 0 };
 }
 
-/** 分身：[飛んだ時刻, 着いた時刻, 着いた所, 横の位置] の列。進んだ長さと時間が合っていて、ゴールまで届いているか */
+/** 分身：[飛んだ時刻, 着いた時刻, 着いた所, 横の位置] の列。進んだ長さと時間が合っていて、ゴールまで届いているか。
+ *  1回ごとのずれは、ゆるく見る（時刻は 0.01秒で丸めてあるし、向きを変えると位置も少し動く）。ずれの合計と、全体の速さ（check の線）も見る */
 function ghost(r, t, len, belt = 0) {
   if (!Array.isArray(r) || r.length < 6 || r.length > 900) return null;
-  let at = -0.05, d = 0;
+  let at = -0.05, d = 0, over = 0;
   for (const q of r) {
     if (!Array.isArray(q) || q.length !== 4 || !q.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
     if (q[0] < at || q[1] < q[0] || q[1] - q[0] > 2 || q[3] < -0.5 || q[3] > 1.5) return null;
-    if (Math.abs(q[2] - d) > (q[1] - q[0]) * SPEED + 140 + Math.max(0, q[0] - at) * belt && q[2] > d) return null;       // 押されて少しずれる分だけ、ゆるめる
+    const more = q[2] - d - (q[1] - q[0]) * SPEED - Math.max(0, q[0] - at) * belt;          // 飛んだ時間より、よけいに進んだ分
+    over += Math.max(0, more);
+    if (more > 300 || over > 500 + r.length * 30) return null;
     at = q[1] - 0.05; d = q[2];
   }
-  const z = r[r.length - 1], s = t / 1000;
-  if (z[2] < len - 140 || s < z[0] - 0.1 || s > z[1] + 0.4) return null;
+  const z = r[r.length - 1], s = t / 1000, rest = Math.max(0, s - z[1]);                 // rest … さいごに着いてから、ゴールするまで（ベルトに乗ったまま、ゴールすることもある）
+  if (z[2] < len - 140 - rest * belt || s < z[0] - 0.1 || (rest > 0.4 && !belt)) return null;
   const out = JSON.stringify(r.map((q) => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100, Math.round(q[2]), Math.round(q[3] * 1000) / 1000]));
   return out.length <= LIMITS.ghost ? out : null;
 }
@@ -163,7 +169,7 @@ function createKamikiriRank(db, opts) {
     if (t === null || t > el * 1.02 + L.slackMs) return null;                             // 本当にたった時間より、長くは遊べない
     const out = { v: 0, t, w: int(d.w, 0, 9999) || 0, n: 1, gh: null };
     if (D.len) {
-      if (t < D.len / 1.6) return null;                                                   // 休まず飛び続けても出せない速さ
+      if (t < D.len / SPEED * 1000 * 0.98) return null;                                   // 1コマも休まずに飛び続けても、出せない速さ。上手な人は、この線のすぐ上まで来る
       out.gh = ghost(d.gh, t, D.len, D.belt);
       return out.gh ? out : null;
     }
@@ -175,6 +181,7 @@ function createKamikiriRank(db, opts) {
   }
   const look = (d) => ({ bug: /^[a-z]{1,12}$/.test(String(d.bug || '')) ? String(d.bug) : 'goma', col: int(d.c, 0, 9999999) || 0 });      // c は見た目の数（色 + 帽子×10 + マント×1000 + めがね×100000）
   const place = (b, r) => q.over.get({ board: b, v: r.v, t: r.t }).n + 1;
+  const ago = (x) => Math.round((dayMs(jst(now())) - dayMs(x.day)) / DAY);                 // 日替わり・週替わりの台が、何日前の物か
 
   /** よくなった時だけ、置きかえる */
   function put(who, id, runId, res) {
@@ -189,7 +196,7 @@ function createKamikiriRank(db, opts) {
     run(b) {
       const x = board(b);
       if (!x || x.def.team) return { ok: false, why: 'shape' };
-      if (x.day) { const d = Math.round((dayMs(jst(now())) - dayMs(x.day)) / DAY), last = x.def.week ? 7 : 1; if (d < -1 || d > last) return { ok: false, why: 'day' }; }   // 時差の分だけ、となりの日も通す
+      if (x.day && (ago(x) < -1 || ago(x) > (x.def.week ? 7 : 1))) return { ok: false, why: 'day' };   // 時差の分だけ、となりの日も通す
       const more = q.runCount.get().n + 1 - L.runs;
       if (more > 0) q.runTrim.run(more);
       const id = crypto.randomBytes(16).toString('hex');
@@ -228,11 +235,12 @@ function createKamikiriRank(db, opts) {
       const l = (Array.isArray(d.ids) ? d.ids : []).slice(0, L.ids).map((id) => { const r = q.run.get(String(id)); return r && !r.used && r.res ? S.add({ id: r.id }, k) : null; }).filter((x) => x && x.ok);
       return { ok: true, key: k, name: c.name, put: l };
     },
-    /** ランキングができる前のレースの記録。整理券は無いので、飛んだ記録で確かめる。印（w = 1）を付けて置く */
+    /** 端末に残っている、レースの最速（ランキングができる前の分・前にことわった分・整理券が間に合わなかった分）。
+     *  整理券は無いので、飛んだ記録で確かめる。よくなった時だけ、置きかわる。印（w = 1）は、整理券なしでのった行、のしるし */
     old(d, key) {
       const x = board(d.b), who = key ? q.who.get(sha(key)) : null;
-      if (!who || !x || !x.def.len || x.day) return { ok: false, why: 'shape' };
-      if (q.mine.get(x.id, who.id)) return { ok: false, why: 'used' };
+      if (!who || !x || !x.def.len) return { ok: false, why: 'shape' };
+      if (x.day && (ago(x) < -1 || ago(x) > 7)) return { ok: false, why: 'day' };
       const res = check(x, d, Infinity);
       if (!res) return { ok: false, why: 'odd' };
       return put(who, x.id, crypto.randomBytes(8).toString('hex'), Object.assign(res, look(d), { w: 1 }));

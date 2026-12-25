@@ -101,12 +101,14 @@ function raceTick(dt){
   if(R_.gh){const k=floor(R_.pd/1500);if(k>R_.cp){R_.cp=k;const g=R_.gh.r.find(q=>q[2]>=k*1500);if(g){const v=R_.t-g[1];say(W/2,H*.2,(v<0?'-':'+')+abs(v).toFixed(2),26,{c:v<0?'#7ddcff':'#ff9a86',life:1.4,big:true})}}}
   if(R_.pd>=R_.len)raceGoal();
 }
+/* 飛んだ記録を残す。この端末でいちばん速い物(ほかの端末の最速のタイムだけを持っている時も、ここで走った分は残す) */
+const ghKeep=(t,rec)=>{const g=store.get('gh'+RC.id,null);if(rec||!g?.r?.length||t<g.t||!RC.id&&g.k!==RC.day)store.set('gh'+RC.id,{k:RC.day,t,b:P.bug.id,c:lookN(P.bug.id),r:RC.rec})};
 function raceGoal(){
   const t=RC.t,id=RC.id;RC.st='goal';G.raceT=t;G.phase='winning';G.slowT=.7;cancelAim();G.flash=calm?.2:.5;G.flashC='255,255,255';A.chime([0,2,4,5,7,9,10]);A.snip(9);
   const[x,y]=rx(RC.len,.5),L=(wideR()?H:W)/2;for(const s of[-1,1]){const q=wideR()?[0,-9,-L/2,9,-L/2,9,L/2,-9,L/2]:[0,-L/2,-9,L/2,-9,L/2,9,-L/2,9];addPiece([q],{x:wideR()?x:x+s*L/2,y:wideR()?y+s*L/2:y,z:8,vx:cos(fwd())*150+(wideR()?0:s*60),vy:sin(fwd())*150+(wideR()?s*60:0),vz:R(160,230),vr:s*R(2,4),pal:pal('#d2371c'),by:null})}
   for(let i=0;i<7;i++)later(.05+i*.16,()=>confetti(R(.15,.85)*W,R(.15,.8)*H,24,[...G.mat.hue,'#fff'],300,2.4));
-  if(RC.vs){RC.ga=G.clock;const q=META.rec.race=META.rec.race||{s:0,w:0},rec=id&&(!q['t'+id]||t<q['t'+id]);if(rec){q['t'+id]=t;q.n=(q.n||0)+1;saveMeta();store.set('gh'+id,{k:today(),t,b:P.bug.id,c:lookN(P.bug.id),r:RC.rec})}rkEnd(true);bank(G.st.kills);vsGoal(t,rec);return}
-  const q=META.rec.race=META.rec.race||{s:0,w:0},old=id?q['t'+id]||0:META.rd?.k===RC.day?META.rd.t:0,rec=!old||t<old;q.n=(q.n||0)+1;if(rec){if(id)q['t'+id]=t;else META.rd={k:RC.day,t};store.set('gh'+id,{k:RC.day,t,b:P.bug.id,c:lookN(P.bug.id),r:RC.rec})}
+  if(RC.vs){RC.ga=G.clock;const q=META.rec.race=META.rec.race||{s:0,w:0},rec=id&&(!q['t'+id]||t<q['t'+id]);if(rec){q['t'+id]=t;q.n=(q.n||0)+1;saveMeta()}if(id)ghKeep(t,rec);rkEnd(true);bank(G.st.kills);vsGoal(t,rec);return}
+  const q=META.rec.race=META.rec.race||{s:0,w:0},old=id?q['t'+id]||0:META.rd?.k===RC.day?META.rd.t:0,rec=!old||t<old;q.n=(q.n||0)+1;if(rec){if(id)q['t'+id]=t;else META.rd={k:RC.day,t}}ghKeep(t,rec);
   G.lvUp=bank(G.st.kills);
   later(1,()=>{G.ban={t:-1.1,e:strip(W/2,H*.42,min(W*.88,440),104,clock2(t),{fs:52,sub:rec?old?`${(old-t).toFixed(2)}秒 ちぢめた`:'はじめての記録':`最速まで あと${(t-old).toFixed(2)}秒`,e:{ghost:true}})}});later(3.6,()=>raceResult(t,old,rec));
 }

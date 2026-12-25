@@ -2,7 +2,7 @@
    「飛んで切る」のほかの、もう1つの動き。紙を切るとゲージがたまり、いっぱいになると「わざ」が1回使える。
    虫は使うほどレベルが上がるが、ふえるのは「わざ」と色だけ。強さの数字は変えない(ランキングが、長く遊んだ順にならないように) */
 const LVS=[0,60,180,360,600,1000,1600,2500,4000,6000];      // レベル1〜10になるのに要る、その虫で切った枚数
-const lvOf=k=>{let l=1;while(l<LVS.length&&k>=LVS[l])l++;return l}, bugLv=id=>lvOf(META.bugs?.[id]?.k||0);
+const lvOf=k=>{let l=1;while(l<LVS.length&&k>=LVS[l])l++;return l}, bugLv=id=>lvOf(META.bugs?.[id]?.k||0), useLv=id=>keyOn()?99:bugLv(id);      // useLv=わざと色を選べるレベル
 const bugRec=id=>{const m=META.bugs=META.bugs||{};return m[id]=m[id]||{d:0,n:0,k:0}};      // d=見つけた日 n=遊んだ回数 k=切った枚数 w=えらんだわざ c=えらんだ色
 const WAZA={
   nuki:{n:'切り抜き',lv:1,d:'時間を止めて、線をかく。ぐるっと囲むと、中の紙が全部切れる',
@@ -13,7 +13,7 @@ const WAZA={
     ic:svg('<path d="M6 40h52v14H6z" fill="#2f3645"/><path d="M6 40h52l-6-8H12z" fill="#5d6980"/><path d="M27 24h10v9H27z" fill="#d79a1a"/><circle cx="32" cy="18" r="9" fill="#ffc62b"/><circle cx="29" cy="15" r="3" fill="#fff0b8"/>')},
 };
 const SKINS=[{n:'もとの色',lv:1},{n:'さくら',lv:2,c:'#ff8fb1'},{n:'そら',lv:4,c:'#5cc4f2'},{n:'わかば',lv:6,c:'#8fcf4a'},{n:'すみ',lv:8,c:'#2c2c36'},{n:'金',lv:10,c:'#ffc62b'}];
-const skinI=id=>{const k=META.bugs?.[id]?.c|0;return SKINS[k]&&bugLv(id)>=SKINS[k].lv?k:0};
+const skinI=id=>{const k=META.bugs?.[id]?.c|0;return SKINS[k]&&useLv(id)>=SKINS[k].lv?k:0};
 const dress=(b,k=skinI(b.id),w=wearNow())=>{                // 折り紙の色にそめて、いまの服を着せた虫
   if(!k)return attire(b,w);const s=SKINS[k].c,d=mix(s,'#17161a',k===4?.5:.58);return attire({...b,wing:s,head:d,neck:b.neck?mix(s,'#ffffff',.3):d,leg:mix(s,'#17161a',.68),ant:[mix(s,'#17161a',.7),mix(s,'#ffffff',k===4?.3:.25)],cut:k===4?'#ffffff':mix(s,'#ffffff',.45),look:b.id+'_'+k},w)};
 /* 遊び終わった時に、その虫を育てる。返事は、上がったレベルと、もらった物 */
@@ -34,7 +34,7 @@ function mimic(n){
 
 /* ---- ゲージ ---- */
 const WZ={on:false,t:0,lim:3.8,max:900,len:0,pts:null,pid:null,n:0,nt:0,want:0,out:[],used:0};
-const wzId=()=>{const w=META.bugs?.[P.bug.id]?.w;return WAZA[w]&&bugLv(P.bug.id)>=WAZA[w].lv?w:'nuki'};
+const wzId=()=>{const w=META.bugs?.[P.bug.id]?.w;return WAZA[w]&&useLv(P.bug.id)>=WAZA[w].lv?w:'nuki'};
 const wzCan=()=>G.run&&!RC&&!G.prac&&G.wave>0&&G.mode!=='vs'&&G.mode!=='bv';      // 友だちとの対戦とレースでは使わない(1人だけ時間が止まるので)
 function wzAdd(v){
   if(!wzCan()||WZ.on||G.wz>=1||G.phase!=='play')return;G.wz=min(1,(G.wz||0)+v*(MD().wzk||1));if(G.wz<1)return;

@@ -71,5 +71,5 @@ const WKIND=[['h','帽子',HATS],['m','マント',CAPES],['f','めがね',FACES]
 const wearNow=()=>{const w=META.wear||{},o={h:0,m:0,f:0};for(const[k,,l]of WKIND)if(l[w[k]|0]&&hasWear(k,w[k]|0))o[k]=w[k]|0;return o.h||o.m||o.f?o:null};
 const attire=(b,w)=>w&&(w.h||w.m||w.f)?{...b,wear:w,look:(b.look||b.id)+`~${w.h}.${w.m}.${w.f}`}:b;
 /* 見た目を1つの数にする: 色 + 帽子×10 + マント×1000 + めがね×100000。部屋とランキングへ送る */
-const lookN=(id=META.bug)=>{const w=wearNow()||{h:0,m:0,f:0};return skinI(id)+w.h*10+w.m*1000+w.f*100000};
+const lookN=(id=myBug().id)=>{const w=wearNow()||{h:0,m:0,f:0};return skinI(id)+w.h*10+w.m*1000+w.f*100000};
 const lookOf=(id,n)=>{n=floor(+n||0);const b=bugOf(id),k=n%10,w={h:floor(n/10)%100,m:floor(n/1000)%100,f:floor(n/100000)%100};if(!HATS[w.h])w.h=0;if(!CAPES[w.m])w.m=0;if(!FACES[w.f])w.f=0;return attire(SKINS[k]&&k?dress(b,k,null):b,w)};

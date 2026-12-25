@@ -22,7 +22,7 @@ async function vsConnect(){
 function vsHook(s){
   s.on('connect',async()=>{                                  // つなぎ直したら、同じ席へもどる。席がもう無ければ、入り直す
     if(!VS.code||!VS.me)return;const code=VS.code;let a=await ask('join',{code,id:VS.me,key:VS.key});if(a.ok&&CO&&VS.on)coSync(a.state);if(a.ok||VS.code!==code)return;
-    if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:META.bug,c:lookN()});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);
+    if(a.why==='late')return vsGone(WHY.late);a=await ask('join',{code,name:META.name,bug:myBug().id,c:lookN()});if(VS.code!==code)return;if(!a.ok)return vsGone(a.why==='none'?'部屋がなくなった':WHY[a.why]||WHY.late);
     if(VS.on){vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true}VS.me=a.id;VS.key=a.key;VS.room=a.state;show('#vsRoom');vsLobby(true);toast('切れている間に席が空いたので、入り直した',4)});
   s.on('disconnect',()=>{if(VS.code)toast('つながりが切れた。つなぎ直している…',6)});
   s.on('state',r=>{const o=VS.room;VS.room=r;if(o&&o.code===r.code&&(o.kind!==r.kind||o.course!==r.course)&&shown==='#vsRoom'&&r.players[0]?.id!==VS.me){toast(`遊び方が「${ruleName(r.kind,r.course)}」に変わった。よければ、準備OKをもう一度`,4);A.snip(1)}
@@ -56,7 +56,7 @@ async function openVs(code){
 async function vsEnter(ev){
   const name=$('#vsName').value.trim(),code=$('#vsCode').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/\D/g,'');META.name=name;saveMeta();
   if(ev==='join'&&code.length!==4){vsNote('4けたの部屋番号を入れてね');return}
-  vsNote('つないでいる…');VS.ent=1;try{await vsConnect()}catch{}const a=await ask(ev,{name,code,bug:META.bug,c:lookN()});VS.ent=0;
+  vsNote('つないでいる…');VS.ent=1;try{await vsConnect()}catch{}const a=await ask(ev,{name,code,bug:myBug().id,c:lookN()});VS.ent=0;
   if(!a.ok){if(a.why==='login'){accSee(null);cloud.pull()}vsNote(WHY[a.why]||'つながらない。もう一度ためしてね');return}
   VS.me=a.id;VS.key=a.key;VS.code=a.code;VS.room=a.state;VS.list=VS.co=null;vsNote('');show('#vsRoom');vsLobby(true);
 }

@@ -4,12 +4,12 @@ const SETS=[
   ['操作',[['ctl','指の操作',['さわった所へ','なぞった向きへ']],['snap','ねらいの手助け(指)',['なし','弱め','ふつう']],['vib','振動',['なし','あり']],['blur','画面を離れたら止める',['しない','する']],['wzp','わざのボタンの場所',['右下','左下']]]],
   ['見やすさ',[['line','ねらいの線の色',['白','黄','水色','桃']],['thick','ねらいの線の太さ',['細い','ふつう','太い']],['edge','敵の白いふち',['なし','あり']],['cnt','ねらった枚数を出す',['出さない','出す']],['nums','得点の文字を出す',['出さない','出す']]]],
   ['演出',[['shake','画面のゆれ'],['flash','光の強さ'],['conf','紙ふぶきの量'],['cut','切り口の色',['虫の色','白','赤','金','水色']],['mat','マットの色',['おまかせ','緑','青','赤']]]],
-  ['そのほか',[['help','あぶない時にゆっくりにする',['しない','指の時だけ','いつも']],['timer','時間を出す',['出さない','出す']],['q','画質',['自動','きれい','軽い']],['fps','コマ数を出す',['出さない','出す']],['fs','全画面',['しない','タイトルで自動']]]],
+  ['そのほか',[['help','あぶない時にゆっくりにする',['しない','指の時だけ','いつも']],['timer','時間を出す',['出さない','出す']],['q','画質',['自動','きれい','軽い']],['fps','コマ数を出す',['出さない','出す']],['fs','全画面',['しない','タイトルで自動']],['full','全部ひらく(管理の人だけ)',['しない','する']]]],
 ];
 let setFrom='';
 function openSet(){
   setFrom=shown==='#pause'?'#pause':'';const val=k=>k==='ctl'?+(META.ctl==='rel'):opt(k);
-  $('#setList').innerHTML=SETS.map(([h,l])=>`<h3>${h}</h3>`+l.filter(q=>q[0]!=='fs'||fsCan()).map(([k,n,o])=>o?`<div class="opt"><span>${n}</span><div class="seg" role="group" aria-label="${n}">${o.map((t,i)=>`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${val(k)===i}">${t}</button>`).join('')}</div></div>`
+  $('#setList').innerHTML=SETS.map(([h,l])=>`<h3>${h}</h3>`+l.filter(q=>q[0]==='fs'?fsCan():q[0]!=='full'||META.acc?.all).map(([k,n,o])=>o?`<div class="opt"><span>${n}</span><div class="seg" role="group" aria-label="${n}">${o.map((t,i)=>`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${val(k)===i}">${t}</button>`).join('')}</div></div>`
     :`<label class="opt"><span>${n}</span><span class="rng"><input type="range" min="0" max="100" step="5" value="${val(k)}" data-k="${k}"><b>${val(k)}</b></span></label>`).join('')).join('');
   $('#setOut').textContent=WEB?'引っこし番号を出す':'引っこしコードをコピー';$('#setLoad').textContent=WEB?'引っこし番号を入れる':'コードを読みこむ';$('#setAcc').hidden=!WEB;$('#setAcc').textContent=ACC.u?`アカウント(${ACC.u.name})`:'ログイン';$('#setKeep').textContent=WEB?ACC.u?`記録は、アカウント「${ACC.u.name}」に入っている。同じアカウントでログインすると、PC でもスマホでも、同じ記録で遊べる。`:'記録は、この端末と「あつまれ」のサーバーの両方に置いてある(名前は、部屋に入る時と、ランキングにのせると決めた時だけ送る)。ログインすると、PC とスマホで同じ記録になる。1回だけ移すなら、引っこし番号でもできる。':VS_SITE?'記録は、このブラウザの中だけにある。消えにくくするには、タイトルの「WEB版へ」から引っこす。':'記録は、このブラウザの中だけにある。';
   $('#setMsg').textContent='';$('#setIn').hidden=true;wipeAsk(false);show('#set');
@@ -17,6 +17,7 @@ function openSet(){
 function applySet(k){
   if(k==='fs'){FS.no=false;opt('fs')?goFull():offFull()}if(k==='mus'||k==='se')A.levels();if(k==='edge'||k==='cut'||k==='line')noPics();
   if(k==='q'){view.lite=0;quality();const o=mat;flushLand();sharp();makeMat();matc.save();matc.setTransform(1,0,0,1,0,0);matc.drawImage(o,0,0,mat.width,mat.height);matc.restore()}
+  if(k==='full'){noPics();if(!G.run){P.bug=dress(myBug());P.feel=P.cape=null}}
   if(k==='mat'){const m=matOf(max(1,G.wave));if(m!==G.mat){G.mat=m;document.documentElement.style.setProperty('--mat',m.bg);makeMat()}}
 }
 $('#setList').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;setOpt(t.dataset.k,+t.value);t.nextElementSibling.textContent=t.value;applySet(t.dataset.k)});
@@ -79,7 +80,7 @@ const wipeAsk=on=>{wipeT=on?1:0;$('#setWipe').textContent=on?'本当に消す(�
 /* この端末の記録を、まっさらにする(設定は残す)。name=部屋で使う名前も残すか */
 function blank(name){
   const keep={set:META.set,ctl:META.ctl,...(name&&META.name?{name:META.name}:{})};for(const k of Object.keys(META))delete META[k];Object.assign(META,JSON.parse(JSON.stringify(META0)),keep);
-  lookWas=lookKey();GOT.l=[];GOT.pop=[];store.set('rkq',[]);store.set('rkf',[]);RV.c={};saveMeta();store.set('save',null,0);
+  lookWas=lookKey();GOT.l=[];GOT.pop=[];for(const k of['rkq','rkf','rkx','rkj'])store.set(k,[]);store.set('rkb',{});COURSE.forEach((_,i)=>store.set('gh'+i,null));RV.c={};saveMeta();store.set('save',null,0);      // レースの飛んだ記録も消す(つぎの人の名前で、ランキングにのってしまわないように)
 }
 async function wipeAll(){if(!wipeT){wipeAsk(true);return}if(WEB){try{if(META.rk)await rkApi('DELETE','me')}catch{wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}}if(WEB&&!await cloud.drop()){wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}cloud.mute++;blank(true);if(WEB&&cloud.acc){META.acc=cloud.acc;saveMeta()}cloud.mute--;wipeAsk(false);setMsg(WEB?ACC.u?'記録を消した。ランキングの分と、同じアカウントのほかの端末の分も消える':'記録を消した。ランキングにのせた分も消えた':'記録を消した')}
 

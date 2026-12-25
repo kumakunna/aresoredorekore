@@ -117,6 +117,7 @@ function drawFlip(){
   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#08070a';c.fillRect(0,0,w,h);c.drawImage(flipC,(w-W_)/2,0,W_,h);c.fillStyle=`rgba(8,7,10,${dim.toFixed(3)})`;c.fillRect((w-W_)/2,0,W_,h);
 }
 const unUra=()=>{$('#toast').classList.remove('on');E=[];PC=[];PT=[];G.scene='title';G.mat=MATS[0];oldMat=null;document.documentElement.style.setProperty('--mat',G.mat.bg);makeMat();$('#menu').hidden=false;buildTitle();A.play('title')};      // 表へもどす
+const uraOn=()=>!!META.ura||keyOn();                         // マットの裏へ行けるか
 const uraCards=()=>{const r=k=>META.rec[k]||{},u=r('ultra'),e=r('hless'),s=r('storm'),g=r('kami');
   return[{k:'u:ultra',t:'ウルトラハード',c:'#e8341c',i:'#fff',s:'大量の紙と、強いボス',r:u.s?`${fmt(u.s)}点${u.win?' クリア':` ${u.w}枚目`}`:'まだ記録なし'},{k:'u:hless',t:'ハードエンドレス',c:'#3b1f6b',i:'#fff',s:'終わりなしの地獄',r:e.s?`${fmt(e.s)}点 ${e.w}枚目`:'まだ記録なし'},{k:'u:storm',t:'千枚嵐',c:'#ffd23c',s:'1000枚切るまで止まらない',r:s.t9?`最速 ${clock(s.t9)}`:s.k?`${s.k}枚まで`:'まだ記録なし'},
     godOpen()?{k:'u:kami',t:'神切り',c:'#fffaf0',i:'#d2371c',s:'体力1。相手は、神だけ',r:g.t9?`神を切った ${clock(g.t9)}`:g.k?`${(g.k/10).toFixed(1)}%まで`:'まだ記録なし'}:{k:'u:lock',t:'？？？',c:'#2b2733',i:'#a79fb8',s:'ウルトラハードをクリア',r:'すると開く'}]};

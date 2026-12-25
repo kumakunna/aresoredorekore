@@ -13,7 +13,7 @@ const GODMAT={bg:'#100e14',ln:'#ffcf4a',hue:['#fffaf0','#ffd23c','#ff6a4a','#bfe
   c.globalAlpha=.085;c.font=`${min(W,H)*.84*s}px ${DISP}`;c.textAlign='center';c.textBaseline='middle';c.fillText('神',X,Y);c.globalAlpha=1;for(let i=0;i<150;i++){c.globalAlpha=.1+r()*.35;const z=(.6+r()*1.7)*s;c.fillRect(r()*w,r()*h,z,z)}c.globalAlpha=1}};
 Object.assign(MODES,{kami:{n:'神切り',d:'相手は「神」だけ。体力は1つで、1回でも当たったら終わり。どこまで切れるか',hp:-99,spd:1.2,cnt:1,cap:1,mul:1,ply:0,L:0,ura:1,rush:1.7,gr:.55,pk0:3,slots:14,gust:36,wide:1.3,far:1.12,lam:.3}});
 SONGS.god={...SONGS.senba2,bpm:178};
-const tally=()=>G.mode==='storm'||G.mode==='kami', tallyTxt=n=>G.mode==='kami'?(n/10).toFixed(1)+'%':n+'枚', godOpen=()=>(META.rec.ultra?.win||0)>0;      // 切った数・割合で決まるモードか
+const tally=()=>G.mode==='storm'||G.mode==='kami', tallyTxt=n=>G.mode==='kami'?(n/10).toFixed(1)+'%':n+'枚', godOpen=()=>(META.rec.ultra?.win||0)>0||keyOn();      // 切った数・割合で決まるモードか
 
 /* 神隠し: 光る輪の中だけが助かる */
 const VOIDR=()=>G.touch?52:46;

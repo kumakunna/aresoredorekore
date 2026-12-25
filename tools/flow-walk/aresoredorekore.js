@@ -305,7 +305,7 @@ module.exports = {
         if ((await h.screen()) !== 'scr-score') W.気づいた('気になる', 'つぎは？ から ← で戻ると、結果（scr-score）ではなく ' + (await h.screen()) + ' に着いた', 'scr-next');
       },
       async もう一回() {
-        await W.手順を('進行役', '結果：もう1周（点は続きから・長押しをはさまない）', '押す', () => W.tap(h, '#lapAgainBtn'),
+        await W.手順を('進行役', '結果：もう1周（点は続きから・長押しをはさまない）', '押す', () => W.tap(h, '#lapMoreBtn'),
           { 待ち: { 種類: '演出待ち', 何を: '「スマホをわたす」', until: () => W.画面は(h, 'scr-topic-pass', 6000) }, 間: 500 });
       }
     });

@@ -199,24 +199,24 @@ function pickCart(doc, id) {
     win.close();
   });
 
-  await r.test('指示68-1：実物解除の称号は、取った人には残り、まだの人の「取れる一覧」と分母からは消える', async () => {
-    // もう取れない（ゲームを消した）パーツは retired:。どれが retired かは目録から導く（名指ししない）
+  await r.test('指示68-1・82：もう取れない称号（実物解除・外したクイズなど）は、取った人には残り、まだの人の「取れる一覧」と分母からは消える', async () => {
+    // もう取れないパーツは retired:。どれが retired かは目録から導く（名指ししない）。カセットごとに見る（指示82 で、爆弾解除のほかにも増えた）
     const T = require('../public/js/titles');
-    const 消した = T.PART_KEYS.reduce((a, k) => a.concat(T.partsOf(k).filter((p) => p.retired).map((p) => p.id)), []);
-    assert(消した.length >= 1, 'もう取れないパーツを数えられている（' + 消した.join(',') + '）');   // 型(b)
-    const 行 = (win) => win.titleSheetProbe('bakudan').行.map((x) => x.id);
+    const 消した = T.PART_KEYS.reduce((a, k) => a.concat(T.partsOf(k).filter((p) => p.retired)), []);
+    const カセット = Array.from(new Set(消した.map((p) => p.cassette)));
+    assert(消した.length >= 1 && カセット.indexOf('bakudan') !== -1, 'もう取れないパーツを数えられている（' + 消した.map((p) => p.id).join(',') + '）');   // 型(b)
+    const 行 = (win, c) => win.titleSheetProbe(c).行.map((x) => x.id);
     // まだ取っていない人
     const a = await launch();
-    消した.forEach((id) => assert(行(a.win).indexOf(id) === -1, 'まだの人の一覧に ' + id + ' が出ている'));
-    assert(行(a.win).length >= 3, '爆弾解除のほかの称号は出る（型(b)）');
+    消した.forEach((p) => assert(行(a.win, p.cassette).indexOf(p.id) === -1, 'まだの人の一覧に ' + p.id + ' が出ている'));
+    カセット.forEach((c) => assert(行(a.win, c).length >= 3, c + ' のほかの称号は出る（型(b)）'));
     a.win.close();
-    // 取った人（2つだけ持っている）
-    const 持つ = 消した.slice(0, 2);
-    const b = await launch({ seedTitles: 持つ });
-    await waitFor(b.win, () => 持つ.every((id) => 行(b.win).indexOf(id) !== -1), 3000, '取った称号が一覧に出る');
-    消した.slice(2).forEach((id) => assert(行(b.win).indexOf(id) === -1, '持っていない ' + id + ' は出ない'));
-    const d = b.win.titleSheetProbe('bakudan');
-    assert(d.取得 >= 持つ.length, '取ったものは数に入る（' + d.取得 + '／' + d.全部 + '）');
+    // 取った人（カセットごとに、はじめの1つだけ持っている）
+    const 持つ = カセット.map((c) => 消した.find((p) => p.cassette === c));
+    const b = await launch({ seedTitles: 持つ.map((p) => p.id) });
+    await waitFor(b.win, () => 持つ.every((p) => 行(b.win, p.cassette).indexOf(p.id) !== -1), 3000, '取った称号が一覧に出る');
+    消した.filter((p) => 持つ.indexOf(p) === -1).forEach((p) => assert(行(b.win, p.cassette).indexOf(p.id) === -1, '持っていない ' + p.id + ' は出ない'));
+    カセット.forEach((c) => { const d = b.win.titleSheetProbe(c); assert(d.取得 >= 1, c + '：取ったものは数に入る（' + d.取得 + '／' + d.全部 + '）'); });
     b.win.close();
   });
 
@@ -1152,14 +1152,15 @@ function pickCart(doc, id) {
     return puts[puts.length - 1].stats;
   }
 
-  await r.test('季節イベント：期間中に集まって遊ぶと、その1回だけが数えられる（第32弾-F）', async () => {
+  await r.test('季節イベント：期間中に集まって遊ぶと、遊んだ番の数だけ数えられる（第32弾-F・指示82）', async () => {
     const t = await launch();
     // 期間の判定だけ差し替える（実行する日の日付に左右されないテストにする）
     // 指示63：いま登録されているのは文化祭（リリース記念は開催を終えた）。
     // 数えるところは「季節のid＋Plays」で引いているので、季節を入れ替えても書き換えは要らない
     t.win.TitleLogic.seasonFor = () => ({ id: 'bunkasai', label: '文化祭', icon: '🏮', theme: 'season-bunkasai' });
     const stats = await playOneRound(t);
-    assertEqual(stats.season.bunkasaiPlays, 1, '集まって遊んだ1回が数えられる');
+    // 指示82：あれそれどれこれは、2人なら1周が2番。遊んだ回数は、前と同じで1人の番ごとに1つ
+    assertEqual(stats.season.bunkasaiPlays, 2, '集まって遊んだぶん（2人の1周＝2番）が数えられる');
     assertEqual(stats.season.bunkasaiCrowd, 0, '2人では「5人以上」は数えない');
     assertEqual(stats.season.releasePlays, 0, '終わったリリース記念は、もう数えない');
     assertNoErrors(t.errors, '季節の数えで未捕捉の例外');

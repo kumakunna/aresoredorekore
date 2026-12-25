@@ -6467,6 +6467,8 @@
   /* F1 はじめて開いた時の光と揺れの確認（#safetyGate）。黄色の世界・字は大きく短く */
   .v2.v2-safety{background:linear-gradient(180deg,var(--wt),var(--wb));font-size:15px;line-height:1.55;}
   .v2.v2-safety{zoom:var(--v2-z,1);}   /* 指示68-T 二の束7 D6：細い画面では、はじめの安全の案内も縮める（画面いっぱいの fixed なので高さは割りもどさなくてよい） */
+  /* 指示82：PC（横長の窓。大きさは boxIsPc と同じ）では、まん中の600pxに。はじめて開いた人が最初に見る画面なのに、ここだけ窓の幅いっぱいに伸びていた */
+  @media (min-width:1000px) and (min-height:600px) and (orientation:landscape){ .v2.v2-safety .v2-in{padding:max(20px,8vh) calc((100% - 600px) / 2);} }
   .v2 .v2-lead{margin:0;font-weight:800;font-size:16px;line-height:1.6;}
   .v2 .v2-safe-row{display:flex;align-items:center;gap:12px;width:100%;padding:14px;text-align:left;cursor:pointer;background:var(--wc2);border:3px solid var(--wl);border-radius:18px;}
   .v2 .v2-safe-row:active{transform:scale(.98);}
@@ -10918,7 +10920,7 @@
            結果を見る画面と、次を決める画面を分ける（原則A） -->
       <!-- 指示82：あれそれどれこれは「もう1周」と「おわる」（出し分けは enterScore）。ほかのゲームは今までどおり「つぎは？」だけ -->
       <button class="btn btn-main" id="toNextBtn">つぎは？</button>
-      <button class="btn btn-main" id="lapAgainBtn" style="display:none;"></button>
+      <button class="btn btn-main" id="lapMoreBtn" style="display:none;"></button>
     </div>
   </div>
 
@@ -32479,7 +32481,7 @@
     el('scoreSub').textContent = survivalOngoing
       ? 'まだ決着していません' : 'みんなの結果';
     // 指示82：あれそれどれこれは「もう1周」と「おわる」。決着した勝ち抜きと、ほかのゲームは、今までどおり「つぎは？」だけ
-    var 回る = isOptionGame() && !champion, 単位 = lapRotates() ? '1周' : '1回', また = el('lapAgainBtn'), 出口 = el('toNextBtn');
+    var 回る = isOptionGame() && !champion, 単位 = lapRotates() ? '1周' : '1回', また = el('lapMoreBtn'), 出口 = el('toNextBtn');
     また.style.display = 回る ? '' : 'none';
     また.textContent = survivalOngoing ? 'つぎの回へ' : 'もう' + 単位;
     出口.textContent = 回る ? 'おわる' : 'つぎは？';
@@ -32550,7 +32552,7 @@
   });
   // 「もう1周」：点はそのまま、また全員に回る。長押しははさまない（スマホを受け取った人が押してから数える）。
   // 渡す相手がいない遊び方（AI が説明する）は、今までどおり「準備はいい？」から
-  el('lapAgainBtn').addEventListener('click', function(){
+  el('lapMoreBtn').addEventListener('click', function(){
     play.lapEnded = false;   // 「おわる」→ ← で結果にもどって、もう1周することもある
     if(!needsTopicPass()){ goTo('scr-ready'); return; }
     lapStart(); startTurn();

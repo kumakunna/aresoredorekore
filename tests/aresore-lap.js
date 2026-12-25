@@ -156,7 +156,7 @@ async function つぎの人へ(t) {
     assertEqual(b.map((x) => x.textContent + (x.classList.contains('is-pri') ? '（大）' : '')).join('・'), 'これで遊ぶ（大）・設定を変える', '並びと大きさ');
     click(t.doc, 'modeNextBtn');
     const 見た = [];
-    for (let i = 0; i < 9 && 今(t).indexOf('scr-set-') === 0; i++) {
+    for (let i = 0; i < 9 && /^scr-set-/.test(今(t)); i++) {
       見た.push(今(t).slice(8));
       if (今(t) === 'scr-set-timer') { t.doc.querySelector('#timerPresets [data-sec="60"]').click(); await sleep(t.win, 40); }
       t.doc.querySelector('#' + 今(t) + ' [data-wiz-next]').click();
@@ -170,7 +170,7 @@ async function つぎの人へ(t) {
     click(t.doc, 'readyBackBtn'); await waitScreen(t.win, t.doc, 'scr-mode', 3000);
     t.通った.length = 0;
     await 準備まで(t);
-    assertEqual(t.通った.filter((x) => x.indexOf('scr-set-') === 0).length, 0, '「これで遊ぶ」は、設定を1枚も通らない');
+    assertEqual(t.通った.filter((x) => /^scr-set-/.test(x)).length, 0, '「これで遊ぶ」は、設定を1枚も通らない');
     assertEqual(字(t, 'readyEst'), '⏳ 全員が1回ずつ説明して だいたい 4分', '決めた時間のまま');
     // 遊び方を変えたら、その遊び方の時間から
     click(t.doc, 'readyBackBtn'); await waitScreen(t.win, t.doc, 'scr-mode', 3000);
@@ -200,7 +200,7 @@ async function つぎの人へ(t) {
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '結果');
     assertEqual(結果(t), '👑あき1 👑びび1 3ちか0', '1周目');
     t.通った.length = 0;
-    click(t.doc, 'lapAgainBtn');
+    click(t.doc, 'lapMoreBtn');
     assertEqual(await 番(t, ['ちか']), 'あき', 'また1人目から');
     assertEqual(t.通った.indexOf('scr-ready'), -1, '「準備はいい？」をはさまない');
     assertEqual(await 数え終わる(t), 'あき+1=2 びび=1 ちか+1=1', '点は続きから');
@@ -250,7 +250,7 @@ async function つぎの人へ(t) {
     const 並び = 結果(t);
     assertEqual((並び.match(/👑/g) || []).length, 1, '👑 は優勝した人だけ（' + 並び + '）');
     assert(/^👑あき/.test(並び), '優勝した人がいちばん上（' + 並び + '）');
-    assert(!見える(t, 'lapAgainBtn') && 字(t, 'toNextBtn') === 'つぎは？', '決着したら「つぎは？」だけ');
+    assert(!見える(t, 'lapMoreBtn') && 字(t, 'toNextBtn') === 'つぎは？', '決着したら「つぎは？」だけ');
     assertNoErrors(t.errors, '勝ち抜き'); t.終わる();
   });
 
@@ -282,8 +282,8 @@ async function つぎの人へ(t) {
     click(t.doc, 'endRoundBtn');
     await waitFor(t.win, () => 今(t) === 'scr-score', 8000, '結果');
     assertEqual(結果(t), '👑びび1 2あき0 2ちか0', '当てた人だけ');
-    assertEqual(字(t, 'toNextBtn') + '・' + 字(t, 'lapAgainBtn'), 'おわる・もう1回', 'ボタン');
-    click(t.doc, 'lapAgainBtn');
+    assertEqual(字(t, 'toNextBtn') + '・' + 字(t, 'lapMoreBtn'), 'おわる・もう1回', 'ボタン');
+    click(t.doc, 'lapMoreBtn');
     await waitScreen(t.win, t.doc, 'scr-ready', 3000);
     assertNoErrors(t.errors, 'AI'); t.終わる();
   });
@@ -304,8 +304,8 @@ async function つぎの人へ(t) {
     assertEqual(await 番(t, ['あき']), 'びび', 'えらんだ人');
     assertEqual(await 数え終わる(t), 'あき+1=1 びび=0 ちか=0', '説明した人には入らない');
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '1回で結果');
-    assertEqual(字(t, 'lapAgainBtn'), 'もう1回', 'ボタン');
-    click(t.doc, 'lapAgainBtn');
+    assertEqual(字(t, 'lapMoreBtn'), 'もう1回', 'ボタン');
+    click(t.doc, 'lapMoreBtn');
     assertEqual(await 番(t, []), 'びび', 'また同じ人');
     // メンバーを入れなおしたら、はじめの形にもどる（順番に回って、説明した人にも1点）
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '2回目の結果');
@@ -346,7 +346,7 @@ async function つぎの人へ(t) {
     assertEqual(順.join('→'), 'びび→でん→えみ', '残りの人に1回ずつ');
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '結果');
     // 渡す画面で待っている本人が抜けたら、つぎの人へ
-    click(t.doc, 'lapAgainBtn'); await 番(t, []); await つぎの人へ(t); await 番(t, []); await つぎの人へ(t); await 番(t, []); await つぎの人へ(t);
+    click(t.doc, 'lapMoreBtn'); await 番(t, []); await つぎの人へ(t); await 番(t, []); await つぎの人へ(t); await 番(t, []); await つぎの人へ(t);
     assertEqual(字(t, 'topicPassName'), 'えみ', '最後の えみ を待っている');
     await 直す([null, null, null]);
     assertEqual(今(t), 'scr-topic-pass', '画面はそのまま');
@@ -361,7 +361,7 @@ async function つぎの人へ(t) {
     const 送った = [], 元 = t.win.fetch;
     t.win.fetch = function (u, o) { if (/\/round/.test(String(u))) 送った.push(1); return 元.apply(this, arguments); };
     click(t.doc, 'modeNextBtn');
-    for (let i = 0; i < 9 && 今(t).indexOf('scr-set-') === 0; i++) { if (今(t) === 'scr-set-timer') click(t.doc, 'timerEnableToggle'); t.doc.querySelector('#' + 今(t) + ' [data-wiz-next]').click(); await sleep(t.win, 40); }
+    for (let i = 0; i < 9 && /^scr-set-/.test(今(t)); i++) { if (今(t) === 'scr-set-timer') click(t.doc, 'timerEnableToggle'); t.doc.querySelector('#' + 今(t) + ' [data-wiz-next]').click(); await sleep(t.win, 40); }
     if (今(t) === 'scr-mode-rules') { click(t.doc, 'rulesStartBtn'); await sleep(t.win, 40); }
     await waitScreen(t.win, t.doc, 'scr-ready', 3000); 長押し(t);
     await waitFor(t.win, () => 今(t) === 'scr-topic-pass', 6000, '渡す'); click(t.doc, 'topicPassBtn');

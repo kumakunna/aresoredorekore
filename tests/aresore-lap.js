@@ -207,6 +207,12 @@ async function つぎの人へ(t) {
     await つぎの人へ(t); await 番(t, []); await つぎの人へ(t); await 番(t, []);
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '2周目の結果');
     assertEqual(結果(t), '👑あき2 2びび1 2ちか1', '2周の合計');
+    // 「おわる」を押しまちがえても、← で結果にもどれる（点は消えていない）
+    click(t.doc, 'toNextBtn'); await waitScreen(t.win, t.doc, 'scr-next', 3000);
+    const もどる = t.doc.querySelector('#scr-next [data-home-act="next-back"]');
+    assert(もどる, '← がある'); もどる.click();
+    await waitScreen(t.win, t.doc, 'scr-score', 3000);
+    assertEqual(結果(t), '👑あき2 2びび1 2ちか1', 'もどった結果も同じ');
     const 番の記録 = 送った.filter((x) => /\/round/.test(x)).length;
     assertEqual(番の記録, 6, '番ごとに1回ずつ記録（3人×2周）');
     await H.chooseNext(t.win, t.doc, 'again');
@@ -250,16 +256,17 @@ async function つぎの人へ(t) {
 
   await r.test('9 勝ち抜き：当てる側が全員同点なら脱落なし。最後の2人が同点なら、もう1回ずつ。優勝した人より点の多い人がいても、👑 は優勝した人', async () => {
     const t = await 始める(['あき', 'びび', 'ちか'], 'survival');
-    await 番(t, ['びび', 'ちか']);
-    assertEqual(字(t, 'survivalBanner'), '🤝 全員同点のため、今回は脱落なし', '同点（説明した あき は2点だが、比べない）');
-    await つぎの人へ(t); await 番(t, ['あき', 'あき', 'あき', 'あき', 'ちか']);   // ちか が落ちて、あき・びび（あき 6点・びび 6点）
+    await 番(t, ['びび', 'ちか', 'びび', 'ちか', 'びび', 'ちか']);
+    assertEqual(字(t, 'survivalBanner'), '🤝 全員同点のため、今回は脱落なし', '同点（説明した あき は6点だが、比べない）');
+    await つぎの人へ(t); await 番(t, ['あき', 'あき', 'ちか']);   // ちか が落ちて、残りは あき（8点）と びび（6点）
     assertEqual(字(t, 'survivalBanner'), '💀 脱落：ちかのこり2人！ 1回ずつ説明して決着', '2人に');
     await つぎの人へ(t); await 番(t, ['びび']); await つぎの人へ(t); await 番(t, ['あき']);
     assertEqual(字(t, 'survivalBanner'), '🤝 同点！ もう1回ずつ', '1対1');
-    await つぎの人へ(t); await 番(t, ['びび', 'びび']); await つぎの人へ(t); await 番(t, []);
+    await つぎの人へ(t); await 番(t, ['びび']); await つぎの人へ(t); await 番(t, []);
     assertEqual(字(t, 'survivalBanner'), '💀 脱落：あき🏆 優勝：びび！', '数えるのは、この2回だけ');
     await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '結果');
-    assert(/^👑びび/.test(結果(t)) && (結果(t).match(/👑/g) || []).length === 1, 結果(t));
+    // 型(b)：負けた あき のほうが、合計の点は多い（多くないと、並び順の検査にならない）
+    assertEqual(結果(t).replace(/💀/g, '').replace(/\s+/g, ' '), '👑びび8 2あき 9 3ちか 4', '優勝した びび がいちばん上で、👑 はその人だけ');
     assertNoErrors(t.errors, '同点'); t.終わる();
   });
 

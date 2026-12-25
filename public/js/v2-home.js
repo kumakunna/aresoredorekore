@@ -379,8 +379,9 @@
         return '<button type="button" class="v2-btn is-lite v2-a-rise" data-next="' + e(c.id) + '"><span>' + e(c.label) + '</span></button>';
       }).join('') + (small.length > 1 ? '</div>' : '') : '') +
       (o.room ? '<button type="button" class="v2-btn is-lite v2-a-rise" data-home-act="next-close">' + V.icon('door') + '<span>' + e(N.とじる) + '</span></button>' : '');
-    return V.bgHtml() + V.brandHtml() + V.cornerHtml({}) +
-      '<div class="v2-in">' + V.hdHtml('', N.見出し) +
+    // 指示82：1台で遊んだあとは、← で結果にもどれる（「おわる」の押しまちがい・もう一度点を見たい時）。もどれない時は出さない
+    return V.bgHtml() + V.brandHtml() + (o.back ? backHtml('next-back', N.結果へ) : '') + V.cornerHtml({}) +
+      '<div class="v2-in">' + hd('', N.見出し, !!o.back) +
         (o.game ? '<div class="v2-card is-flat v2-epick v2-a-rise"><span class="v2-lbl">' + e(N.さっき) + '</span><div class="v2-row">' + V.tile(o.game.world, 'is-sm') +
           '<b class="v2-epick-nm"><span data-v2-fit>' + e(o.game.name) + '</span></b>' + (o.game.meta ? '<span class="v2-pill">' + e(o.game.meta) + '</span>' : '') + '</div></div>' : '') +
         '<div class="v2-spacer"></div>' +

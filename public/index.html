@@ -32629,7 +32629,9 @@
     var est = pm ? estimatePlayMinutes(pm.id, n) : null;
     var meta = [n ? n + UiText.V2.人 : '', est && est.min && !est.perRound ? N.分前 + est.min + N.分後 : ''].filter(Boolean).join('・');
     var scr = el('scr-next');
-    scr.innerHTML = V2Home.next({ host: host, room: !!room, choices: choices, wait: n,
+    // 指示82：← で結果へ。結果から来た時だけ。「おわる」のあと、もう 0点にもどしていたら（ルールを変える → ←）、もどる先の点が無いので出さない
+    var back = !room && screenStack[screenStack.length - 1] === 'scr-score' && (!isOptionGame() || !!play.lapEnded || survival);
+    scr.innerHTML = V2Home.next({ host: host, room: !!room, choices: choices, wait: n, back: back,
       game: info ? { world: info.world, name: info.name, meta: meta } : null });
     pcForm(scr);
     V2.mount(scr);
@@ -36750,6 +36752,7 @@
     else if(act === 'code-go') homeJoinCode();
     else if(act === 'join-go') homeJoinGo();
     else if(act === 'qr') homeScanStart(el('scr-v2-join'));
+    else if(act === 'next-back') goBack('scr-score');
     // 一覧とページ
     else if(act === 'pick-exit') homePickExit();
     else if(act === 'pick-back') homePickClose();

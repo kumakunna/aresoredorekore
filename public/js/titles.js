@@ -523,8 +523,9 @@
         hint: '恋人として2人で生き残る',
         need: function (s) { return s('jinro', 'loversSurvived') >= 1; } },
 
-      { id: 'first-takumi', cassette: 'aresore', label: '巧み',
-        hint: '出題者として、最初のヒントだけで当てさせた回数が5回以上',
+      // 指示82：一言ヒントの遊び方は AI がヒントを出すので、説明する人がいない＝この数えは1度も増えない（はじめから取れなかった）
+      { id: 'first-takumi', cassette: 'aresore', label: '巧み', retired: '一言ヒントには説明する人がいない',
+        hint: '説明する人として、最初のヒントだけで当てさせた回数が5回以上',
         need: function (s) { return s('aresore', 'oneHintGiven') >= 5; } },
       { id: 'first-kiten', cassette: 'aresore', label: '機転',
         hint: '封印ワード縛りでも相手に当てさせる',
@@ -664,7 +665,7 @@
         hint: 'あれそれどれこれで通算5勝する',
         need: function (s) { return s('aresore', 'wins') >= 5; } },
       { id: 'last-annainin', cassette: 'aresore', label: '案内人',
-        hint: '出題者として通算10回出題する',
+        hint: '説明する人を、通算10回する',
         need: function (s) { return s('aresore', 'asGiver') >= 10; } },
       { id: 'last-hayamimi', cassette: 'aresore', label: '早耳',
         hint: '正解者として通算10回正解する',

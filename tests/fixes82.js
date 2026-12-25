@@ -87,6 +87,15 @@ const 勝つ = (a, b) => a.重 !== b.重 ? a.重 : (a.強[0] - b.強[0] || a.強
     });
   });
 
+  await r.test('5 あれそれどれこれの称号：説明する人がいない遊び方（一言ヒント）でしか数えない「巧み」は、取れると言わない', async () => {
+    const L = require('../public/js/titles');
+    const 巧み = L.partsOf('first').find((p) => p.id === 'first-takumi');
+    assert(巧み && !L.shownTo(巧み, {}) && L.shownTo(巧み, { 'first-takumi': true }), '持っている人にだけ出る');
+    // 型(b)：本当に取れない道か——数えるのは一言ヒントの時だけで、その時は説明する人を決めない
+    assert(/function noteOneHint\(answererId\)\{\s*if\(!isHintDescribe\(\)\) return;/.test(HTML), '数えるのは一言ヒントの時だけ');
+    assert(/return isOptionGame\(\) && !isAIDescribe\(\);/.test(HTML), '一言ヒントの時は、説明する人を決めない');
+  });
+
   await r.test('4 同じ顔ぶれで、つぎのゲームへ進んでも、記録が残る（入れ物を新しく作る）', async () => {
     const t = await launch();
     const 送った = [], 元 = t.win.fetch;

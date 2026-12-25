@@ -300,6 +300,17 @@ async function つぎの人へ(t) {
     assertEqual(字(t, 'lapAgainBtn'), 'もう1回', 'ボタン');
     click(t.doc, 'lapAgainBtn');
     assertEqual(await 番(t, []), 'びび', 'また同じ人');
+    // メンバーを入れなおしたら、はじめの形にもどる（順番に回って、説明した人にも1点）
+    await waitFor(t.win, () => 今(t) === 'scr-score', 6000, '2回目の結果');
+    t.stop(); t.stop = H.autoDialog(t.win, t.doc, true);
+    await H.chooseNext(t.win, t.doc, 'shelf');
+    await waitScreen(t.win, t.doc, 'scr-v2-pick', 5000);
+    await H.openCassette(t.win, t.doc, 'aresoredorekore');
+    await waitScreen(t.win, t.doc, 'scr-setup', 5000);   // 「入力しなおす」
+    await H.fillPlayerForm(t.win, t.doc, ['ひろ', 'ゆい', 'そら']);
+    await 準備まで(t); 長押し(t);
+    assertEqual(await 番(t, ['ゆい']), 'ひろ', '順番に回る');
+    assertEqual(await 数え終わる(t), 'ひろ+1=1 ゆい+1=1 そら=0', '説明した人にも1点');
     assertNoErrors(t.errors, '同じ人'); t.終わる();
   });
 

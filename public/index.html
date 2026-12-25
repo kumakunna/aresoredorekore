@@ -10475,7 +10475,7 @@
         <div class="tp-label">💀 脱落ルール</div>
         <div class="toggle-row-mini">
           <div>毎ラウンド最下位が脱落する
-            <div class="mic-status">最後まで残った1人が優勝。出題者の指定はできなくなります</div>
+            <div class="mic-status">最後まで残った1人が優勝。説明する人は、順番に回ります</div>
           </div>
           <div class="switch" id="optSurvivalToggle"></div>
         </div>
@@ -10866,7 +10866,7 @@
     <div class="topic-left" id="topicLeft"></div>
     <div class="topic-card">
       <!-- 判断2：人間出題モードで、お題は出題者だけが見る注意書き（控えめ・常時） -->
-      <div class="describer-only-note" id="describerOnlyNote" style="display:none;">📱 このスマホは出題者だけが見てください</div>
+      <div class="describer-only-note" id="describerOnlyNote" style="display:none;">📱 このスマホは、説明する人だけが見てください</div>
       <div class="topic-label">お題</div>
       <div class="topic-name" id="topicName">-</div>
       <span class="one-word-badge" id="oneWordBadge" style="display:none;">💬 説明は一言だけ！</span>
@@ -11409,10 +11409,10 @@
       bullets:["禁止ワードを言ったら即アウト","アウトになると自動で次のお題へ","封印ワードよりシビアな真剣勝負"]},
     {id:"oneword", icon:"💬", title:"ひとことで、あれ", sub:"AIが一言ヒント・もっと欲しければ追加", timer:180, advanced:false, strict:false, oneWord:true, ai:true,
       opts:{describe:'hint', seal:'none', survival:false, showSeal:false},
-      bullets:["出題者なし・AIが一言ヒントを出す","ヒントは単語ひとつだけ","「もう一言」で最大3個まで増やせる","少ないヒントで当てよう"]},
-    {id:"ai", icon:"🤖", title:"AI読み上げ", sub:"出題者なし・AIが説明を読み上げる", timer:180, advanced:false, strict:false, oneWord:false, ai:true,
+      bullets:["説明する人はいない。AIが一言ヒントを出す","ヒントは単語ひとつだけ","「もう一言」で最大3個まで増やせる","少ないヒントで当てよう"]},
+    {id:"ai", icon:"🤖", title:"AI読み上げ", sub:"AIが説明を読み上げる・全員で当てる", timer:180, advanced:false, strict:false, oneWord:false, ai:true,
       opts:{describe:'ai', seal:'none', survival:false, showSeal:false},
-      bullets:["出題者はいない","AIがお題の説明を読み上げる","全員で聞いて答えを当てる","お題の名前は画面に出ない"]},
+      bullets:["説明する人はいない","AIがお題の説明を読み上げる","全員で聞いて答えを当てる","お題の名前は画面に出ない"]},
     {id:"wordwolf", icon:"🐺", title:"ワードウルフ", sub:"1人だけ違うお題・話し合って探り合う（複数ラウンド）", timer:180, advanced:false, strict:false, oneWord:false, wolf:true, game:'wordwolf',
       tv:[["🐺","みんなと違うお題の人がまざる"], ["💬","似たお題で話し合って探り合う"], ["🗳️","票が一番多い人が処刑される"]],
       bullets:["1人だけ違うお題（ウルフ🐺）が混ざる","ほかはシープ🐑・お題は似ている","自由に話し合って探り合う","ウルフに自覚がある設定なら、シープのふりをする","スマホを回して全員で投票","票が一番多い人が処刑される（過半数でなくてよい）","同数なら決選投票。それでも同数なら処刑なし"]},
@@ -18209,15 +18209,15 @@
     el('optShowSealRow').style.display = sealOn ? 'flex' : 'none';
     el('optShowSealToggle').classList.toggle('on', !!o.showSeal);
     el('optShowSealSub').textContent = (o.describe === 'human')
-      ? '出題者が「使ってはいけない言葉」を確認できます'
+      ? '説明する人が「使ってはいけない言葉」を確認できます'
       : '答えのヒントになるので、ふだんはOFFがおすすめ（プレイ中に見るボタンあり）';
     // 出題方法と封印ワードの関係をひとことで説明する
     var note = '';
     if(!sealOn){
       note = '';
     } else if(o.describe === 'human'){
-      note = o.seal === 'strict' ? '出題者が禁止ワードを言ったら、その場でアウト＝次のお題へ進みます。'
-                                 : '出題者は禁止ワードを使わずに説明します。';
+      note = o.seal === 'strict' ? '説明する人が禁止ワードを言ったら、その場でアウト＝次のお題へ進みます。'
+                                 : '説明する人は、禁止ワードを使わずに説明します。';
     } else {
       note = 'AIは禁止ワードを使わずに説明します。' +
              (o.seal === 'strict' ? '（AIは違反しないため「即アウト」は実質はたらきません）' : '');
@@ -18670,6 +18670,7 @@
     var section = el('describerSection');
     if(isAIDescribe() || m.wolf){ section.style.display = 'none'; return; }
     section.style.display = 'block';
+    describerCheck();
     el('describerChips').innerHTML = state.players.map(function(p){
       return '<span class="hp-chip'+(state.describerPlayerId===p.id?' on':'')+'" data-id="'+p.id+'">'+escapeHtml(p.name)+'</span>';
     }).join('');
@@ -31571,10 +31572,20 @@
    * 途中で名前を変えても、人をふやしても、へらしても、残りの人に正しく回る
    */
   function lapStart(){
+    describerCheck();
     play.lapDone = {};
     play.lapStartScores = {};
     state.players.forEach(function(p){ play.lapStartScores[p.id] = p.score; });
     if(!state.players.some(function(p){ return p.eliminated; })) play.championAwarded = false;   // 新しい勝ち抜き
+  }
+  /**
+   * えらんだ人が、もう名簿にいない（メンバーを入れなおした・⚙ で抜けた）なら、はじめの形（順番に回る・説明した人にも1点）にもどす。
+   * もどさないと、順番に回っているのに、1点だけ切れたままになる
+   */
+  function describerCheck(){
+    if(!state.describerPlayerId || state.players.some(function(p){ return p.id === state.describerPlayerId; })) return;
+    state.describerPlayerId = null;
+    state.describerScores = true;
   }
   /** ずっと同じ人が説明する設定の、その人（名簿から抜けた人・脱落した人は数えない） */
   function fixedDescriber(){
@@ -31643,7 +31654,7 @@
       return;
     }
     box.style.display = 'block';
-    box.textContent = '🎤 出題者：' + state.players[play.describerIndex].name;
+    box.textContent = '🎤 説明する人：' + state.players[play.describerIndex].name;
   }
   function enterPlay(){
     play.turnEnded = false;
@@ -32023,6 +32034,7 @@
   el('pickerSkipBtn').addEventListener('click', function(){
     if(!el('correctPickerOverlay').classList.contains('show')) return; // 連打二重処理防止
     noteOneHint(null); // 誰が当てたかは分からないが、出題側のぶんは数えられる
+    play.correcting = true;
     describerPoint();  // 説明した人の1点も同じ（指示82）
     logResult('correct');
     el('correctPickerOverlay').classList.remove('show');

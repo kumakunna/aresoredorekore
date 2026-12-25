@@ -128,7 +128,7 @@ function wzTick(dtR,ts){
   return ts;
 }
 function wzHud(){
-  const on=wzCan();put('wzs',on,v=>{$('#wz').hidden=!v});if(!on)return;
+  const on=wzCan();put('wzs',on,v=>{$('#wz').hidden=!v;if(toastT>0)toastAt()});if(!on)return;      // 札が出た時、もう出ている知らせは、よける
   put('wzi',wzId()+(touchy?1:0),()=>{const w=WAZA[wzId()];$('#wzI').innerHTML=w.ic;$('#wzT').textContent=touchy?w.n:'Space';$('#wz').setAttribute('aria-label',w.n)});
   put('wzp',opt('wzp'),v=>$('#wz').classList.toggle('lf',!!v));put('wzg',floor((G.wz||0)*48),v=>{$('#wz').style.setProperty('--p',v/48);$('#wz').classList.toggle('on',v>=48)});
 }

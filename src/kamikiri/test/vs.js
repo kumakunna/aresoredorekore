@@ -1,14 +1,12 @@
 // 本物の部屋サーバーにつないで、3台で対戦を最後まで通す
-const {SHOT}=require('./env');
+process.env.TU='1';const {SHOT}=require('./env');
 const {chromium}=require('./env').pw;const fs=require('fs'),path=require('path');
-const FD=path.join(__dirname,'node_modules/@fontsource');const URLB=process.env.U||'http://127.0.0.1:4390';
-const {css}=(()=>{let o='';for(const [d,fs_] of [['dela-gothic-one',['index.css']],['yusei-magic',['index.css']],['zen-kaku-gothic-new',['500.css','700.css','900.css']]])for(const f of fs_)o+=fs.readFileSync(path.join(FD,d,f),'utf8').replace(/url\(\.\/files\//g,`url(https://fonts.gstatic.com/${d}/files/`);return{css:o}})();
+const URLB=process.env.U||'http://127.0.0.1:4390';
 const ok=(n,v)=>{console.log((v?'OK  ':'NG  ')+n);if(!v)process.exitCode=1};
 (async()=>{
   const b=await chromium.launch({executablePath:require('./env').CHROME,args:['--no-sandbox','--disable-gpu','--mute-audio']});const errs=[];
   const mk=async(w,h,phone,url)=>{const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:phone?2:1,hasTouch:phone,isMobile:phone,locale:'ja-JP'});await c.addInitScript(()=>{try{if(!localStorage.getItem('kamikiri.meta'))localStorage.setItem('kamikiri.meta','{"tips":{"practice":1}}')}catch{}});const p=await c.newPage();
     p.on('pageerror',e=>errs.push('PAGE '+e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>m.type()==='error'&&!/ERR_/.test(m.text())&&errs.push(m.text()));
-    await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:css}));await p.route('https://fonts.gstatic.com/**',r=>{const f=path.join(FD,new URL(r.request().url()).pathname);fs.existsSync(f)?r.fulfill({status:200,body:fs.readFileSync(f),headers:{'access-control-allow-origin':'*','content-type':'font/woff2'}}):r.abort()});
     await p.goto(url||URLB+'/kamikiri/');await p.waitForTimeout(900);await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});return p};
   const A=await mk(390,780,true),B=await mk(1100,640,false);
   ok('タイトルに「対戦」の札がある',await A.evaluate(()=>__kami.E.some(e=>e.btn==='vs')));await A.screenshot({path:SHOT+'v0.png'});

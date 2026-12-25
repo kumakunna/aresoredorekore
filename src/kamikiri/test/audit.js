@@ -27,6 +27,13 @@ const probe=()=>{
   await chk('もらった紙');await K(()=>{document.querySelector('#gotS').hidden=true});await chk('題字');
   for(const[n,f]of[['モード',()=>__kami.buildModes()],['コース',()=>__kami.buildCourses()],['裏',()=>__kami.buildUra()],['ボス',()=>__kami.buildBosses()]]){await K(()=>{document.querySelector('#menu').hidden=true});await K(f);await p.waitForTimeout(500);await chk(n)}
   await K(()=>__kami.toTitle());for(const[n,id]of[['トロフィー','#bGoal'],['統計','#bStat'],['設定','#bSet'],['遊び方','#bHelp']]){const e=await p.$(id);if(!e){console.log('ボタンが無い',id);continue}await p.click(id);await chk(n);await K(()=>{for(const q of document.querySelectorAll('.scr'))q.hidden=q.hidden});await p.keyboard.press('Escape');await p.waitForTimeout(150);if(await K(()=>!document.querySelector('#menu')||document.querySelector('#menu').hidden))await K(()=>__kami.toTitle())}
+  // アカウント(ログインの画面は、サーバーに置いた版だけに出るので、ここでは形だけを見る)
+  await K(()=>{for(const q of['#bAcc','#bShare','#bHome'])document.querySelector(q).hidden=false;__kami.accSee(null);__kami.toTitle()});await chk('題字 上の札');
+  await K(()=>{const M=__kami.META;M.ct={...M.ct,rv0:12,rv1:3};__kami.RI.res=null;__kami.openRv()});await chk('ライバル');await K(()=>{__kami.RI.res={i:3,win:false,first:false,sent:128,why:'time'};for(const k of[2,3,4])__kami.META.ct['rv'+k]=1;__kami.openRv(3)});await chk('ライバル 負け');await K(()=>{__kami.RI.res={i:4,win:true,first:true,sent:36,why:'last'};__kami.openRv(4)});await chk('ライバル 勝ち');
+  await K(()=>{__kami.openAcc();document.querySelector('#accEr').textContent='ユーザー名かパスワードがちがうようです。もう一度たしかめてね'});await chk('アカウント 入る');
+  await K(()=>{__kami.ACC.code=true;__kami.accMode(true);document.querySelector('#accEr').textContent='登録コード（合言葉）がちがうようです。係の人にたずねてね'});await chk('アカウント 作る');
+  await K(()=>{__kami.accSee({id:1,name:'とてもながいなまえのカミキリムシさん'});__kami.openAcc()});await chk('アカウント 入っている');await K(()=>document.querySelector('#bAccOut').click());await chk('アカウント 出る');
+  await K(()=>__kami.toTitle());await chk('題字 名前の札');await K(()=>{__kami.accSee(null);for(const q of['#bAcc','#bShare','#bHome'])document.querySelector(q).hidden=true});
   for(const d of['bug','wear','paper','tool']){await K(d=>__kami.openBox(d),d).catch(()=>{});await p.evaluate(d=>__kami.openBox(d),d);await chk('標本箱 '+d);await p.evaluate(()=>document.querySelector('#bxGrid button,#box .cell,#box [data-id]')?.click());await chk('標本箱 '+d+' くわしく')}
   await K(()=>__kami.toTitle());
   await K(()=>{const K=__kami;K.manual=true;K.newRun({mode:'normal',seed:7});K.tick(.05)});await chk('文房具えらび');

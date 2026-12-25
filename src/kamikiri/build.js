@@ -13,13 +13,15 @@ const fs = require('fs');
 const path = require('path');
 
 const PARTS = ['01_page.html', '02_core.js', '022_sound.js', '03_shapes.js', '035_shapes2.js', '04_cut.js', '05_enemy.js', '055_boss2.js', '056_ura.js', '057_waza.js',
-  '06_flow.js', '058_kami.js', '059_week.js', '065_set.js', '0665_wear.js', '066_box.js', '067_stat.js', '0675_goal.js', '07_draw.js', '08_input.js', '085_race.js', '09_vs.js', '093_coop.js', '095_web.js', '096_rank.js', '10_boot.js'];
+  '06_flow.js', '058_kami.js', '059_week.js', '065_set.js', '0665_wear.js', '066_box.js', '067_stat.js', '0675_goal.js', '07_draw.js', '08_input.js', '085_race.js', '09_vs.js', '0925_cpu.js', '093_coop.js', '095_web.js', '0955_acc.js', '096_rank.js', '10_boot.js'];
 const DESC = 'カミキリムシを飛ばして、折り紙の敵をまとめて切る。長押しでねらって、離すと一直線。ひまつぶしに遊べる、無料のブラウザゲーム。';
 const OUT = path.join(__dirname, '..', '..', 'public', 'kamikiri', 'index.html');
 
-/** ホーム画面に入れるための説明書と、リンクを送った時の絵 */
+/** よく使う書体2つの先読み・ホーム画面に入れるための説明書・リンクを送った時の絵 */
 const head = (site) => `<meta name="description" content="${DESC}">
 <meta name="theme-color" content="#17695a">
+<link rel="preload" href="fonts/dela.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/zen-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -30,6 +32,7 @@ const head = (site) => `<meta name="description" content="${DESC}">
 <meta property="og:url" content="${site}">
 <meta property="og:image" content="${site}og.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<script src="/js/box-phrase.js"></script>
 `;
 
 /** 1か所だけにある字を置きかえる。無い時・2つある時は、気づけるように止める */

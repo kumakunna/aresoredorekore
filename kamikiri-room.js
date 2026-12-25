@@ -14,7 +14,8 @@
 // ・socket.io の /kamikiri だけを使う。あつまれの部屋（realtime.js）とは混ざらない
 //
 // 端末 → サーバー（どれも返事つき。返事は { ok, … }・だめな時は { ok:false, why }）
-//   create { name, bug, c }         … 部屋を作って入る。c は見た目（色・帽子・マント・めがね）の数
+//   create { name, bug, c }         … 部屋を作って入る。c は見た目（色・帽子・マント・めがね）の数。**作る人だけ、ログインがいる**（決まりは host-gate.js。入る人は要らない）
+//                                     断る時は why が login（ログインしていない）・many（開きすぎ）・stopped（止められた人）・busy
 //   join   { code, name, bug, c }   … 入る。{ code, id, key } なら、切れた人が同じ席へもどる
 //   bug    { bug, c } / ready { on } … 虫と見た目を変える・準備OK
 //   cut    { n }                    … まとめて切ったので、n枚を相手へ送る。返事の to が届け先の名前
@@ -42,6 +43,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { createHostGate } = require('./host-gate');
 const NameFilter = require('./public/js/name-filter.js');
 
 const TIMES = {
@@ -89,7 +91,7 @@ class KamikiriRooms {
   }
 
   // ---- 部屋に入る ----
-  create(p) {
+  create(p, owner) {
     if (this.rooms.size >= MAX_ROOMS) return { ok: false, why: 'busy' };
     const c = NameFilter.check(p && p.name);
     if (!c.ok) return { ok: false, why: c.reason };
@@ -97,7 +99,7 @@ class KamikiriRooms {
     for (let i = 0; i < 60 && (!code || this.rooms.has(code)); i++) code = String(crypto.randomInt(0, 10000)).padStart(4, '0');
     if (this.rooms.has(code)) return { ok: false, why: 'busy' };
     const room = { code, phase: 'lobby', players: [], seed: 0, startAt: 0, lv: 0, emptyAt: 0, dirty: false, liveAt: 0,
-      kind: 'duel', course: 1, goalAt: 0, co: null };
+      kind: 'duel', course: 1, goalAt: 0, co: null, owner: owner || null };      // owner … 作った人のアカウントの番号。画面へは送らない
     this.rooms.set(code, room);
     return this.seat(room, c.name, p);
   }
@@ -383,6 +385,12 @@ function mountKamikiri(app, io, opts) {
   const R = new KamikiriRooms(opts), onTeam = opts && opts.onTeam;
   const nsp = io.of('/kamikiri');
   const flow = (room) => 'kk:' + room.code;
+  // 部屋を作ってよい人か。決まりは、あつまれの全部のゲームで1つ（host-gate.js）
+  const door = (io.hostGate || createHostGate()).game('kamikiri', {
+    rooms: () => R.rooms.values(), owner: (room) => room.owner, empty: (room) => !room.players.some((q) => q.sock),
+    // とじる：部屋を消して、つながりを切る。画面は自分でつなぎ直して「部屋がなくなった」と出る
+    close: (room) => { R.rooms.delete(room.code); room.players.forEach((q) => { const c = q.sock && nsp.sockets.get(q.sock); if (c) c.conn.close(); }); }
+  });
   const state = (room) => nsp.to(flow(room)).emit('state', R.view(room));
 
   /** 人数や準備が変わった後は、必ずここを通す（切れた・ぬけた・力つきた・準備OK、のどれでも同じ） */
@@ -441,7 +449,7 @@ function mountKamikiri(app, io, opts) {
     // 部屋を作り続ける・番号を当てずっぽうに試す、を遅くする（席へもどる頼みは数えない。もどれなかった時、すぐ入り直すので）
     const slow = (fn) => (d) => { if (!d.id) { const t = R.now(); if (t - last < 400) return { ok: false, why: 'busy' }; last = t; } return fn(d); };
 
-    on('create', slow((d) => enter(R.create(d))));
+    on('create', slow((d) => { const h = door.check(s.request && s.request.session); return h.ok ? enter(R.create(d, h.userId)) : { ok: false, why: h.why }; }));
     on('join', slow((d) => enter(R.join(d))));
     on('bug', inRoom((room, me, d) => { me.bug = bugId(d.bug); me.c = lookNo(d.c); state(room); return { ok: true }; }));
     on('ready', inRoom((room, me, d) => {

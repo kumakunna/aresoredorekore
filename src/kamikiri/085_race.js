@@ -55,7 +55,7 @@ function startRace(id,o={}){
 function raceBegin(){
   delete hudWas.rcOn;delete hudWas.marks;$('#marks').innerHTML='';
   G.dir=null;G.wave=0;G.phase='play';G.spd=1;G.ply=0;recalc();Object.assign(P,{rot:fwd(),look:fwd(),feel:null,safe:0,stun:0});A.play('race');A.muffle(false);
-  if(!RC.vs){const g=RK.gh?.id===RC.id?RK.gh:store.get('gh'+RC.id,null);if(g?.r?.length&&(RC.id||g===RK.gh||g.k===RC.day))RC.gh=g;if(!RC.gh)tip('race','紙を切ると、飛べる回数が戻る。紙をつなぐほど、遠くまで飛べる')}
+  if(!RC.vs){const g=RK.gh?.id===RC.id?RK.gh:store.get('gh'+RC.id,null);if(g?.r?.length&&(RC.id||g===RK.gh||g.k===RC.day))RC.gh=g;if(!RC.gh)tip('race','紙を切ると、飛べる回数がもどる。紙をつなぐほど、遠くまで飛べる')}
 }
 /* 画面を s だけ先へ送る。出ている物は、ぜんぶいっしょに動かす */
 function raceShift(s){

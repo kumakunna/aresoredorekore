@@ -3,16 +3,18 @@
 // ・画面(index.html)は、いつもサーバーへ取りに行く。つながらない時だけ、前に受け取った物を出す
 //   → 新しい版を置いたら、次に開いた時にはもう新しい
 // ・記録の受け渡し(/kamikiri/api/)と対戦(/socket.io/)には、いっさいさわらない
-// ・書体は、いちど受け取った物を使いまわす
-const NAME = 'kamikiri-1', FONTS = 'kamikiri-fonts-1', HOME = './';
-const FILES = [HOME, 'manifest.webmanifest', 'icon-192.png'];
+// ・書体も、このフォルダの物（fonts/）を控えておく
+const NAME = 'kamikiri-2', HOME = './';
+const FILES = [HOME, 'manifest.webmanifest', 'icon-192.png', 'fonts/fonts.css', 'fonts/dela.woff2', 'fonts/yusei.woff2', 'fonts/zen-500.woff2', 'fonts/zen-700.woff2', 'fonts/zen-900.woff2'];
+// iPhone で、文を文節で折るための部品（あつまれと同じ物。Chrome では何もしない）。無くても遊べるので、受け取れなくても止まらない
+const SIDE = ['/js/box-phrase.js', '/js/budoux-ja.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES).then(() => Promise.all(SIDE.map((f) => c.add(f).catch(() => {}))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('kamikiri-') && k !== NAME && k !== FONTS).map((k) => caches.delete(k))))
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('kamikiri-') && k !== NAME).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
@@ -20,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   if (r.method !== 'GET') return;
   if (u.origin === location.origin) {
     const base = new URL('./', location.href).pathname;
-    if (!u.pathname.startsWith(base) || u.pathname.startsWith(base + 'api/')) return;
+    if ((!u.pathname.startsWith(base) && !SIDE.includes(u.pathname)) || u.pathname.startsWith(base + 'api/')) return;
     const page = r.mode === 'navigate', key = page ? HOME : r;
     e.respondWith(fetch(r).then((q) => {
       if (q.ok && q.type === 'basic') { const c = q.clone(); e.waitUntil(caches.open(NAME).then((x) => x.put(key, c)).catch(() => {})); }
@@ -28,12 +30,5 @@ self.addEventListener('fetch', (e) => {
       return page && q.status >= 500 ? caches.match(HOME).then((x) => x || q) : q;
     }).catch(() => caches.match(key).then((q) => q || Response.error())));
     return;
-  }
-  if (u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com') {
-    e.respondWith(caches.open(FONTS).then((x) => x.match(r).then((hit) => {
-      const get = fetch(r).then((q) => { if (q.ok) e.waitUntil(x.put(r, q.clone()).catch(() => {})); return q; });
-      if (hit) { if (u.hostname === 'fonts.googleapis.com') e.waitUntil(get.catch(() => {})); else get.catch(() => {}); return hit; }
-      return get;
-    })));
   }
 });

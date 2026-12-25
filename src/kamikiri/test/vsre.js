@@ -1,5 +1,5 @@
 // 対戦の「切れた・もどった」: 待合で長く切れる / 対戦中に短く切れる / 対戦中に長く切れる
-const {chromium}=require('./env').pw;const cp=require('child_process');
+process.env.TU='1';const {chromium}=require('./env').pw;const cp=require('child_process');
 const ok=(n,v)=>{console.log((v?'OK  ':'NG  ')+n);if(!v)process.exitCode=1};
 (async()=>{
   const sv=cp.spawn('node',[__dirname+'/vsdev.js'],{env:{...process.env,PORT:'4392',T:JSON.stringify({lobbyAwayMs:1500,awayMs:3000,countMs:900})}});await new Promise(r=>sv.stdout.once('data',r));

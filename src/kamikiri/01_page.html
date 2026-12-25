@@ -5,9 +5,9 @@
 <title>カミキリ</title>
 <meta name="claude:search" content="カッターマットの上で、カミキリムシを飛ばして折り紙の敵をまとめて切るブラウザゲーム。長押しやスワイプでねらい、離すと一直線に切る。文房具の強化を選びながら12枚目のボスをめざすローグライト系アクションで、やさしい・ハード・エンドレス・ボスラッシュ・レース・日替わりのモードがある。切った紙がマットに散らかっていく。スマホとPCの両方で遊べる。別名: 紙切りゲーム、一閃アクション、暇つぶしゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<!-- 書体は、このフォルダに置いた物だけを読む(外のサイトからは読まない。止めている Wi-Fi でも、電波なしでも、字が変わらない)。
+     使っている字だけなので、画面に新しい字を足したら作り直す: node tools/box-fonts.js kamikiri -->
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* 色と文字。マットの緑・切り紙のクリーム・朱の3色が土台 */
 :root{color-scheme:light;--mat:#17695a;--paper:#fbf6ea;--paper2:#ece3cf;--ink:#17161a;--red:#d2371c;--yel:#ffb81c;
@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 #marks u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 #hud.bs #chain{top:60px}
 #toast{position:fixed;left:0;right:0;bottom:26px;margin-inline:auto;width:fit-content;max-width:min(470px,92vw);transform:translateY(12px);background:var(--paper);color:var(--ink);padding:9px 16px;font-weight:700;font-size:15px;line-height:1.45;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.28);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-#toast.on{opacity:1;transform:none}
+#toast.on{opacity:1;transform:none}#toast.up{z-index:8;top:max(4px,env(safe-area-inset-top));transform:translateY(-10px);box-shadow:0 4px 0 rgba(0,0,0,.34),0 0 0 2px var(--ink)}#toast.up.on{transform:none}
 #skip{position:fixed;right:12px;top:62px;pointer-events:auto}
 
 @media (max-width:520px){#hud{gap:8px}#gear span{width:20px;height:20px}#gear svg{width:18px;height:18px}#gear b{font-size:13px}#lft{flex-direction:column;align-items:flex-start;gap:4px;margin-top:-4px}#life svg{width:18px;height:18px}#wave b{font-size:16px}#lf2{height:20px;gap:8px}#wave span{margin-left:6px}
@@ -86,10 +86,11 @@ background:radial-gradient(circle at 0 0,var(--g)) 0 0/51% 51% no-repeat,radial-
 @media (max-width:430px){.tk{font-size:11px;letter-spacing:-.03em}.tk svg{width:28px;height:28px}}
 @media (max-height:460px){#menu{padding-bottom:8px}#tix{width:min(100%,680px)}.tk{min-height:44px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px;font-size:13px}.tk svg{width:25px;height:25px}.tk em{right:4px;top:-7px}}
 /* 「あつまれ」から来た人だけに出す、帰りの札 */
-#bHome,#bShare{position:fixed;top:max(7px,env(safe-area-inset-top));pointer-events:auto;min-height:40px;padding:0 14px 0 11px;font-size:13.5px}
+#bHome,#topR{position:fixed;top:max(7px,env(safe-area-inset-top))}#bHome,#bShare,#bAcc{pointer-events:auto;min-height:40px;padding:0 14px 0 11px;font-size:13.5px}
 #bHome{left:max(10px,env(safe-area-inset-left));transform:rotate(-1.2deg)}
-#bShare{right:max(10px,env(safe-area-inset-right));transform:rotate(1.2deg)}
-#bShare.cut{transform:translateY(8px) rotate(6deg)}
+#topR{right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start}
+#bShare{transform:rotate(1.2deg)}#bAcc{transform:rotate(-.7deg);padding:0 12px 0 9px;gap:6px}#bAcc span{max-width:7.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bShare.cut{transform:translateY(8px) rotate(6deg)}#bAcc.cut{transform:translateY(8px) rotate(-5deg)}
 /* 小さな紙の札(引き直す・れんしゅうを飛ばす) */
 .chip{min-height:44px;padding:0 17px;background:var(--paper);color:var(--ink);font:400 15px/1.2 var(--disp);display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.3);outline:2px dashed rgba(23,22,26,.38);outline-offset:-6px}
 .chip:hover{filter:brightness(1.04)}
@@ -182,11 +183,16 @@ claude-share:not(:defined){display:none}
 .rng{display:flex;align-items:center;gap:10px;flex:1 1 190px;max-width:300px}.opt>span:first-child:has(+.rng){min-width:3.2em}
 .rng input{flex:1;height:40px;accent-color:var(--red);cursor:pointer}
 .rng b{width:2.4em;text-align:right;font-variant-numeric:tabular-nums}
-#setCode{width:100%;margin-top:10px;font:500 13px/1.4 monospace;padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+#setCode{width:100%;margin-top:10px;font:500 16px/1.4 monospace;padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
 #setKeep{font-size:14px;line-height:1.6;margin-bottom:12px}
 #appBox{display:grid;gap:10px;justify-items:start;background:#fff3c9;padding:12px 14px;margin-top:14px;font-size:15px;line-height:1.55}
 #setMsg{font-weight:700;font-size:14px;min-height:1.6em;margin:8px 0}
 #info{position:fixed;left:14px;bottom:8px;font:700 13px/1 var(--body);opacity:.8;pointer-events:none;font-variant-numeric:tabular-nums;white-space:pre}
+
+/* アカウント */
+.accS{width:min(460px,100%)}.accS h2{margin-bottom:9px}.accS .seg{width:100%}.accS .seg button{flex:1}#accSm{background:var(--yel);padding:9px 12px;font-weight:700;line-height:1.55;margin-bottom:12px}.accN{font-weight:700;line-height:1.5}.accN b{display:block;font:400 28px/1.3 var(--disp);overflow-wrap:anywhere}#accSt{font-size:14px;margin:4px 0 14px}#accNt{font-size:14px;line-height:1.55}#accEr{color:#b3260f;font-weight:700;font-size:15px;line-height:1.5}#accEr:empty{display:none}#accF{gap:12px}#acc .rNext .btn{flex:1 1 auto;padding-inline:14px}#accGo{flex-grow:2!important}#accF.no{animation:accNo .3s}.accS .btn.hot{background:var(--red);color:#fff}.accS .rNext{margin-top:14px}
+@media (max-height:460px){.accS{width:min(660px,100%)}#accF{grid-template-columns:1fr 1fr;gap:10px 14px}#accF>p,#accSeg{grid-column:1/-1}}
+@keyframes accNo{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
 
 /* 対戦 */
 .vsS{width:min(560px,100%);display:grid;gap:14px}
@@ -198,7 +204,7 @@ claude-share:not(:defined){display:none}
 .vsS label{display:grid;gap:5px;font-weight:700;font-size:14px}
 .vsS input{font:700 19px/1.3 var(--body);padding:10px 12px;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;width:100%;-webkit-user-select:text;user-select:text}
 .vsTwo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.vsTwo .btn{width:100%}
+.vsTwo .btn{width:100%}#vsLog{display:grid;gap:8px}#vsLog p{font-weight:700;font-size:14px;line-height:1.5}
 .vsIn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .vsIn .btn{width:auto}
 #vsNote{background:var(--yel);padding:8px 12px;font-weight:700}
@@ -238,14 +244,20 @@ claude-share:not(:defined){display:none}
 #vsRank .me{color:var(--red)}
 .btn:disabled{opacity:.5;cursor:default}
 .vsClear{background:rgba(8,20,20,.3)}
+#vsGo>div{display:grid;justify-items:center;gap:6px}#rvF{display:grid;justify-items:center;background:var(--paper);color:var(--ink);padding:8px 26px 14px;box-shadow:0 7px 0 rgba(0,0,0,.3);transform:rotate(-1.2deg)}#rvF[hidden]{display:none}#rvF canvas{width:104px;height:104px}#rvF b{font:400 22px/1.2 var(--disp)}#rvF p{font-weight:700;margin-top:4px}
+#rvL{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:8px;padding:3px;margin:0}#rvL li{display:block;padding:0;border:0}#rvL button{width:100%;display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:10px;text-align:left;background:#ece4d0;color:var(--ink);border:0;border-radius:0;padding:6px 14px 6px 8px;font:inherit;cursor:pointer;min-height:66px}#rvL button[aria-pressed=true]{outline:3px solid var(--red);background:#fff3c9}#rvL button:disabled{opacity:.62;cursor:default}
+#rvL canvas{width:58px;height:58px}#rvL b{display:block;font:400 17px/1.3 var(--disp)}#rvL small{display:block;font-weight:700;font-size:13px;line-height:1.4;color:#5a5346}#rvL i{font:400 15px/1 var(--disp);color:#b3260f}
+#rvR{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;background:#e4ded0;padding:10px 14px 12px 10px}#rvR[hidden]{display:none}#rvR.win{background:#fff0b8}#rvR canvas{width:76px;height:76px}#rvR b{font:400 28px/1.15 var(--disp)}#rvR.win b{color:var(--red)}#rvR p{font-weight:700;line-height:1.45}#rvR small{font-weight:700;font-size:13px;color:#5a5346}
+.vsC h3{margin-bottom:6px}.vsC .btn{width:100%}
+@media (max-height:460px){#vs .sheet{position:relative}#vs .vsLead,#vs .vsC h3{display:none}#vs .vsC{position:absolute;right:22px;top:12px}#vs .vsC .btn{min-height:42px;padding:6px 20px}}      /* 横むきのスマホ: 見出しの横に置く */
 #vsNum{font:400 min(46vw,220px)/1 var(--disp);color:#fff;text-shadow:0 8px 0 rgba(0,0,0,.35);animation:vsNum .9s}
 @keyframes vsNum{0%{transform:scale(1.7);opacity:0}18%{transform:none;opacity:1}100%{transform:scale(.94)}}
 #foes{position:fixed;left:12px;right:12px;top:57px;display:flex;flex-wrap:wrap;gap:4px 6px;pointer-events:none}
 #foes span{background:rgba(0,0,0,.42);font:700 13px/1 var(--body);padding:5px 8px;display:inline-flex;gap:7px}
 #foes b{color:#ffb3a2}
-#foes u{width:9px;height:9px;margin:2px -1px 0 0;background:var(--c)}
+#foes img{width:25px;height:25px;margin:-7px -2px -7px -5px;background:#f0e8d4;border-radius:50%}#foes u{width:9px;height:9px;margin:2px -1px 0 0;background:var(--c)}
 #foes .low{background:#8f2413}
-#foes .out{opacity:.45}
+#foes .out{opacity:.45}#foes .hit{animation:foeHit .4s}@keyframes foeHit{0%{background:#d2371c;transform:scale(1.14)}35%{transform:translateX(-5px) scale(1.08)}70%{transform:translateX(4px)}}
 #pickBar{width:min(420px,80%);height:8px;background:rgba(255,255,255,.2)}
 #pickBar i{display:block;height:100%;background:var(--yel);transform-origin:left}
 @media (max-width:640px){.vsTwo{grid-template-columns:1fr}#vsQr{width:112px;height:112px}}
@@ -258,6 +270,7 @@ claude-share:not(:defined){display:none}
 /* 「もう一度」は、下まで動かさなくても、いつも押せる */
 .rNext{position:sticky;bottom:-18px;z-index:2;background:var(--paper);margin:0 -6px;padding:9px 6px 14px;border-top:2px dashed rgba(23,22,26,.2)}
 #stat .rNext{background:#fffef8}#help .rNext,#set .rNext,#stat .rNext{margin-top:14px}
+#result .rNext{gap:8px}#result .rNext .btn{flex:1 1 88px;padding-inline:5px;font-size:16px}#result #bCont.main{flex-basis:100%}
 @media (max-height:560px){#result .sheet{align-items:start!important}}
 #rScore{font:400 clamp(34px,7vw,52px)/1.05 var(--disp);font-variant-numeric:tabular-nums}
 #rScore small{font-size:.45em;margin-left:4px}
@@ -321,12 +334,14 @@ claude-share:not(:defined){display:none}
 #goBody li:not(.on) b{color:#5c4d33}
 .pb{display:block;height:8px;margin:5px 0 2px;background:rgba(80,50,15,.18)}.pb i{display:block;height:100%;width:var(--w);background:var(--red)}
 #goBody .nx li{background:#fff3b8;box-shadow:0 4px 0 #d9a92c}
-#goBody figure{margin:0;display:grid;justify-items:center;gap:1px}#goBody figure canvas{width:52px;height:52px;display:block}#goBody figcaption{font:700 11.5px/1.2 var(--body);text-align:center;color:#6d5a3a}
+#goBody figure{margin:0;display:grid;justify-items:center;gap:1px}#goBody figure canvas{width:52px;height:52px;display:block}#goBody figcaption{font:700 11.5px/1.2 var(--body);text-align:center;color:#6d5a3a;word-break:keep-all;overflow-wrap:anywhere}
+.ph{display:inline-block;word-break:normal}
 #goBody li.g4.on{background:linear-gradient(112deg,#ffe1ec,#fffdf6 30%,#dff3ff 62%,#fff6cf)}
 /* 手に入った時の知らせ */
 #got{position:fixed;z-index:9;left:50%;top:max(66px,calc(env(safe-area-inset-top) + 62px));width:max-content;max-width:min(360px,calc(100% - 24px));display:flex;align-items:center;gap:11px;padding:7px 18px 8px 10px;background:var(--paper);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.34);pointer-events:none;transform:translate(-50%,-170%) rotate(-3deg);transition:transform .26s cubic-bezier(.2,.9,.3,1.25)}
 #got.mini{gap:7px;padding:4px 13px 5px 7px;top:max(58px,calc(env(safe-area-inset-top) + 54px))}#got.mini span{display:flex;align-items:baseline;gap:8px}#got.mini b{font-size:15px;order:-1}#got.mini small{font-size:11.5px}#got.mini canvas,#got.mini svg{width:27px;height:27px}
-#got[hidden]{display:none}#got.on{transform:translate(-50%,0) rotate(-.8deg)}
+#got[hidden]{display:none}#got.on{transform:translate(-50%,0) rotate(-.8deg)}#vsRoom:not([hidden])~#got,#rival:not([hidden])~#got{top:auto;bottom:calc(env(safe-area-inset-bottom) + 122px);transform:translate(-50%,600%) rotate(-3deg);outline:2px solid var(--ink)}#vsRoom:not([hidden])~#got.on,#rival:not([hidden])~#got.on{transform:translate(-50%,0) rotate(-.8deg)}#hud.bs~#got.mini{top:max(86px,calc(env(safe-area-inset-top) + 82px))}#pick:not([hidden])~#got.mini{top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translate(-50%,170%) rotate(-3deg)}#pick:not([hidden])~#got.mini.on{transform:translate(-50%,0) rotate(-.8deg)}
+@media (max-height:460px){#got.mini{left:max(12px,env(safe-area-inset-left));top:44px;transform:translate(0,-230%) rotate(-3deg)}#got.mini.on{transform:rotate(-.8deg)}#hud.bs~#got.mini{top:61px}#pick:not([hidden])~#got.mini{top:8px;bottom:auto;transform:translate(0,-230%) rotate(-3deg)}#pick:not([hidden])~#got.mini.on{transform:rotate(-.8deg)}}
 #got canvas{width:48px;height:48px;flex:none}#got small{display:block;font:700 12px/1.3 var(--body);color:#6d5a3a}#got b{display:block;font:400 17px/1.25 var(--disp)}#got i{display:block;font:700 12.5px/1.35 var(--body);color:#b3260f}
 #gotS{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(8,20,20,.72)}
 #gotS[hidden]{display:none}
@@ -413,7 +428,7 @@ claude-share:not(:defined){display:none}
 #stSeal{width:104px;height:104px;flex:none;margin:-8px -4px -10px 0}
 #stat h3{font:400 16px/1.3 var(--disp);color:#fff;background:var(--g);padding:4px 12px 5px;margin:20px 0 9px;width:fit-content}
 #stat sup{font:900 12px/1 var(--body);color:var(--red);vertical-align:5px}#stat h3 sup{color:#ffe58f}
-.st3{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px 14px;padding-top:13px}
+.st3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding-top:13px}
 .st3 dt,.st2 dt{font-weight:700;font-size:13px;color:#4d5a50}
 .st3 dt{white-space:nowrap;font-size:clamp(11.500px,3.200vw,13px)}
 .st3 dd{font:400 clamp(16px,5vw,29px)/1.2 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -441,6 +456,7 @@ claude-share:not(:defined){display:none}
 .stN{background:repeating-linear-gradient(transparent 0 33px,#a9c8b7 33px 34.500px);font:400 17.500px/34.500px var(--hand);padding:0 4px}
 #stat .btn{margin-top:22px}
 @media (max-width:520px){#stat table{font-size:14px;table-layout:fixed}#stat th:first-child{width:37%;font-size:13px;padding-inline:5px 3px}#stat td:last-child,#stat th:last-child{width:46px}#stat th,#stat td{padding:5px 7px}#stat td b{font-size:16px;display:block;margin:0}#stat td small{white-space:normal}}
+@media (max-width:350px){#stat td b{font-size:12.5px;white-space:nowrap}}
 /* えらんだ物の札 */
 .tag{position:absolute;z-index:2;left:0;right:0;bottom:0;max-height:min(86%,640px);overflow:auto;overscroll-behavior:contain;background:#fffaf0;border-top:7px solid var(--k,#d2371c);box-shadow:0 -8px 18px rgba(40,20,0,.38);padding:14px 14px 16px;display:grid;gap:11px;animation:tag .18s ease-out}
 @keyframes tag{from{transform:translateY(26px);opacity:.3}}
@@ -498,7 +514,7 @@ claude-share:not(:defined){display:none}
 
 <nav id="menu" hidden aria-label="メニュー">
 <a class="chip" id="bHome" href="/" hidden><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M12.500 3 5.500 10l7 7" fill="none" stroke="currentColor" stroke-width="3.600"/></svg>あつまれへ</a>
-<button class="chip" id="bShare" type="button" hidden><svg viewBox="0 0 64 64" width="19" height="19" aria-hidden="true"><path d="M5 31 60 7 41 57 28 40z" fill="#ff8fb1"/><path d="M5 31 60 7 28 40z" fill="#ffc7d8"/><path d="M28 40 60 7 31 54z" fill="#d95880"/></svg>共有</button>
+<div id="topR"><button class="chip" id="bAcc" type="button" hidden></button><button class="chip" id="bShare" type="button" hidden><svg viewBox="0 0 64 64" width="19" height="19" aria-hidden="true"><path d="M5 31 60 7 41 57 28 40z" fill="#ff8fb1"/><path d="M5 31 60 7 28 40z" fill="#ffc7d8"/><path d="M28 40 60 7 31 54z" fill="#d95880"/></svg>共有</button></div>
 <div id="tix">
   <button class="tk" id="bBox" type="button" style="--c:#b98350"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 9h54v46H5z" fill="#80532f"/><path d="M5 9h54l-7 7H12z" fill="#b98350"/><path d="M5 9l7 7v32l-7 7z" fill="#9c6b40"/><path d="M12 16h40v32H12z" fill="#fff7df"/><path d="M24 30l-6-3M24 35h-7M25 40l-5 4M40 30l6-3M40 35h7M39 40l5 4M30 22c-3-4-8-5-12-2M34 22c3-4 8-5 12-2" fill="none" stroke="#17161a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="7" ry="10.5" fill="#17161a"/><circle cx="32" cy="23.5" r="4.2" fill="#17161a"/><path d="M29 32h.1M34.5 30h.1M30 39h.1M35 37h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="36.5" cy="29" r="3" fill="#d2371c"/></svg><span>標本箱</span></button>
   <button class="tk" id="bGoal" type="button" style="--c:#ffb81c"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 14H6c0 13 5 18 13 19M48 14h10c0 13-5 18-13 19" fill="none" stroke="#d08f0a" stroke-width="5"/><path d="M14 8h36c0 18-4 28-18 31C18 36 14 26 14 8z" fill="#ffc62b"/><path d="M32 8h18c0 18-4 28-18 31z" fill="#e39a00"/><path d="M19 12h6c0 9 1 15 4 20-7-3-10-9-10-20z" fill="#fff0a6"/><path d="M28 38h8v9h-8z" fill="#d08f0a"/><path d="M18 56l3-9h22l3 9z" fill="#ffc62b"/><path d="M32 47h11l3 9H32z" fill="#d08f0a"/></svg><span>トロフィー</span></button>
@@ -509,7 +525,7 @@ claude-share:not(:defined){display:none}
   <claude-share></claude-share>
 </div></nav>
 
-<section class="scr" id="pick" hidden aria-label="文房具をえらぶ">
+<section class="scr" id="pick" hidden aria-label="文房具を選ぶ">
   <h2>文房具をひとつ選ぶ</h2>
   <p id="pickSub"></p>
   <div id="cards"></div>
@@ -519,16 +535,17 @@ claude-share:not(:defined){display:none}
   <div class="why" id="whyA" role="status" hidden></div>
 </section>
 
-<section class="scr" id="vs" hidden aria-label="友だちと遊ぶ">
+<section class="scr" id="vs" hidden aria-label="対戦・協力">
   <div class="sheet vsS">
-    <h2>友だちと遊ぶ</h2>
+    <h2>対戦・協力</h2>
     <p class="vsLead">同じ部屋に入った人どうしで遊ぶ。生き残り・レース・ボスラッシュの対戦と、みんなで力を合わせる協力がある。</p>
     <label>名前(8字まで)<input id="vsName" type="text" maxlength="12" autocomplete="nickname" enterkeyhint="done"></label>
     <div class="vsTwo">
-      <div><h3>部屋を作る</h3><button class="btn main" id="vsMake" type="button">新しい部屋を作る</button></div>
+      <div><h3>部屋を作る</h3><button class="btn main" id="vsMake" type="button">新しい部屋を作る</button><div id="vsLog" hidden><p>作る人だけ、ログインがいる。入る人は、いらない。</p><button class="btn main" id="vsLogin" type="button">ログインする</button></div></div>
       <div><h3>部屋に入る</h3><div class="vsIn"><input id="vsCode" type="text" inputmode="numeric" maxlength="4" placeholder="4けたの番号" aria-label="部屋番号" autocomplete="off"><button class="btn" id="vsGoIn" type="button">入る</button></div></div>
     </div>
     <p id="vsNote" role="status" hidden></p>
+    <div class="vsC"><h3>ひとりで</h3><button class="btn" id="vsCpu" type="button">ライバルと対戦</button></div>
     <button class="btn" id="vsX" type="button">タイトルへ</button>
   </div>
 </section>
@@ -550,7 +567,17 @@ claude-share:not(:defined){display:none}
   </div>
 </section>
 
-<section class="scr vsClear" id="vsGo" hidden aria-label="はじまるまで"><p id="vsNum"></p></section>
+<section class="scr vsClear" id="vsGo" hidden aria-label="はじまるまで"><div><p id="vsNum"></p><div id="rvF" hidden><canvas id="rvFc" width="220" height="220"></canvas><b id="rvFn"></b><p id="rvFs"></p></div></div></section>
+
+<section class="scr" id="rival" hidden aria-label="ライバル">
+  <div class="sheet vsS">
+    <h2>ライバル</h2>
+    <div id="rvR" role="status" hidden></div>
+    <p class="vsLead" id="rvLd">ひとりでできる対戦。3枚からまとめて切ると、相手に紙が届く。先に体力がなくなった方の負け。勝つと、つぎのライバルが出てくる。</p>
+    <ul id="rvL"></ul>
+    <div class="row rNext"><button class="btn main" id="rvGo" type="button">対戦</button><button class="btn" id="rvX" type="button">もどる</button></div>
+  </div>
+</section>
 
 <section class="scr vsClear" id="vsWatch" hidden aria-label="観戦">
   <div class="sheet vsS"><h2 id="vsWh"></h2><p id="vsWs" class="vsLead">決着がつくまで、少し待ってね。</p><ul id="vsWl"></ul><button class="btn" id="vsQuitB" type="button">部屋をぬける</button></div>
@@ -577,10 +604,32 @@ claude-share:not(:defined){display:none}
     <div id="setList"></div>
     <h3>記録</h3>
     <p id="setKeep"></p>
-    <div class="row"><button class="tog" id="setOut" type="button">引っこしコードをコピー</button><button class="tog" id="setLoad" type="button">コードを読みこむ</button><button class="tog" id="setWipe" type="button">記録を消す</button></div>
+    <div class="row"><button class="tog" id="setAcc" type="button" hidden>ログイン</button><button class="tog" id="setOut" type="button">引っこしコードをコピー</button><button class="tog" id="setLoad" type="button">コードを読みこむ</button><button class="tog" id="setWipe" type="button">記録を消す</button></div>
     <div id="setIn" hidden><textarea id="setCode" rows="3" spellcheck="false" aria-label="引っこしコード"></textarea></div>
     <p id="setMsg" role="status"></p>
     <div class="row rNext"><button class="btn main" id="bSetX" type="button">とじる</button><button class="btn" id="setDef" type="button">最初の設定にもどす</button></div>
+  </div>
+</section>
+
+<section class="scr" id="acc" hidden aria-label="アカウント">
+  <div class="sheet accS">
+    <h2>アカウント</h2>
+    <p id="accSm" role="status" hidden></p>
+    <div id="accIn" hidden>
+      <p class="accN"><b id="accN"></b>でログインしている</p>
+      <p id="accSt" role="status"></p>
+      <ul class="mv"><li>ほかの端末でも、このアカウントでログインすると、同じ記録で遊べる</li><li>同じになる物: 点数・虫とレベル・トロフィー・着がえ・統計・つづきから・ランキングの名前</li><li>2台の記録がちがう時は、よい方が残る。音量などの設定は、端末ごと</li></ul>
+    </div>
+    <form id="accF" class="vsS" method="post" onsubmit="return false" novalidate hidden>
+      <p id="accLd" class="vsLead"></p>
+      <div class="seg" id="accSeg" role="group" aria-label="ログインか、はじめて作るか"><button type="button" data-m="0" aria-pressed="true">ログイン</button><button type="button" data-m="1" aria-pressed="false">はじめて作る</button></div>
+      <label>ユーザー名<input name="u" type="text" maxlength="40" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+      <label for="accP">パスワード<span class="vsIn"><input name="p" id="accP" type="password" maxlength="72" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="tog" id="accEye" aria-pressed="false">見せる</button></span></label>
+      <label id="accC" hidden>合言葉<input name="c" type="text" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <p id="accNt"></p>
+      <p id="accEr" role="alert"></p>
+    </form>
+    <div class="row rNext"><button class="btn main" id="accGo" type="submit" form="accF" hidden>ログイン</button><button class="btn" id="bAccX" type="button">とじる</button><button class="btn" id="bAccOut" type="button" hidden>ログアウト</button></div>
   </div>
 </section>
 

@@ -23,7 +23,7 @@ const PAPERS={
   balloon:'切ると破裂して、まわりの紙もいっしょに切る。となりの風船にもつながる',shuriken:'まっすぐ飛んで、マットの端ではね返る',yakko:'少し離れた所から、紙きれを飛ばしてくる。「!」が出たら投げる合図',
   kabuto:'かたい紙。2回切るとたおせる',semi:'とまって鳴くと、音の輪が広がる。輪は切り抜ければ当たらない',boat:'切ると、小舟2つに分かれる',kitsune:'じっとねらわれると、ひらりとよける。すばやく切ろう',
   tsuru:'向きを変えながら、飛んで追いかけてくる',dan:'とてもかたい。4回切るとたおせる',gold:'ときどき横切る、さわっても平気な鶴。切ると体力が1もどる',bead:'ボス「鶴」の列の1羽。列の途中を切ると、後ろが新しい列になる',
-  roll:'ボス。転がるほど紙がのびて、細くなる。のびた紙を切っても減らせる',sumo:'ボス。切ると押し返せる。マットの外へ押し出しても勝ち',paku:'ボス。数えながら開く。開いている間は、中まで切れる',kusu:'ボス。転がる、紙ふぶきをまく、なかまを出す、をくり返す',
+  roll:'ボス。転がるほど紙がのびて、細くなる。のびた紙を切ってもへらせる',sumo:'ボス。切ると押し返せる。マットの外へ押し出しても勝ち',paku:'ボス。数えながら開く。開いている間は、中まで切れる',kusu:'ボス。転がる、紙ふぶきをまく、なかまを出す、をくり返す',
   shiki:'ボス。5体のうち、朱印のある1体が本物。目で追って、本物を切る',kirie:'ボス。こちらと同じように、線を引いて飛んでくる。飛んでいる所を切り返すと深く入る',kami:'ボス。切られるたびに半分になって、小さく速くなる',
   senba:'ボス。1000羽の群れ。空いている所を見つけて切り抜ける',page:'プリンターから出てくる紙',god:'一枚の白い紙から折られた神。五つの折りを切りぬけると、もとの紙にもどる',printer:'裏のボス。紙がつまって落ちてきたら、それを切るとダメージになる',
 };
@@ -42,7 +42,7 @@ function specimen(cv,b,known,now=true){
 /* 切った紙は、半分ずつ少しずらして貼る */
 function halfPicture(cv,k,known){
   const z=cv.width,c=cv.getContext('2d'),o=document.createElement('canvas');o.width=o.height=z;figure(o,k);c.clearRect(0,0,z,z);
-  if(!known){c.save();c.globalAlpha=.34;c.filter='brightness(0)';c.drawImage(o,0,0);c.restore();c.fillStyle='rgba(255,250,235,.85)';c.font=`${z*.26}px ${DISP}`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',z/2,z*.53);return}
+  if(!known){const g=o.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,z,z);c.save();c.globalAlpha=.34;c.drawImage(o,0,0);c.restore();c.fillStyle='rgba(255,250,235,.85)';c.font=`${z*.26}px ${DISP}`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',z/2,z*.53);return}
   const a=tilt(k,1)*.5-.5,x=cos(a),y=sin(a);for(const s of[-1,1]){c.save();c.translate(z/2-y*s*z*.035,z/2+x*s*z*.035);c.rotate(s*.06);c.beginPath();c.moveTo(x*-z,y*-z);c.lineTo(x*z,y*z);c.lineTo(x*z-y*s*z*2,y*z+x*s*z*2);c.lineTo(-x*z-y*s*z*2,-y*z+x*s*z*2);c.closePath();c.clip();c.drawImage(o,-z/2,-z/2);c.restore()}
 }
 const PLIST=['sq','plane','frog','balloon','shuriken','yakko','kabuto','semi','boat','kitsune','tsuru','dan','gold','bead','kusu','sumo','roll','paku','shiki','kirie','kami','senba','printer','page','god'];
@@ -67,7 +67,7 @@ function boxDraw(){
 /* くわしい札 */
 function boxTag(id){
   const g=$('#bxTag');for(const e of document.querySelectorAll('#bxBed .sp'))e.setAttribute('aria-current',!!id&&e.dataset.id===id);
-  if(!id){g.hidden=!boxWide();if(boxWide()){const w=HAKO.d==='wear';g.innerHTML=w?`<div class="look"><canvas width="520" height="520"></canvas><h3>いまの姿</h3><p class="mm">帽子・マント・めがねを、1つずつ着られる。見た目だけで、強さは変わらない</p></div>`:'<p class="mm">えらぶと、ここにくわしい説明が出る</p>';if(w)bugPicture(g.querySelector('canvas'),dress(bugOf(META.bug)))}return}
+  if(!id){g.hidden=!boxWide();if(boxWide()){const w=HAKO.d==='wear';g.innerHTML=w?`<div class="look"><canvas width="520" height="520"></canvas><h3>いまの姿</h3><p class="mm">帽子・マント・めがねを、1つずつ着られる。見た目だけで、強さは変わらない</p></div>`:'<p class="mm">選ぶと、ここにくわしい説明が出る</p>';if(w)bugPicture(g.querySelector('canvas'),dress(bugOf(META.bug)))}return}
   HAKO.sel=id;const back=(x='')=>`<div class="row">${x}<button class="btn bk" type="button" data-a="back">もどる</button></div>`;
   if(HAKO.d==='bugs'){
     const b=bugOf(id),ok=owned(b),z=ZUKAN[id],r=META.bugs?.[id]||{d:0,n:0,k:0};HAKO.id=id;

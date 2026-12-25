@@ -13,6 +13,7 @@
 //   10 WebSocket を止めている回線でも、部屋を作れて入れる
 //   11 協力：紙の山とボスの体力を分けあう・たおれる・助ける・切れてもぬけても止まらない
 //   12 ボスラッシュの対戦：レースと同じ決まりで決まり、待つ時間だけが長い
+//   13 部屋を作る人だけ、ログインがいる。入る人は要らない（決まりは host-gate.js）
 //
 // 時間は検査の側だけ縮める（遊びの数字は変えない・落とし穴24）。
 // 待ち方は「◯ms待つ」ではなく「そうなるまで待つ」（until）。
@@ -37,8 +38,11 @@ const T = { countMs: 120, awayMs: 500, lobbyAwayMs: 300, emptyMs: 400, suddenMs:
   bossTailMs: 60000, bossMaxMs: 60000, pickMs: 60000, pick0Ms: 60000, quietMs: 60000, teamAwayMs: 500 };
 
 // 名前は startTestServer のまま（tools/run-tests.js は、この名前で「実サーバーは単独で回す」と決めている）
-function startTestServer(times) {
+function startTestServer(times, gate) {
   const app = express(); const httpServer = http.createServer(app); const io = new Server(httpServer);
+  // つなぐ時のログイン（本番は server.js が session を通す）。ふだんは 7 番の人。?guest=1 はログインしていない人、?user=番号 はその人
+  io.engine.use((req, res, next) => { const u = /[?&]user=(\d+)/.exec(req.url || ''); req.session = /[?&]guest=1/.test(req.url || '') ? {} : { userId: u ? Number(u[1]) : 7 }; next(); });
+  if (gate) io.hostGate = gate;      // 本番は、あつまれが作った物が入っている
   const kk = mountKamikiri(app, io, { times: Object.assign({}, T, times || {}), sweepMs: 20 });
   return new Promise((resolve) => httpServer.listen(0, '127.0.0.1', () => resolve({
     url: 'http://127.0.0.1:' + httpServer.address().port, rooms: kk.rooms.rooms, logic: kk.rooms,
@@ -46,8 +50,8 @@ function startTestServer(times) {
   })));
 }
 /** 1台の端末。届いた知らせを全部おぼえる */
-function phone(srv) {
-  const s = ioClient(srv.url + '/kamikiri', { transports: ['websocket'], forceNew: true, reconnection: false });
+function phone(srv, query) {
+  const s = ioClient(srv.url + '/kamikiri', { transports: ['websocket'], forceNew: true, reconnection: false, query: query || {} });
   const got = {}; ['state', 'count', 'go', 'in', 'live', 'down', 'sudden', 'run', 'fin', 'end', 'wave', 'clear', 'team', 'aid', 'fly', 'fell', 'up', 'share'].forEach((e) => { got[e] = []; s.on(e, (d) => got[e].push(d)); });
   const p = { s, got, last: (e) => got[e][got[e].length - 1], close: () => s.close(),
     ask: (ev, d) => new Promise((r, ng) => { const t = setTimeout(() => ng(new Error(ev + ' の返事が来ない')), 3000); s.emit(ev, d, (a) => { clearTimeout(t); r(a); }); }) };
@@ -223,6 +227,13 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     assert(server.includes("io.of('/kamikiri')") && html.includes("io('/kamikiri'"), '同じ所につなぐ');
   });
 
+  await r.test('8 ライバル（ひとりの対戦）の決まりが、友だちとの「生き残り」とそろっている', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'kamikiri', 'index.html'), 'utf8'), K = require('../kamikiri-room');
+    const m = /RVT=\{sudden:(\d+),step:(\d+),close:(\d+)\}/.exec(html); assert(m, '画面に、時間の決まりが無い');
+    assertEqual([m[1] * 1000, m[2] * 1000, (m[3] - m[1]) * 1000].join(), [K.TIMES.suddenMs, K.TIMES.suddenStepMs, K.TIMES.closeMs].join(), '大詰めまで・1段の長さ・時間切れまで');
+    const f = html.slice(html.indexOf('function rvRoom(rv)'), html.indexOf('function rvStart(i)')); assert(f.includes('hp:' + K.HP + ','), '体力'); assert(f.includes('send(min(' + K.MAX_SEND + ','), '1回で届く枚数');
+  });
+
   /** レースの部屋を作って、はじめる */
   const race = async (srv, names, course) => {
     const ps = await party(srv, names);
@@ -302,6 +313,28 @@ const done = async (srv, ps) => { ps.forEach((p) => p.close()); await srv.close(
     const srv = await startTestServer(), ps = await race(srv, ['あか', 'あお', 'きい']);
     await ps[1].ask('leave'); await sleep(60); assertEqual(ps[0].got.end.length, 0, '2人残っていれば続く');
     ps[2].close(); const e = await until(() => ps[0].last('end'), '決着', 3000); assertEqual(e.list[0].name, 'あか'); await done(srv, [ps[0]]);
+  });
+
+  await r.test('13 部屋を作る人だけ、ログインがいる。ログインしていない人も、番号で入って最後まで遊べる', async () => {
+    const srv = await startTestServer(), g = await phone(srv, { guest: 1 }), h = await phone(srv);
+    const no = await g.ask('create', { name: 'あか', bug: 'goma' }); assertEqual(JSON.stringify(no), JSON.stringify({ ok: false, why: 'login' }), 'ログインなしで作れてしまう'); assertEqual(srv.rooms.size, 0, '部屋ができている');
+    const a = await h.ask('create', { name: 'くま', bug: 'goma' }); assert(a.ok, JSON.stringify(a)); assert(!/owner/.test(JSON.stringify(a)), '作った人の番号が、画面へ出ている'); assertEqual(srv.rooms.get(a.code).owner, 7, '作った人');
+    await sleep(420); const b = await g.ask('join', { code: a.code, name: 'ゲスト', bug: 'ruri' }); assert(b.ok, 'ログインなしの人が入れない：' + JSON.stringify(b));
+    await begin([h, g]); await g.ask('run', { d: 1 }).catch(() => {}); await g.ask('leave'); const e = await until(() => h.last('end'), '決着'); assertEqual(e.list[0].name, 'くま'); assert(!/owner/.test(JSON.stringify(h.got.state)), '知らせに、作った人の番号が出ている'); await done(srv, [h, g]);
+  });
+
+  await r.test('13 1人が開ける部屋は5つまで。ほかの人・空になった部屋は数えない', async () => {
+    const srv = await startTestServer({ emptyMs: 60000, lobbyAwayMs: 60000 }), ps = [];
+    for (let i = 0; i < 5; i++) { const p = await phone(srv); assert((await p.ask('create', { name: 'へや' + i })).ok, (i + 1) + 'つ目'); ps.push(p); }
+    const x = await phone(srv), y = await phone(srv, { user: 8 }); assertEqual((await x.ask('create', { name: 'むっつめ' })).why, 'many', '6つ目が作れてしまう'); assert((await y.ask('create', { name: 'べつの人' })).ok, 'ほかの人が作れない');
+    ps[0].close(); await until(() => [...srv.rooms.values()].filter((q) => q.owner === 7 && q.players.some((z) => z.sock)).length === 4, '1つ空く'); await sleep(420); assert((await x.ask('create', { name: 'あいた' })).ok, '空いたのに作れない'); await done(srv, [...ps.slice(1), x, y]);
+  });
+
+  await r.test('13 部屋をとじると、いる人のつながりが切れて、もう入れない', async () => {
+    let g = null; const { createHostGate } = require('../host-gate'), real = createHostGate();
+    const srv = await startTestServer(null, { game: (id, x) => { assertEqual(id, 'kamikiri'); g = x; return real.game(id, x); } }), ps = await party(srv, ['あか', 'あお']), code = [...srv.rooms.keys()][0];
+    let cut = 0; ps.forEach((p) => p.s.on('disconnect', () => { cut += 1; })); g.close(srv.rooms.get(code)); assertEqual(srv.rooms.size, 0, '部屋が残っている'); await until(() => cut === 2, 'つながりが切れない');
+    const x = await phone(srv); assertEqual((await x.ask('join', { code, name: 'あと' })).why, 'none', 'とじた部屋に入れる'); await done(srv, [x]);
   });
 
   await r.test('10 WebSocket を止めている回線（ふつうの通信だけ）でも、部屋を作れて入れる', async () => {

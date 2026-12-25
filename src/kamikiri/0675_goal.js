@@ -40,6 +40,8 @@ const TR=[
   ['wk6',3,1,'お題に挑戦','「今週のお題」で、6枚目まで行く',()=>[max(ct('wk'),recW('week')),6],'m6'],
   ['wk12',3,2,'お題を切る','「今週のお題」をクリアする',()=>META.rec.week?.wc?[12,12]:[min(11,max(ct('wk'),recW('week'))),12],'h16'],
   ['wk3',3,3,'お題の達人','ちがう週のお題を、3つクリアする',()=>[META.rec.week?.wc||0,3]],
+  ['rv1',3,1,'ライバル現る','ひとりの対戦で、ライバルに1人勝つ',()=>[rvN(),1]],
+  ['rv5',3,3,'ライバルなし','ライバル5人に勝つ',()=>[rvN(),RVS.length]],
   ['run1',4,1,'完走','レースで1回ゴールする',()=>[min(1,META.rec.race?.n||0),1]],
   ['gold1',4,2,'金メダル','レースで金メダルを1つとる',()=>[golds(),1],'h14'],
   ['gold3',4,2,'三冠','レースの3つのコースで、金メダルをとる',()=>[golds(),3],'f4'],
@@ -65,25 +67,27 @@ const TR=[
   ['h1',7,2,'首の皮一枚','体力1で、ボスをたおす',()=>[ct('h1'),1],'',1],
   ['logo',7,1,'題字切り','タイトルの4文字を、いっぺんに切る',()=>[ct('tl'),1],'',1],
   ['xmas',7,1,'メリークリスマス','クリスマスのころ(12月20日から31日)に遊ぶ',()=>[season(1220,1231),1],'h11'],
-  ['ny',7,1,'あけましておめでとう','お正月(1月1日から15日)に遊ぶ',()=>[season(101,115),1],'h12'],
+  ['ny',7,1,'あけおめ','お正月(1月1日から15日)に遊ぶ',()=>[season(101,115),1],'h12'],
   ['all',7,4,'全部切った','ほかのトロフィーを、全部とる(季節の2つは、なくてもいい)',()=>{const l=TR.filter(t=>!SEAS.includes(t.id));return[l.filter(t=>META.tr?.[t.id]).length,l.length]},'m8'],
 ].map(([id,grp,g,n,d,p,w,s])=>({id,grp,g,n,d,p,w:w||'',s:!!s}));
 const topN=()=>max(META.maxN,G.run&&!MD().ura?G.st.maxN:0), topC=()=>max(META.sta?.c||0,G.run?G.st.maxChain:0), allK=()=>META.total+(G.run?max(0,G.st.kills-G.counted):0);
 const trOf=id=>TR.find(t=>t.id===id), trBy={};for(const t of TR)if(t.w)trBy[t.w]=t;
 const hasWear=(k,i)=>!i||!!(trBy[k+i]&&META.tr?.[trBy[k+i].id]);
 const wearIt=w=>{const l=WKIND.find(q=>q[0]===w[0]);return{k:w[0],i:+w.slice(1),kn:l[1],o:l[2][+w.slice(1)]}};      // 'h3' → 麦わら帽子
-/* つぎの目標: まだの物のうち、あと少しの物から。いま選んでいるモードの物を、少し先に */
+/* つぎの目標: まだの物のうち、あと少しの物から。「はじめの一歩」と、いま選んでいるモードの物を、少し先に */
 function nextGoals(n){
   const m=META.mode,fit={normal:['norm','clean'],easy:['norm'],hard:['hard'],endless:['e20','e30'],rush:['rush','rush5','prin'],week:['wk6','wk12','wk3']}[m]||[];
-  return TR.filter(t=>!META.tr?.[t.id]&&!t.s&&t.id!=='all'&&!['xmas','ny'].includes(t.id)).map(t=>{const[a,b]=t.p();return{t,a:min(a,b),b,k:min(.97,a/b)+(4-t.g)*.24+(fit.includes(t.id)?.35:0)+(t.w?.12:0)}}).sort((x,y)=>y.k-x.k).slice(0,n);
+  return TR.filter(t=>!META.tr?.[t.id]&&!t.s&&t.id!=='all'&&!['xmas','ny'].includes(t.id)).map(t=>{const[a,b]=t.p();return{t,a:min(a,b),b,k:min(.97,a/b)+(4-t.g)*.24+(fit.includes(t.id)?.35:0)+(t.w?.12:0)+(t.grp?0:.3)}}).sort((x,y)=>y.k-x.k).slice(0,n);
 }
 const goalN=(a,b)=>b>1?`${fmt(a)} / ${fmt(b)}`:'';
 
 /* ---- 手に入った物 ----
    遊んでいる間は、上に小さく出す。終わった画面では、もらった物をまとめて1枚の紙で見せる */
 const GOT={l:[],pop:[],t:0,on:0};
-/* 目がはなせない時(れんしゅう・ボス・レース・対戦・神切り)は、出さずに待つ */
-const popWait=()=>G.run&&G.phase==='play'&&!!(G.prac||RC||VS.on||G.mode==='kami'||G.dir?.boss&&!G.dir.boss.done);
+/* 目がはなせない時(れんしゅう・ボス・レース・対戦・神切り)は、出さずに待つ。1枚切り終わった時の分は、文房具を選ぶ画面で出す */
+const pickFull=()=>{if(innerHeight<=460)return false;const l=[...$('#pick').children].filter(e=>e.offsetHeight).pop();return!!l&&l.getBoundingClientRect().bottom>innerHeight-56};      // 文房具を選ぶ画面の下に、知らせを出す所が空いていない(小さいスマホ)。その時は、次の紙か、終わった後に出す
+const popWait=()=>G.run&&(G.phase==='clear'||G.phase==='pick'&&(toastT>0||pickFull())||G.phase==='play'&&!!(G.prac||RC||VS.on||G.mode==='kami'||G.dir?.boss&&!G.dir.boss.done));
+const popEnd=()=>{const e=$('#got');clearTimeout(GOT.t);e.classList.remove('on');GOT.t=setTimeout(()=>{e.hidden=true;GOT.on=0;gotPop()},260)};
 function trCheck(o={}){
   if(!o.hold&&!o.quiet&&GOT.pop.length)gotPop();
   const T=META.tr=META.tr||{},n=[];for(let k=0;k<2;k++)for(const t of TR){if(T[t.id])continue;const[a,b]=t.p();if(a>=b){T[t.id]=today();n.push(t)}}      // 2回目は「全部切った」のため
@@ -98,7 +102,7 @@ function gotPop(){                                          // 上から出る�
   if(GOT.on||!GOT.pop.length||popWait())return;const q=GOT.pop.shift(),e=$('#got'),tr=!!q.p,mini=G.run&&G.phase!=='over',w=tr&&q.w&&!mini?wearIt(q.w):null;GOT.on=1;e.classList.toggle('mini',mini);
   if(q.best)e.innerHTML=`${$('#bRank svg').outerHTML}<span><small>前は ${fmt(q.best)}点</small><b>自己ベストをこえた</b></span>`;else e.innerHTML=`${tr?cup(q.g):'<canvas width="96" height="96"></canvas>'}<span><small>${tr?mini?'トロフィー':`トロフィー(${GRADE[q.g]})`:'新しい虫'}</small><b>${tr?q.n:q.name}</b>${w?`<i>${w.kn}「${w.o.n}」をもらった</i>`:''}</span>`;if(!tr&&!q.best)bugPicture(e.querySelector('canvas'),q);
   e.hidden=false;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');A.chime(q.best?[5,7,9,10,12]:tr?[4,7,9,q.g>2?12:11]:[2,4,7,9]);buzz(20);clearTimeout(GOT.t);
-  GOT.t=setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{e.hidden=true;GOT.on=0;gotPop()},260)},GOT.pop.length>3?1500:2600);
+  GOT.t=setTimeout(popEnd,GOT.pop.length>3?1500:2600);
 }
 /* 終わった画面: もらった物を、まとめて見せる */
 function gotShow(){
@@ -123,7 +127,8 @@ function wearOn(w,on){const r=wearIt(w),q=META.wear=META.wear||{};if(on===undefi
 const wearCt=()=>{const w=wearNow();if(w?.h&&w.m)ctAdd('we')};
 /* 終わった画面: もらった物と、つぎの目標を2つ */
 function endGoals(){
-  trCheck({hold:true});const l=nextGoals(2),e=$('#rGoal'),s=shown;e.hidden=!l.length;e.innerHTML=l.length?`<h3>つぎの目標</h3>`+l.map(q=>`<div>${q.t.w?`<canvas width="84" height="84" data-w="${q.t.w}"></canvas>`:cup(q.t.g)}<span>${q.t.d}${q.t.w?`<em>ごほうび ${wearIt(q.t.w).o.n}</em>`:''}</span><small>${goalN(q.a,q.b)}</small>${q.b>1?`<span class="pb"><i style="--w:${clamp(q.a/q.b*100,0,100).toFixed(1)}%"></i></span>`:''}</div>`).join(''):'';for(const c of e.querySelectorAll('canvas'))wearPic(c,c.dataset.w);
+  trCheck({hold:true});GOT.pop=[];if(GOT.on)popEnd();               // 出しそびれた知らせは、ここで捨てる(もらった物は、このあとの紙に全部出る)
+  const l=nextGoals(2),e=$('#rGoal'),s=shown;e.hidden=!l.length;e.innerHTML=l.length?`<h3>つぎの目標</h3>`+l.map(q=>`<div>${q.t.w?`<canvas width="84" height="84" data-w="${q.t.w}"></canvas>`:cup(q.t.g)}<span>${q.t.d}${q.t.w?`<em>ごほうび ${wearIt(q.t.w).o.n}</em>`:''}</span><small>${goalN(q.a,q.b)}</small>${q.b>1?`<span class="pb"><i style="--w:${clamp(q.a/q.b*100,0,100).toFixed(1)}%"></i></span>`:''}</div>`).join(''):'';for(const c of e.querySelectorAll('canvas'))wearPic(c,c.dataset.w);
   if(GOT.l.length)setTimeout(()=>{if(shown===s&&G.phase==='over')gotShow()},900);
 }
 
@@ -132,7 +137,7 @@ const CUPC=[['#d8c7a2','#c4b086','#e6d8b8'],['#c9793a','#9c5522','#eaa872'],['#b
 const cup=(g,on=true)=>{const[a,b,c]=CUPC[on?g:0];return`<svg class="cup" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 14H6c0 13 5 18 13 19M48 14h10c0 13-5 18-13 19" fill="none" stroke="${b}" stroke-width="5"/><path d="M14 8h36c0 18-4 28-18 31C18 36 14 26 14 8z" fill="${a}"/><path d="M32 8h18c0 18-4 28-18 31z" fill="${b}"/><path d="M19 12h6c0 9 1 15 4 20-7-3-10-9-10-20z" fill="${c}"/><path d="M28 38h8v9h-8z" fill="${b}"/><path d="M18 56l3-9h22l3 9z" fill="${on&&g===4?'#a78bf0':a}"/><path d="M32 47h11l3 9H32z" fill="${b}"/></svg>`};
 function trRow(t){
   const on=META.tr?.[t.id],[a,b]=t.p(),hide=t.s&&!on,r=t.w?wearIt(t.w):null,k=on?1:clamp(a/b,0,1);
-  return`<li class="${on?'on':''} g${t.g}">${cup(t.g,!!on)}<div><b>${hide?'？？？':t.n}</b><p>${hide?'見つけると分かる':t.d}</p>${on?`<small>${boxDay(on)}</small>`:hide?'':`<span class="pb"><i style="--w:${(k*100).toFixed(1)}%"></i></span>${b>1?`<small>${goalN(min(a,b),b)}</small>`:''}`}</div>${r&&!hide?`<figure><canvas width="112" height="112" data-w="${t.w}" data-on="${on?1:''}"></canvas><figcaption>${r.o.n}</figcaption></figure>`:'<figure></figure>'}</li>`;
+  return`<li class="${on?'on':''} g${t.g}">${cup(t.g,!!on)}<div><b>${hide?'？？？':t.n}</b><p>${hide?'見つけると分かる':t.d}</p>${on?`<small>${boxDay(on)}</small>`:hide?'':`<span class="pb"><i style="--w:${(k*100).toFixed(1)}%"></i></span>${b>1?`<small>${goalN(min(a,b),b)}</small>`:''}`}</div>${r&&!hide?`<figure><canvas width="112" height="112" data-w="${t.w}" data-on="${on?1:''}"></canvas><figcaption>${r.o.n.replace(/の(?=..)/,'の<wbr>')}</figcaption></figure>`:'<figure></figure>'}</li>`;
 }
 function openGoal(){
   trCheck({hold:true});const T=META.tr||{},n=TR.filter(t=>T[t.id]).length,nx=nextGoals(3);

@@ -1,0 +1,9 @@
+// 本当の速さで遊ばせた時の、メモリのふえ方(画面のプロセスの大きさ)。WK=1 で WebKit(iPhone の Safari と同じ種類): node memlive.js モード 秒 [倍率=3]
+const {open}=require('./lib.js');const fs=require('fs');const {execSync}=require('child_process');
+(async()=>{const mode=process.argv[2]||'normal',sec=+process.argv[3]||40,dpr=+process.argv[4]||3;
+  const {b,p,errs}=await open({viewport:{width:390,height:664},deviceScaleFactor:dpr,hasTouch:true,isMobile:true,init:"try{localStorage.setItem('kamikiri.meta',JSON.stringify({tips:{practice:1},plays:3,ura:1,bs:{roll:1},set:{fs:0},rec:{ultra:{s:1,w:12,win:1}}}))}catch{}"});
+  for(const f of['bot.js','racebot.js'])await p.addScriptTag({content:fs.readFileSync(__dirname+'/'+f,'utf8')});
+  const rss=()=>{const l=execSync("ps -eo rss,args | grep -E 'WPEWebProcess|WebKitWebProcess|type=renderer' | grep -v grep | sort -rn | head -1").toString().trim().split(/\s+/);return Math.round(l[0]/1024)};
+  const r0=rss();await p.evaluate(m=>{const K=__kami,{G,P}=K;const go=()=>{if(m==='race')K.startRace(1+Math.floor(Math.random()*5));else if(m==='pb')K.pbStart('roll');else K.newRun({mode:m})};go();const bot=m==='race'?raceBot('average'):makeBot(BOTS.good);let l=performance.now();window.__fr=0;window.__big=0;const s=t=>{const dt=Math.min(.05,(t-l)/1000);if(t-l>120)window.__big++;l=t;window.__fr++;if(G.phase==='over'){document.querySelector('#gotS').hidden=true;go()}if(P.hp<2&&m!=='race')P.hp=3;bot(dt);requestAnimationFrame(s)};requestAnimationFrame(s)},mode);
+  const out=[];const t0=Date.now();while(Date.now()-t0<sec*1000){await p.waitForTimeout(5000);let w='';try{w=await p.evaluate(()=>__kami.G.wave+':'+__fr)}catch(e){console.log('× 画面が落ちた',((Date.now()-t0)/1000).toFixed(0)+'秒',out.join(' '),e.message.slice(0,80));process.exit(1)}out.push(rss()+'MB('+w+')')}
+  console.log(mode,'はじめ',r0+'MB →',out.join(' '),errs.filter(x=>typeof x==='string').slice(0,3));await b.close()})();

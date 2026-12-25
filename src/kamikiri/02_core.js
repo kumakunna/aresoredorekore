@@ -58,23 +58,25 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mem={};                                               // 保存が使えない環境でも、開いている間は覚えておく
 const store={at:{},
   get(k,d){if(k in mem)return mem[k]??d;try{return JSON.parse(localStorage.getItem('kamikiri.'+k))??d}catch{return d}},
-  set(k,v){const s=JSON.stringify(v);mem[k]=JSON.parse(s);store.at[k]=max(Date.now(),(store.at[k]||0)+1);try{localStorage.setItem('kamikiri.'+k,s);localStorage.setItem('kamikiri.at',JSON.stringify(store.at))}catch{}vault.put(k,s);store.hook?.()}
+  set(k,v,at){const s=JSON.stringify(v);mem[k]=JSON.parse(s);store.at[k]=at??max(Date.now(),(store.at[k]||0)+1);try{localStorage.setItem('kamikiri.'+k,s);localStorage.setItem('kamikiri.at',JSON.stringify(store.at))}catch{}vault.put(k,s);store.hook?.()}
 };
 try{store.at=JSON.parse(localStorage.getItem('kamikiri.at'))||{}}catch{}
 /* もう1つの保存場所(IndexedDB)。localStorage は、書いてから本当に残るまでに間があって、すぐ閉じると消えることがある。こちらは、すぐに書ききる */
 const vault={db:null,q:{},t:0,
   open(){return vault.db||(vault.db=new Promise((ok,ng)=>{const r=indexedDB.open('kamikiri',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=r.onblocked=()=>ng(r.error);setTimeout(()=>ng(new Error('late')),2500)}))},
   put(k,s){vault.q[k]={s,at:store.at[k]};clearTimeout(vault.t);vault.t=setTimeout(vault.flush,90)},
-  async flush(){clearTimeout(vault.t);const q=vault.q,ks=Object.keys(q);if(!ks.length)return;vault.q={};try{const d=await vault.open(),t=d.transaction('kv','readwrite',{durability:'strict'});for(const k of ks)t.objectStore('kv').put(q[k],k)}catch{}},
+  async flush(){clearTimeout(vault.t);const q=vault.q,ks=Object.keys(q);if(!ks.length)return;vault.q={};try{const d=await vault.open(),t=d.transaction('kv','readwrite',{durability:'strict'});for(const k of ks)t.objectStore('kv').put(q[k],k);t.commit?.()}catch{}},      // commit: 閉じる直前でも、書いた分が捨てられないように
   async load(){                                             // こちらの方が新しければ、もどす。返事は、もどしたか
     try{const d=await vault.open(),get=k=>new Promise((ok,ng)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});let back=false;
-      for(const k of['meta','save']){const o=await get(k);if(!o||!(o.at>(store.at[k]||0))||vault.q[k])continue;const v=JSON.parse(o.s);mem[k]=v;store.at[k]=o.at;try{localStorage.setItem('kamikiri.'+k,o.s);localStorage.setItem('kamikiri.at',JSON.stringify(store.at))}catch{}if(k==='meta'&&v)Object.assign(META,v);back=true}
+      for(const k of['meta','save']){const o=await get(k);if(!o||!(o.at>(store.at[k]||0))||vault.q[k])continue;const v=JSON.parse(o.s);mem[k]=v;store.at[k]=o.at;try{localStorage.setItem('kamikiri.'+k,o.s);localStorage.setItem('kamikiri.at',JSON.stringify(store.at))}catch{}if(k==='meta'&&v){Object.assign(META,v);lookWas=lookKey()}back=true}
       return back}catch{return false}},
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)vault.flush()});addEventListener('pagehide',()=>vault.flush());
 const META0={best:0,total:0,maxN:0,wave:0,wins:0,kusu:0,plays:0,bug:'goma',seen:{},day:{},music:true,se:true,tips:{},mode:'normal',ctl:'abs',rec:{},tl:{},ura:0,clean:0,bugs:{},sta:{}};
 const META=Object.assign(JSON.parse(JSON.stringify(META0)),store.get('meta',{}));      // 前の版からの人は、持っていた虫を「見つけた物」にする(10_boot の oldBugs)
-const saveMeta=()=>store.set('meta',META);
+/* META.pt … 虫・着がえ・色・わざを、自分で変えた時刻。PC とスマホの記録を合わせる時に、新しい方の見た目にする */
+const lookKey=()=>JSON.stringify([META.bug,META.wear,Object.entries(META.bugs||{}).filter(([,r])=>r.w||r.c).sort().map(([k,r])=>[k,r.w,r.c])]);let lookWas=lookKey();
+const saveMeta=()=>{const k=lookKey();if(k!==lookWas){lookWas=k;META.pt=max(Date.now(),(META.pt||0)+1)}store.set('meta',META)};
 /* 設定。音量などは0〜100、ほかは選んだ番号 */
 const SET0={mus:70,se:80,vib:1,blur:1,snap:2,line:0,thick:1,cut:0,mat:0,edge:0,shake:100,flash:100,conf:100,nums:1,q:0,help:1,cnt:1,timer:0,fps:0,cutse:0,wzp:0,fs:1};
 const opt=k=>META.set?.[k]??(k==='mus'&&META.music===false||k==='se'&&META.se===false?0:SET0[k]);

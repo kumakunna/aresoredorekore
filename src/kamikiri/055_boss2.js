@@ -236,7 +236,7 @@ function bossPrinter(L){
     ()=>{const v=W>H,k=v?4:4;let last=-1;for(let r=0;r<3+round(rage()*3);r++)B.at(r*T(1.2-.25*rage()),()=>{const S=v?W:H-Y()*2,o=v?0:Y()*2,me=clamp(floor(((v?P.x:P.y)-o)/S*k),0,k-1);let a=me,b=(me+1+floor(G.r()*(k-1)))%k;for(const i of[a,b]){const c=o+(i+.5)*S/k;lane(v?c:0,v?Y()*2:c,v?PI/2:0,{len:v?H:W,w:S/k-6,warn:1.05-.2*rage(),live:.32,fade:.4,arrow:0,col:'150,160,175',hit:'20,20,24',src:{type:'printer'},fire:()=>{if(i===a){A.slam();bump(7);feed()}}})}last=me});return T(1.2-.25*rage())*(3+round(rage()*3))+.9},
   ];
   const jam=()=>{                                            // 紙づまり
-    B.lamp=1;go('jam',5.2);bump(9);A.jam();HZ=[];B.q=[];say(clamp(e.x,90,W-90),slot()+30,'紙づまり!',30,{c:'#ff8a6a',life:1.4,big:true});tip('jam','垂れた紙を切ると、切れはしが中に残って、インクが減る');
+    B.lamp=1;go('jam',5.2);bump(9);A.jam();HZ=[];B.q=[];say(clamp(e.x,90,W-90),slot()+30,'紙づまり!',30,{c:'#ff8a6a',life:1.4,big:true});tip('jam','垂れた紙を切ると、切れはしが中に残って、インクがへる');
     const x=e.x,h=spawn('hang',x,slot()+10,{now:true,rect:true,boss:true,keep:1,harm:false,fly:true,pal:PAL_PAGE,shape:SHAPE.sheetL,r:36*Z,hw:36*Z,hh:8,calm:9});h.hp=1e9;h.len=16;h.full=min(H*.5,250);h.sx=1;h.K={...KIND.hang};B.h=h;
     h.hurt=(cut,pow)=>{const top=slot(),y=clamp(abs(cut.dy)>.94?top+h.len*.45:cut.py+(h.x-cut.px)*cut.dy/(abs(cut.dx)<.05?.05*Math.sign(cut.dx||1):cut.dx),top+12,top+h.len),off=h.len-(y-top);
       if(off>6){const q=[0,-h.hw,-off/2,h.hw,-off/2,h.hw,off/2,-h.hw,off/2];addPiece([q],{x:h.x,y:y+off/2,z:4,vx:cut.dx*60,vy:60,vz:R(80,140),vr:R(-3,3),pal:PAL_PAGE,by:null})}h.len=max(12,y-top);

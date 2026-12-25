@@ -1,5 +1,5 @@
 // 協力: 画面を閉じている人を待たない・もどったら追いつく。クロス切り。 U=サーバーの住所
-const {chromium}=require('./env').pw;const fs=require('fs');const U=(process.env.U||'http://127.0.0.1:4391')+'/kamikiri/';
+process.env.TU='1';const {chromium}=require('./env').pw;const fs=require('fs');const U=(process.env.U||'http://127.0.0.1:4391')+'/kamikiri/';
 let ng=0;const ok=(n,v,x='')=>{console.log((v?'○ ':'× ')+n,v?'':x);if(!v)ng++};
 (async()=>{const b=await chromium.launch({executablePath:require('./env').CHROME,args:['--no-sandbox','--disable-gpu','--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});const errs=[];
   const mk=async(w,h,phone,name)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone,locale:'ja-JP'});await c.addInitScript(()=>{try{localStorage.setItem('kamikiri.meta','{"tips":{"practice":1,"race":1,"miss":1,"multi":1,"ply":1},"plays":3}')}catch{}});const p=await c.newPage();p.on('pageerror',e=>errs.push(name+' '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' ')));await p.route(/fonts\.g/,r=>r.abort());await p.goto(U);await p.waitForTimeout(500);await p.addScriptTag({content:fs.readFileSync(__dirname+'/bot.js','utf8')});await p.evaluate(()=>__kami.openVs());await p.waitForTimeout(500);await p.fill('#vsName',name);return p};

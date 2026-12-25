@@ -16,6 +16,13 @@ const GAMES = {
     { family: 'M PLUS Rounded 1c', weight: 800, out: 'rounded-800', url: G + 'mplusrounded1c/MPLUSRounded1c-ExtraBold.ttf' },
     { family: 'Dela Gothic One', weight: 400, out: 'dela', url: G + 'delagothicone/DelaGothicOne-Regular.ttf', by: 'Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)' },
     { family: 'DotGothic16', weight: 400, out: 'dot', url: G + 'dotgothic16/DotGothic16-Regular.ttf', by: 'Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16/)' }
+  ],
+  kamikiri: [
+    { family: 'Dela Gothic One', weight: 400, out: 'dela', url: G + 'delagothicone/DelaGothicOne-Regular.ttf', by: 'Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)' },
+    { family: 'Zen Kaku Gothic New', weight: 500, out: 'zen-500', url: G + 'zenkakugothicnew/ZenKakuGothicNew-Medium.ttf', by: 'Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)' },
+    { family: 'Zen Kaku Gothic New', weight: 700, out: 'zen-700', url: G + 'zenkakugothicnew/ZenKakuGothicNew-Bold.ttf' },
+    { family: 'Zen Kaku Gothic New', weight: 900, out: 'zen-900', url: G + 'zenkakugothicnew/ZenKakuGothicNew-Black.ttf' },
+    { family: 'Yusei Magic', weight: 400, out: 'yusei', url: G + 'yuseimagic/YuseiMagic-Regular.ttf', by: 'Copyright 2020 The Yusei Magic Project Authors (https://github.com/tanukifont/YuseiMagic)' }
   ]
 };
 const read = (f) => fs.readFileSync(f, 'utf8');

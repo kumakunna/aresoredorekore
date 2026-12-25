@@ -11,7 +11,7 @@ function openSet(){
   setFrom=shown==='#pause'?'#pause':'';const val=k=>k==='ctl'?+(META.ctl==='rel'):opt(k);
   $('#setList').innerHTML=SETS.map(([h,l])=>`<h3>${h}</h3>`+l.filter(q=>q[0]!=='fs'||fsCan()).map(([k,n,o])=>o?`<div class="opt"><span>${n}</span><div class="seg" role="group" aria-label="${n}">${o.map((t,i)=>`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${val(k)===i}">${t}</button>`).join('')}</div></div>`
     :`<label class="opt"><span>${n}</span><span class="rng"><input type="range" min="0" max="100" step="5" value="${val(k)}" data-k="${k}"><b>${val(k)}</b></span></label>`).join('')).join('');
-  $('#setOut').textContent=WEB?'引っこし番号を出す':'引っこしコードをコピー';$('#setLoad').textContent=WEB?'引っこし番号を入れる':'コードを読みこむ';$('#setKeep').textContent=WEB?'記録は、この端末と「あつまれ」のサーバーの両方に置いてある(名前は、部屋に入る時と、ランキングにのせると決めた時だけ送る)。別の端末や、LINEの中とChromeのように別のブラウザで開く時は、引っこし番号で移せる。':VS_SITE?'記録は、このブラウザの中だけにある。消えにくくするには、タイトルの「WEB版へ」から引っこす。':'記録は、このブラウザの中だけにある。';
+  $('#setOut').textContent=WEB?'引っこし番号を出す':'引っこしコードをコピー';$('#setLoad').textContent=WEB?'引っこし番号を入れる':'コードを読みこむ';$('#setAcc').hidden=!WEB;$('#setAcc').textContent=ACC.u?`アカウント(${ACC.u.name})`:'ログイン';$('#setKeep').textContent=WEB?ACC.u?`記録は、アカウント「${ACC.u.name}」に入っている。同じアカウントでログインすると、PC でもスマホでも、同じ記録で遊べる。`:'記録は、この端末と「あつまれ」のサーバーの両方に置いてある(名前は、部屋に入る時と、ランキングにのせると決めた時だけ送る)。ログインすると、PC とスマホで同じ記録になる。1回だけ移すなら、引っこし番号でもできる。':VS_SITE?'記録は、このブラウザの中だけにある。消えにくくするには、タイトルの「WEB版へ」から引っこす。':'記録は、このブラウザの中だけにある。';
   $('#setMsg').textContent='';$('#setIn').hidden=true;wipeAsk(false);show('#set');
 }
 function applySet(k){
@@ -35,7 +35,7 @@ function cleanMeta(o){
   m.seen=nums(o.seen,k=>k in KIND);m.tl=nums(o.tl,k=>k in TOOLS);for(const k in MODES)if(o.rec?.[k])m.rec[k]={s:0,w:0,...nums(o.rec[k],q=>/^[a-z0-9]{1,8}$/.test(q))};
   if(!weekOk(m.rec.week?.wk))delete m.rec.week;m.bs=nums(o.bs,k=>k in BOSS,1);
   if(num(o.rd?.k)>20200101&&num(o.rd.t)>1)m.rd={k:floor(num(o.rd.k)),t:num(o.rd.t)};if(num(o.day?.k)>20200101)m.day={k:floor(num(o.day.k)),s:num(o.day.s)};for(const k of Object.keys(o.tips||{}))if(/^[a-z]{1,14}$/i.test(k)&&o.tips[k])m.tips[k]=1;
-  if(BUGS.some(b=>b.id===o.bug))m.bug=o.bug;if(MODES[o.mode]&&!MODES[o.mode].hide&&!MODES[o.mode].ura)m.mode=o.mode;if(+o.ura)m.ura=1;if(+o.clean)m.clean=1;if(/^[0-9a-f]{32}$/.test(o.rk))m.rk=o.rk;
+  if(BUGS.some(b=>b.id===o.bug))m.bug=o.bug;if(MODES[o.mode]&&!MODES[o.mode].hide&&!MODES[o.mode].ura)m.mode=o.mode;if(+o.ura)m.ura=1;if(+o.clean)m.clean=1;if(num(o.pt,1e14))m.pt=floor(num(o.pt,1e14));if(/^[0-9a-f]{32}$/.test(o.rk))m.rk=o.rk;
   const S=o.sta;if(S&&typeof S==='object'){for(const k of[...STK,'r','c'])if(num(S[k]))m.sta[k]=floor(num(S[k]));if(num(S.k)>20200101)m.sta.k=floor(num(S.k,99999999));m.sta.hr=nums(S.hr,k=>/^\d{1,2}$/.test(k)&&+k<24);m.sta.day=nums(Object.fromEntries(Object.entries(S.day||{}).slice(-31)),k=>/^20\d{6}$/.test(k));m.sta.die=nums(S.die,k=>k in KIND||k in FOE)}if(o.ctl==='rel')m.ctl='rel';
   for(const b of BUGS){const r=o.bugs?.[b.id];if(r&&typeof r==='object'){m.bugs[b.id]={d:floor(num(r.d,99999999)),n:floor(num(r.n)),k:floor(num(r.k))};if(WAZA[r.w])m.bugs[b.id].w=r.w;if(num(r.c)&&SKINS[r.c|0])m.bugs[b.id].c=r.c|0}}
   m.set={};const top=k=>(SETS.flatMap(s=>s[1]).find(s=>s[0]===k)?.[2]?.length||101)-1;for(const k in SET0)if(o.set&&k in o.set)m.set[k]=floor(num(o.set[k],top(k)));if(o.music===false&&!('mus'in m.set))m.set.mus=0;if(o.se===false&&!('se'in m.set))m.set.se=0;return oldRec(m);
@@ -58,7 +58,7 @@ function mergeMeta(b,fresh){                                // 記録は、よ�
   if(b.rd&&(b.rd.k>(META.rd?.k||0)||b.rd.k===META.rd?.k&&b.rd.t<META.rd.t))META.rd=b.rd;
   if(b.day.k&&(b.day.k>(META.day.k||0)||b.day.k===META.day.k&&b.day.s>META.day.s))META.day=b.day;
   if(b.rk&&(fresh||!META.rk)&&b.rk!==META.rk){META.rk=b.rk;delete META.rn}
-  if(fresh){META.bug=b.bug;META.mode=b.mode;META.ctl=b.ctl;META.set=b.set}saveMeta();
+  if(fresh){META.bug=b.bug;META.mode=b.mode;META.ctl=b.ctl;META.set=b.set;META.pt=b.pt}lookWas=lookKey();saveMeta();
 }
 /* 記録の引っこし: WEBアプリでは8けたの番号(サーバーに24時間だけ置く)、それ以外では長い文字列 */
 const setMsg=t=>{$('#setMsg').textContent=t};
@@ -71,12 +71,17 @@ async function inCode(){
   const box=$('#setIn');if(box.hidden){box.hidden=false;$('#setCode').value='';$('#setCode').focus();setMsg(WEB?'8けたの番号(または、前の版の長いコード)を入れて、もう一度押す':'コードを貼りつけて、もう一度「読みこむ」を押す');return}
   const t=$('#setCode').value.replace(/\s+/g,'');let d=null;
   if(WEB&&t.replace(/[^0-9a-z]/gi,'').length===8&&!t.startsWith('KK1:')){try{d=(await api('POST','take',{code:t})).data}catch(e){setMsg(e.st===404?'その番号は見つからない。24時間をすぎていないか、打ちまちがいがないか、見てみてね':'いまは読みこめない。少し待ってからもう一度');return}}
-  else try{d=open64(t.replace(/^KK1:/,''));if(!d||typeof d!=='object'||!('best'in(d.meta||d)))throw 0}catch{setMsg('このコードは読めなかった。最初から最後まで、ぜんぶ貼りつけてね');return}
+  else try{d=open64(t.replace(/^KK1:/,''));if(!d||typeof d!=='object'||!('best'in(d.meta||d)))throw 0}catch{setMsg('このコードは読めなかった。最初から最後まで、全部貼りつけてね');return}
   takeIn(d);box.hidden=true;setMsg('読みこんだ。記録は、よい方が残る');
 }
 let wipeT=0;
-const wipeAsk=on=>{wipeT=on?1:0;$('#setWipe').textContent=on?'本当に消す(もどせない)':'記録を消す';$('#setWipe').classList.toggle('main',on)};
-async function wipeAll(){if(!wipeT){wipeAsk(true);return}if(WEB){try{if(META.rk)await rkApi('DELETE','me')}catch{wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}store.set('rkq',[]);store.set('rkf',[]);RV.c={}}if(WEB&&!await cloud.drop()){wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}cloud.mute++;const keep={set:META.set,ctl:META.ctl,name:META.name};for(const k of Object.keys(META))delete META[k];Object.assign(META,JSON.parse(JSON.stringify(META0)),keep);saveMeta();store.set('save',null);cloud.mute--;wipeAsk(false);setMsg(WEB?'記録を消した。ランキングにのせた分も消えた':'記録を消した')}
+const wipeAsk=on=>{wipeT=on?1:0;$('#setWipe').textContent=on?'本当に消す(もどせない)':'記録を消す';$('#setWipe').classList.toggle('main',on);if(on)setMsg(WEB&&ACC.u?`「${ACC.u.name}」の記録が、ほかの端末からも消える。この端末だけ片づけるなら、アカウントの「ログアウト」で`:'点数も、虫も、トロフィーも、全部消える')};      // 押す前に、何が消えるかを言う
+/* この端末の記録を、まっさらにする(設定は残す)。name=部屋で使う名前も残すか */
+function blank(name){
+  const keep={set:META.set,ctl:META.ctl,...(name&&META.name?{name:META.name}:{})};for(const k of Object.keys(META))delete META[k];Object.assign(META,JSON.parse(JSON.stringify(META0)),keep);
+  lookWas=lookKey();GOT.l=[];GOT.pop=[];store.set('rkq',[]);store.set('rkf',[]);RV.c={};saveMeta();store.set('save',null,0);
+}
+async function wipeAll(){if(!wipeT){wipeAsk(true);return}if(WEB){try{if(META.rk)await rkApi('DELETE','me')}catch{wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}}if(WEB&&!await cloud.drop()){wipeAsk(false);setMsg('サーバーにつながらないので、いまは消せない');return}cloud.mute++;blank(true);if(WEB&&cloud.acc){META.acc=cloud.acc;saveMeta()}cloud.mute--;wipeAsk(false);setMsg(WEB?ACC.u?'記録を消した。ランキングの分と、同じアカウントのほかの端末の分も消える':'記録を消した。ランキングにのせた分も消えた':'記録を消した')}
 
 /* 時間とコマ数の表示 */
 let infoT=0,infoN=0;

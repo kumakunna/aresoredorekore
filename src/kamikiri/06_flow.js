@@ -65,7 +65,7 @@ function newRun({mode='normal',daily=false,save=null,seed=null}={}){
   G.wz=save?.wz||0;G.omo=0;wzOff();wzDrop();WZ.want=0;
   Object.assign(P,{bug:dress(bug),r:bug.r||8,chg:0,kc:0,sp:0,st:'idle',hpMax:save?save.hpMax:hp,hp:save?save.hp:hp,inv:0,grace:0,safe:0,vx:0,vy:0,sh:save?.sh||0,shC:0,lam:0,kz:[0,0],was:0,focus:1,aim:null,hold:false,dash:null,open:0});
   if(mode!=='race')RC=null;rkBegin(save);if(!save&&mode!=='race'&&(daily||bug.id==='beni')){const k=COMMON.filter(t=>t!=='happa'&&t!=='tape');for(let i=0;i<2;i++)G.tools[k.splice(floor(dr()*k.length),1)[0]]=1}
-  makeArt();show(null);$('#menu').hidden=true;$('#hud').hidden=false;G.bs0=bestOf();G.bst=0;
+  makeArt();show(null);$('#menu').hidden=true;$('#hud').hidden=false;toastOff();tipB='';GOT.pop=GOT.pop.filter(q=>!q.best);G.bs0=bestOf();G.bst=0;
   if(mode==='race')raceBegin();
   else if(mode==='pb'){G.wave=PBS.indexOf(G.pb);const again=!!G.pbt;pbTools();recalc();if(again)startWave(G.wave+1);else{G.picks=3;openPick()}}
   else if(save)startWave(save.wave);
@@ -85,8 +85,10 @@ function startWave(n){
   if(def.boss){banner(BOSS[def.boss].n,G.mode==='storm'?'1000枚、切りきれ':G.mode==='kami'?'神を、切れ':cnt(n),true);later(1.5,()=>{if(G.dir&&!G.dir.end)G.dir.boss=BOSS[def.boss].f(L)})}
   else if(G.mode==='week'&&n===1){const w=weekRule(G.wk);banner(w.t,'今週のお題',true);later(1.5,()=>toast(w.s,4.6))}
   else banner(n+'枚目');
+  if(GOT.on&&G.wave>1)popEnd();                               // 文房具を選ぶ画面で出した知らせは、始まる前に引っこめる
+  if(tipB){const t=tipB;tipB='';later(1.5,()=>{if(G.phase==='play'&&toastT<=0)toast(t,4.2)})}
   if(lv('lami')&&(G.wave===18||G.wave===27))later(1.6,()=>toast('ラミネートがはがれてきて、無敵の時間が短くなった',4));
-  if(sting()>1&&(CO?G.wave===max(7,12-coBig()):(G.wave-6)%15===0))later(1.6,()=>toast(`ここからは、当たると体力が${sting()}減る`,4));
+  if(sting()>1&&(CO?G.wave===max(7,12-coBig()):(G.wave-6)%15===0))later(1.6,()=>toast(`ここからは、当たると体力が${sting()}へる`,4));
   A.play(def.boss?SONGS[def.boss]?def.boss:'boss':MD().ura?'play3':['play','play2','play3'][floor((n-1)/4)%3]);A.muffle(false);
   if(n>1&&!VS.on&&G.mode!=='pb'){
     const d={v:1,mode:G.mode,seed:G.seed,daily:G.daily,bug:P.bug.id,wave:n,score:G.score,tools:{...G.tools},hp:P.hp,hpMax:P.hpMax,sh:P.sh,re:G.re,endless:G.endless,counted:G.counted,cby:{...G.cby},shc:G.shc||0,st:{...G.st,by:{...G.st.by}},cont:G.cont,ura:G.ura,top:G.top,wz:G.wz,rk:RK.id,stc:G.stc,wk:G.mode==='week'?G.wk:0};
@@ -160,7 +162,7 @@ const MORE={
   knife:()=>'ボスにも出る。はさみやコンパスで切った時にも出る',sen:l=>`いま、1回で${l+1}枚分。まとめて切れた分は「◯枚切り」にも数える`,megane:()=>'ねらったまま待つほど、火がつきやすい',compass:l=>`いまの円は、はしからはしまで色紙${[0,4,5,7][l]}枚分くらい`,
   shred:()=>`画面の上に、使えるまでの秒数が出る。光っている時に、一度に4枚切ると動く。数えている間に4枚切っても動かない`,dansai:()=>'下の紙までまとめて切れて、その分も「◯枚切り」に数える。ボスへの威力は +1',
   lami:()=>`いま、着地してから${film().toFixed(1)}秒。15枚目からは、少しずつ短くなる`,laser:()=>'止まった場所から、飛んできた向きへまっすぐ出る',kaza:()=>'1つの風車は、1枚切ると0.7秒休む。飛んでいる間も回っている',trace:()=>'反対側の線でも、同じだけ切れる。まとめ切りの枚数にも数える',aka:()=>'体力が1になると、虫が赤く光る',fuku:()=>'持っている文房具が強くなることもある',
-  shitajiki:l=>`ひと切りごとに、${l}枚まで飛ぶ`,punch:()=>'敵の近くから飛ぶほど得をする',carbon:()=>'となりの線でも切れるので、かたい紙には2倍・3倍効く',gomu:l=>`いま、${l}回まではね返る`,jishaku:()=>'紙は引きよせるだけで、ダメージは増えない。ボスには効かない',keshi:()=>'弾と、せみや四股の輪を消す',
+  shitajiki:l=>`ひと切りごとに、${l}枚まで飛ぶ`,punch:()=>'敵の近くから飛ぶほど得をする',carbon:()=>'となりの線でも切れるので、かたい紙には2倍・3倍効く',gomu:l=>`いま、${l}回まではね返る`,jishaku:()=>'紙は引きよせるだけで、ダメージはふえない。ボスには効かない',keshi:()=>'弾と、せみや四股の輪を消す',
 };
 function whyHtml(id,l){
   const t=TOOLS[id],m=t.d.length,own=l>0,q=own&&m>1&&l>1?`<p>${t.d[0]}</p><p><b>${t.d[min(l,m)-1]}</b></p>`:`<p>${t.d[0]}</p>`,more=MORE[id]&&(own||!/いま|\$\{/.test(MORE[id].toString()))?`<p>${MORE[id](max(1,l))}</p>`:'';
@@ -180,9 +182,9 @@ function drawHand(){
   $('#bRe').hidden=!G.re;$('#bRe').textContent=`引き直す(あと${G.re}回)`;$('#ownA').innerHTML=ownHtml();$('#whyA').hidden=true;
 }
 function openPick(){
-  if(!G.run)return;cancelAim();G.phase='pick';G.dealt=0;hand=deal(0);const nx=waveDef(G.wave+1);
+  if(!G.run)return;cancelAim();tipHold();G.phase='pick';G.dealt=0;hand=deal(0);const nx=waveDef(G.wave+1);
   const gift=hand.some(id=>TOOLS[id].rare),full=Object.keys(G.tools).filter(k=>lv(k)&&k!=='tape').length>=slots(),boss=G.wave&&!timed()&&waveDef(G.wave).boss,sto=tally()&&G.wave;if(gift)later(.3,()=>A.chime([4,5,7,9]));
-  $('#pickSub').innerHTML=(G.picks>1?`あと${G.picks}つ選べる`:sto?`嵐の切れ間。のこり${G.dir.boss.left}枚`:nx.boss?`次はボス「${BOSS[nx.boss].n}」`:`次は${cnt(G.wave+1)}`)+(gift?`<br><b>${boss?'ボスのごほうびに、':''}金色の「レア」が出た</b>`:'')+(full?`<br>筆箱がいっぱい(${slots()}種類)。持っている文房具だけが強くなる`:'');drawHand();A.muffle(true);show('#pick');HOOK.pick?.();
+  $('#pickSub').innerHTML=(G.picks>1?`あと${G.picks}つ選べる`:sto?`嵐の切れ間。のこり${G.dir.boss.left}枚`:nx.boss?`次はボス「${BOSS[nx.boss].n}」`:`次は${cnt(G.wave+1)}`)+(gift?`<br><b>${boss?'ボスのごほうびに、':''}金色の「レア」が出た</b>`:'')+(full?`<br>筆箱がいっぱい(${slots()}種類)。持っている文房具だけが強くなる`:'');drawHand();A.muffle(true);show('#pick');HOOK.pick?.();GOT.on?popEnd():later(.35,gotPop);
 }
 function choose(i){
   if(G.phase!=='pick'||!hand[i])return;const id=hand[i];G.phase='picked';
@@ -200,9 +202,15 @@ function retryBoss(){
 function reroll(){if(G.phase!=='pick'||!G.re)return;G.re--;hand=deal(++G.dealt);A.rustle(.3);drawHand()}
 
 /* ひとことヒント(同じものは一度だけ) */
-let toastT=0;
-const toast=(t,s=3.4)=>{const e=$('#toast');e.textContent=t;e.style.bottom=$('#menu').hidden?'':'74px';e.classList.add('on');toastT=s};
-const tip=(id,t)=>{if(META.tips[id]||G.prac||RC&&!/^race/.test(id))return;META.tips[id]=1;saveMeta();toast(t,4.2)};
+let toastT=0,tipL='',tipB='';
+const toastAt=()=>{                                          // せまい画面では、右下(左下)のわざの札をよけて出す。紙の画面が開いている時は、紙にかくれないように、いちばん上に出す
+  const e=$('#toast'),up=!!shown&&shown!=='#pick',w=$('#wz'),q=!w.hidden&&!$('#hud').hidden&&innerWidth<700?w.offsetWidth+22:0,l=!!opt('wzp');
+  e.classList.toggle('up',up);e.style.bottom=up?'auto':$('#menu').hidden?G.phase==='pick'?'8px':'':'74px';e.style.left=q&&l?q+'px':'';e.style.right=q&&!l?q+'px':'';e.style.maxWidth=q?`calc(100vw - ${q+10}px)`:''};
+const toast=(t,s=3.4)=>{$('#toast').textContent=t;tipL='';toastAt();$('#toast').classList.add('on');toastT=s};
+const toastOff=()=>{$('#toast').classList.remove('on');toastT=0;tipL=''};
+const tip=(id,t)=>{if(META.tips[id]||G.prac||RC&&!/^race/.test(id))return;META.tips[id]=1;saveMeta();toast(t,4.2);tipL=t};
+/* 文房具の画面が開いたら、下に出ている字は引っこめる。ヒントは1度しか出ないので、まだ読めていなければ、次の紙でもう一度出す */
+const tipHold=()=>{if(toastT>0){if(tipL&&toastT>1.2)tipB=tipL;toastOff()}};
 
 /* 結果 = 作品カード */
 const STAMPS=[[0,['がんばり','ましょう']],[3000,['もう','すこし']],[12000,['よく','できました']],[36000,['たいへん','よく','できました']],[100000,['紙わざ','です']]];
@@ -271,28 +279,30 @@ const savePng=()=>cardCanvas?.toBlob(async b=>{try{await saver.save({filename:'k
 
 /* ---------- 13. 画面 ---------- */
 let shown=null;
-const show=id=>{for(const s of document.querySelectorAll('.scr'))s.hidden='#'+s.id!==id;shown=id;if(id){const e=$(id);e.scrollTop=0;if(id==='#pick'||id==='#result'){e.style.pointerEvents='none';setTimeout(()=>e.style.pointerEvents='',380)}}const f=id&&$(id+' .main');if(f&&!touchy)f.focus({preventScroll:true})};
+const show=id=>{for(const s of document.querySelectorAll('.scr'))s.hidden='#'+s.id!==id;shown=id;if(toastT>0&&(!id||id==='#pick')&&$('#toast').classList.contains('up'))toastOff();if(id){const e=$(id);e.scrollTop=0;if(id==='#pick'||id==='#result'){e.style.pointerEvents='none';setTimeout(()=>e.style.pointerEvents='',380)}}const f=id&&$(id+' .main');if(f&&!touchy)f.focus({preventScroll:true})};
 const hudWas={};
 /* 数を数える文房具。0(はんこは1)になると光る */
 const GEAR={shred:()=>max(0,ceil(G.shT)),ryomen:()=>{const l=lv('ryomen');return P.sh>=l?0:[0,10,8,6][l]*2**P.shU-P.shC},hanko:()=>{const h=[0,8,6,4][lv('hanko')];return h-G.chain%h}};
 const put=(k,v,fn)=>{if(hudWas[k]!==v){hudWas[k]=v;fn(v)}};
+/* 「つなぎ」の字。友だちのようすの札が右まで来ている時は、その下に出す */
+const chainAt=()=>{const f=$('#foes'),l=f.hidden?[]:[...f.children].map(e=>e.getBoundingClientRect());$('#chain').style.top=l.length&&max(...l.map(r=>r.right))>innerWidth-215?max(...l.map(r=>r.bottom))+6+'px':''};
 function updHud(){
   if(!G.run||G.phase==='over')return;wzHud();
   put('life',P.hp+'/'+P.hpMax,()=>{const o=$('#life'),was=o.children.length?+o.dataset.hp:99;o.dataset.hp=P.hp;o.classList.remove('hit');if(P.hp<was&&G.st.hurt){void o.offsetWidth;o.classList.add('hit')}$('#life').innerHTML=Array.from({length:P.hpMax},(_,i)=>LEAF(i<P.hp)).join('');$('#life').setAttribute('aria-label',`体力 ${P.hp}`)});
-  if(RC){put('rcOn',true,()=>{$('#hud').classList.add('rc');$('#bossbar').hidden=false;$('#hud').classList.add('bs')});put('wave','rc'+RC.name,()=>$('#wave b').textContent=RC.name);put('left',(RC.vs?vsPlace()+'位 ':'')+'あと'+(max(0,RC.len-RC.pd)/2400).toFixed(1)+'m',v=>$('#wave span').textContent=v);put('score',clock2(RC.t),v=>$('#score').firstChild.data=v);put('br',clamp(RC.pd/RC.len,0,1).toFixed(3),v=>$('#bossbar i').style.transform=`scaleX(${v})`);put('marks',raceMarks(),v=>$('#marks').innerHTML=v);const c=G.chain>1;put('chOn',c,v=>$('#chain').hidden=!v);if(c){put('ch',G.chain,v=>$('#chain span').textContent=`つなぎ${v}`);$('#chain i').style.transform=`scaleX(${clamp(G.chainT,0,1).toFixed(3)})`}put('gear','',()=>$('#gear').innerHTML='');return}
+  if(RC){put('rcOn',true,()=>{$('#hud').classList.add('rc');$('#bossbar').hidden=false;$('#hud').classList.add('bs')});put('wave','rc'+RC.name,()=>$('#wave b').textContent=RC.name);put('left',(RC.vs?vsPlace()+'位 ':'')+'あと'+(max(0,RC.len-RC.pd)/2400).toFixed(1)+'m',v=>$('#wave span').textContent=v);put('score',clock2(RC.t),v=>$('#score').firstChild.data=v);put('br',clamp(RC.pd/RC.len,0,1).toFixed(3),v=>$('#bossbar i').style.transform=`scaleX(${v})`);put('marks',raceMarks(),v=>$('#marks').innerHTML=v);const c=G.chain>1;put('chOn',c,v=>{$('#chain').hidden=!v;if(v)chainAt()});if(c){put('ch',G.chain,v=>$('#chain span').textContent=`つなぎ${v}`);$('#chain i').style.transform=`scaleX(${clamp(G.chainT,0,1).toFixed(3)})`}put('gear','',()=>$('#gear').innerHTML='');return}
   put('rcOn',false,()=>{$('#hud').classList.remove('rc');$('#marks').innerHTML='';delete hudWas.marks});
   put('wave',G.prac?-1:G.wave+G.mode,()=>$('#wave b').textContent=G.prac?'れんしゅう':G.wave?cnt(G.wave):MD().n);
   const b=G.dir?.boss,bo=b&&!b.done&&G.phase==='play';put('left',bo?b.label():G.prac||G.dir?.def.boss||G.phase!=='play'?(G.mode==='normal'||G.prac||!G.wave?'':MD().n):'のこり'+left(),v=>$('#wave span').textContent=v);
   put('score',timed()?clock(CO?coTime():G.st.time):fmt(G.mode==='vs'?VS.sent:G.score),v=>$('#score').firstChild.data=v);
-  const c=G.chain>1&&G.phase==='play';put('chOn',c,v=>$('#chain').hidden=!v);if(c){put('ch',G.chain,v=>$('#chain span').textContent=`つなぎ${v} ×${stat.mult().toFixed(1)}`);$('#chain i').style.transform=`scaleX(${clamp(G.chainT,0,1).toFixed(3)})`}
+  const c=G.chain>1&&G.phase==='play';put('chOn',c,v=>{$('#chain').hidden=!v;if(v)chainAt()});if(c){put('ch',G.chain,v=>$('#chain span').textContent=`つなぎ${v} ×${stat.mult().toFixed(1)}`);$('#chain i').style.transform=`scaleX(${clamp(G.chainT,0,1).toFixed(3)})`}
   const gk=Object.keys(GEAR).filter(k=>lv(k));put('gear',gk.join(),()=>{$('#gear').innerHTML=gk.map(k=>`<span data-g="${k}">${TOOLS[k].ic}<b></b></span>`).join('');for(const k of gk)delete hudWas['g_'+k]});
   for(const k of gk){const n=GEAR[k]();put('g_'+k,n,v=>{const e=$(`#gear [data-g="${k}"]`);e.lastChild.textContent=v>0?v:'';e.classList.toggle('on',k==='hanko'?v===1:v<=0)})}
   put('bo',!!bo,v=>{$('#bossbar').hidden=!v;$('#hud').classList.toggle('bs',v)});if(bo)put('br',b.ratio().toFixed(3),v=>$('#bossbar i').style.transform=`scaleX(${v})`);
 }
 function pause(on,auto){
-  if(VS.on&&G.run){if(auto)return;cancelAim();$('#bRetry').hidden=true;$('#ownB').innerHTML=ownHtml();$('#whyB').hidden=true;$('#pMode').textContent=CO?'協力中は止まりません':'対戦は止まりません';show(on?'#pause':G.phase==='pick'?'#pick':null);return}      // 対戦中は、時間を止めない
+  if(VS.on&&!VS.cpu&&G.run){if(auto)return;cancelAim();$('#bRetry').hidden=true;$('#ownB').innerHTML=ownHtml();$('#whyB').hidden=true;$('#pMode').textContent=CO?'協力中は止まりません':'対戦は止まりません';show(on?'#pause':G.phase==='pick'?'#pick':null);return}      // 対戦中は、時間を止めない
   $('#bRetry').hidden=false;if(on&&(!G.run||!['play','clear'].includes(G.phase)||G.paused))return;if(!on&&!G.paused)return;
-  wzOff();G.paused=on;cancelAim();A.muffle(on);if(on){$('#ownB').innerHTML=ownHtml();$('#whyB').hidden=true;$('#pMode').textContent=G.daily?'日替わり':MD().n;show('#pause')}else show(null);
+  wzOff();G.paused=on;cancelAim();A.muffle(on);if(on){$('#ownB').innerHTML=ownHtml();$('#whyB').hidden=true;$('#pMode').textContent=G.daily?'日替わり':VS.cpu?RVS[RI.i].n:MD().n;show('#pause')}else show(null);
 }
 const PAL2={roll:PAL_ROLL,paku:PAL_PAKU,shiki:PAL_SHIKI,kirie:PAL_KIRIE,senba:PAL_BUNDLE,printer:PAL_PRINT,page:PAL_PAGE};
 function figure(cv,type){                                   // 図鑑用の小さな絵
@@ -309,13 +319,13 @@ const HELP=[['sq',()=>touchy?META.ctl==='abs'?'切りたい所をタップする
   ['balloon','紙風船は切ると破裂して、まわりの紙も切ってくれる。'],['kabuto','かぶとは2回切るとたおせる。飛んでくる紙きれも切れる。'],
   ['semi','せみが鳴くと音の輪が広がる。輪にふれる前に切るか、輪を切り抜けてよける。'],
   ['kami','ふつうは、4枚ごとにボスが出て、12枚目のボスを切ればクリア。途中でやめても「つづきから」遊べる。'],
-  ['bug','虫は、使うほどレベルが上がる。強さは変わらないが、「標本箱」で新しいわざと色をえらべるようになる。'],
+  ['bug','虫は、使うほどレベルが上がる。強さは変わらないが、「標本箱」で新しいわざと色を選べるようになる。'],
   ['frog','「レース」は、紙を切って回数をもどしながら、ゴールまで飛ぶ。黄色い切り取り線にそって飛ぶと、しばらく遠くまで飛べる。'],
   ['tsuru','「トロフィー」には、つぎの目標がならんでいる。とると、帽子やマントがもらえる物もある。「標本箱」の「着がえ」で着せられる。見た目だけで、強さは変わらない。'],
-  ['yakko','「今週のお題」は、月曜日に変わる、変わりルールの12枚。「ボスラッシュ」の画面では、会ったことのあるボスを1体えらんで、練習もできる。'],
+  ['yakko','「今週のお題」は、月曜日に変わる、変わりルールの12枚。「ボスラッシュ」の画面では、会ったことのあるボスを1体選んで、練習もできる。'],
   ['gold','金色の札は、めったに出ない「レア」の文房具。ボスをたおした後は、必ず1枚まざる。']];
 function openHelp(){
-  $('#helpList').innerHTML='';for(const[k,t]of[...HELP,...VS.can?[['kabuto','「ランキング」は、モードごと、コースごとにある。結果の画面で名前を付けると、のせられる。レースでは、上の人の分身と勝負できる。'],['yakko','「対戦・協力」は、友だちと2〜8人で遊べる。協力では、紙の山とボスの体力をみんなで分けあう。たおれた友だちは、名札を3回切ると助けられる。']]:[]]){const li=document.createElement('li');li.innerHTML=(k[0]==='<'?k:'<canvas width="120" height="120"></canvas>')+'<span></span>';li.lastChild.innerHTML=(typeof t==='function'?t():t).replace(/「[^」]+」/g,'<span style="white-space:nowrap">$&</span>');const c=li.firstChild;if(k[0]!=='<')k==='bug'?bugPicture(c,P.bug):figure(c,k);$('#helpList').append(li)}
+  $('#helpList').innerHTML='';for(const[k,t]of[...HELP,...VS.can?[['kabuto','「ランキング」は、モードごと、コースごとにある。結果の画面で名前を付けると、のせられる。レースでは、上の人の分身と勝負できる。'],['yakko','「対戦・協力」は、友だちと2〜8人で遊べる。部屋を作る人だけ、ログインがいる。ひとりの時は「ライバル」と対戦できる。協力では、紙の山とボスの体力をみんなで分けあう。たおれた友だちは、名札を3回切ると助けられる。'],...WEB?[[accFace.replace('width="18" height="18"','width="44" height="44"'),'右上の「ログイン」から入ると、PC とスマホで、同じ記録の続きから遊べる。友だちと遊ぶ時の部屋も、作れるようになる。']]:[]]:[]]){const li=document.createElement('li');li.innerHTML=(k[0]==='<'?k:'<canvas width="120" height="120"></canvas>')+'<span></span>';li.lastChild.innerHTML=(typeof t==='function'?t():t).replace(/「[^」]+」/g,'<wbr><span style="white-space:nowrap">$&</span>');const c=li.firstChild;if(k[0]!=='<')k==='bug'?bugPicture(c,P.bug):figure(c,k);$('#helpList').append(li)}
   show('#help');
 }
 
@@ -331,13 +341,14 @@ function toTitle(){
   if(VS.code)vsLeave();RC=null;RK.gh=null;RK.run++;
   Object.assign(G,{run:false,phase:'title',paused:false,wave:1,mat:MATS[0],tools:{},dir:null,ban:null,scroll:null,chain:0,freeze:0,slowT:0,spd:1,go:false,only:null,ghost:0,prac:null,touch:false,scene:'title',out:null,flip:null,vort:null,mode:MODES[META.mode]&&!MODES[META.mode].hide&&!MODES[META.mode].ura?META.mode:'normal'});
   document.documentElement.style.setProperty('--mat',G.mat.bg);BL=[];GL=[];RG=[];HZ=[];FL=[];HV=[];LHV=[];TK=[];ST=[];SH=null;Q=[];TX=[];E=[];PC=[];P.bug=dress(owned(bugOf(META.bug))?bugOf(META.bug):BUGS[0]);wzOff();wzDrop();G.omo=0;P.cape=null;Object.assign(P,{chg:0,st:'idle',inv:0,aim:null,hold:false,dash:null,open:0,ch:3,chMax:3,sh:0,lam:0,safe:0});
-  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase==='title'&&G.scene==='title'&&!shown&&!G.go&&!P.hold&&P.st==='idle'&&GOT.l.length)gotShow()},600);
+  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase!=='title'||G.scene!=='title'||shown||G.go||P.hold||P.st!=='idle')return;if(GOT.l.length)gotShow();
+    else if(WEB&&cloud.ok&&!ACC.u&&META.plays>4&&toastT<=0)tip('acc','右上の「ログイン」から入ると、PC とスマホで、同じ記録の続きから遊べる')},600);      // ログインのことは、何回か遊んだ人に、1度だけ知らせる
 }
 const putStrip=(x,y,w,h,b,i,o={})=>E.push({...strip(x,y,w,h,b.t,{fs:22,...b.o}),btn:b.k,rot:(i%2?1:-1)*.012,onDie:()=>begin(b.k),...o});
 const LETT=[-9,-9,-9,-9];                                   // 題字を切った時刻
 function buildTitle(){
   E=[];const wide=W/H>1.02,save=store.get('save',null),sm=save?.v===1&&MODES[save.mode||'normal'],vs=VS.can||VS_SITE;
-  const s=[{k:'new',t:'はじめる',o:{col:'#d2371c',ink:'#fff',sub:MODES[G.mode].n,dash:1}},sm&&{k:'save',t:'つづきから',o:{sub:`${save.mode&&save.mode!=='normal'?sm.n+' ':''}${save.mode==='rush'?rankOf(save.wave):save.wave+'枚目 '+fmt(save.score)+'点'}`,dash:1}},{k:'mode',t:'モード',o:{sub:'日替わり・ハードほか',col:'#ffc12e',dash:1}},vs&&(VS.can?{k:'vs',t:'対戦・協力',o:{sub:'友だちと 2〜8人',col:'#5cc4f2',dash:1}}:{k:'vs',t:'WEB版へ',o:{sub:'記録を持って引っこし',col:'#5cc4f2',dash:1}})].filter(Boolean),n=s.length;
+  const s=[{k:'new',t:'はじめる',o:{col:'#d2371c',ink:'#fff',sub:MODES[G.mode].n,dash:1}},sm&&{k:'save',t:'つづきから',o:{sub:`${save.mode&&save.mode!=='normal'?sm.n+' ':''}${save.mode==='rush'?rankOf(save.wave):save.wave+'枚目 '+fmt(save.score)+'点'}`,dash:1}},{k:'mode',t:'モード',o:{sub:'日替わり・ハードほか',col:'#ffc12e',dash:1}},vs&&(VS.can?{k:'vs',t:'対戦・協力',o:{sub:'友だちと・ライバルと',col:'#5cc4f2',dash:1}}:{k:'vs',t:'WEB版へ',o:{sub:'記録を持って引っこし',col:'#5cc4f2',dash:1}})].filter(Boolean),n=s.length;
   const pair0=n>3?2:n===3?1:9,rows=wide?1:n>3?3:2,B=(view.h-navH()-view.oy)/view.s,ng=META.plays>0&&nextGoals(1)[0],gh=ng&&!wide?60:0,L=wide?min(W*.2,H*.4):min(W*.42,(B-H*.2-56-(rows-1)*73-gh)/2.2);      // B=下のボタンにかからない高さ
   LETTERS.forEach((l,i)=>{const x=wide?W/2+(i-1.5)*L*1.06:W/2+(i%2-.5)*L*1.1,y=wide?H*.245:H*.035+L*.55+floor(i/2)*L*1.06,put=(o={})=>E.push({...strip(x,y,1,1,''),type:'letter',r:L,sx:1,sy:1,hw:L*.42,hh:L*.44,shape:l.shape,deco:null,info:null,pal:pal(l.col),rot:[-.05,.04,-.03,.05][i],...o,
     onDie:()=>{LETT[i]=G.clock;if(LETT.filter(t=>G.clock-t<1.3).length>3){LETT.fill(-9);ctAdd('tl');later(.5,trCheck)}if(!G.go)later(1.5,()=>{if(G.phase==='title'&&G.scene==='title'&&!G.go)put({st:'drop',dt:.6})})}});put()});      // 題字は切って遊べる。少しすると、また落ちてくる

@@ -9,6 +9,6 @@
   else root.AppVersion = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = '3.02';
+  var VERSION = '3.03';
   return { VERSION: VERSION, label: 'v' + VERSION, name: 'あつまれ、あれこれ v' + VERSION };
 });

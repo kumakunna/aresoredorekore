@@ -532,7 +532,7 @@ function startQuiz(game, cfg) {
     'public/index.html#（関数の外）#QUIZ_BANK': { 種類: 'データ', 理由: 'お題のデータそのもの（消さない・2-4）' },
     'public/index.html#（関数の外）#QUIZ_POINTS': { 種類: 'データ', 理由: '点の表（変えない・2-2）' },
     'public/index.html#（関数の外）#AUCTION_MULT': { 種類: 'データ', 理由: '倍率の表（変えない）' },
-    'public/index.html#getPool': { 種類: '下請け', 理由: '生の50件を作ってキャッシュする。門を焼き込むと途中の変更が効かない。呼び手が通す' },
+    'public/index.html#getPool': { 種類: '下請け', 理由: '生の100件を作ってキャッシュする。門を焼き込むと途中の変更が効かない。呼び手が通す' },
     'public/index.html#poolByTier': { 種類: '下請け', 理由: '層を名指す呼び手が門を通す' },
     'public/index.html#poolForTiers': { 種類: '下請け', 理由: '渡す層の一覧を呼び手が門に通す' },
     'public/index.html#window.topicProbe': { 種類: '検査の窓', 理由: '48-7 のデータ側（生のプールを数える）' },

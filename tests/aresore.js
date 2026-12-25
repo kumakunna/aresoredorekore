@@ -222,6 +222,43 @@ function だれかが当てた(doc) {
     win.close();
   });
 
+  await r.test('封印ワード × 声の判定：お題の名前そのものを言えば正解（「爪切り」の封印語は「爪」）。封印語を言えば反則', async () => {
+    // 前は封印語を先に見ていたので、当てた人が「爪切り」と言うと、正解ではなく反則になっていた（指示83）
+    const { win, doc, errors } = await launch();
+    await startPlay(win, doc, 'seal');
+    win.SpeechRecognition = function () { this.start = () => { win.__rec = this; }; this.stop = () => {}; };
+    win.webkitSpeechRecognition = win.SpeechRecognition;
+    click(doc, 'floatingGearBtn'); await sleep(win, 80);
+    doc.querySelector('#setRootMenu [data-setpage="game"]').click(); await sleep(win, 60);
+    doc.querySelector('#setGameMenu [data-setpage="gamecfg"]').click(); await sleep(win, 60);
+    doc.querySelector('#setGameCfgBody [data-cfgtoggle="voiceDetect"]').click();
+    click(doc, 'closeSettingsBtn');
+    await waitFor(win, () => !!win.__rec, 3000, '音声認識が開始される');
+    const 言う = (s) => win.__rec.onresult({ resultIndex: 0, results: { 0: { 0: { transcript: s }, length: 1 }, length: 1 } });
+    const 封印 = () => Array.from(doc.querySelectorAll('#ngWordsBox .ng-chip')).map((x) => x.textContent);
+    // 名前の中に封印語が入っているお題が出るまで送る（どのお題かは名指ししない・落とし穴10-d）
+    let 名 = null;
+    for (let i = 0; i < 250 && !名; i++) {
+      if (封印().some((w) => topicText(doc).indexOf(w) !== -1)) { 名 = topicText(doc); break; }
+      click(doc, 'btnCorrect'); doc.getElementById('pickerSkipBtn').click(); await sleep(win, 5);
+    }
+    assert(名, '名前の中に封印語が入っているお題がある（前提）');
+    const 語 = 封印().filter((w) => 名.indexOf(w) !== -1)[0], 選ぶ札 = () => el(doc, 'correctPickerOverlay').classList.contains('show');
+    言う('えっと、' + 名 + '？');
+    await waitFor(win, 選ぶ札, 3000, '「' + 名 + '」と言えば正解（封印語は「' + 語 + '」）');
+    assert(!/検知しました/.test(el(doc, 'foulToast').textContent), '反則にしない');
+    だれかが当てた(doc);
+    // 逆向き：封印語だけを言えば、いまも反則
+    await waitFor(win, () => topicText(doc) !== 名 && !選ぶ札(), 3000, '次のお題へ');
+    await sleep(win, 2600);   // 同じ発話の連続を抑える時間（VOICE_CMD_COOLDOWN_MS）
+    const 次の語 = 封印()[0];
+    言う('これは' + 次の語 + 'です');
+    await waitFor(win, () => /「[^」]+」を検知しました/.test(el(doc, 'foulToast').textContent), 3000, '封印語「' + 次の語 + '」は反則');
+    assert(!選ぶ札(), '正解にはならない');
+    assertNoErrors(errors, '声の判定で未捕捉の例外');
+    win.close();
+  });
+
   // ===================================================================
   // 第32弾-C 第2部：あそびの流れ
   // 演出そのものを見るので、ここだけ本物の速さで動かす（launch({fx:true})）

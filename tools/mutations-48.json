@@ -205,7 +205,7 @@
     "suite": "tests/fixes48.js",
     "from": "    if(一周した) play.usedTopics = {};   // 次の周も、その周の中では重ならない",
     "to": "    if(false) play.usedTopics = {};",
-    "expect": "50回引けば50件ぜんぶ出る"
+    "expect": "100回引けば100件ぜんぶ出る"
   },
   {
     "name": "48-8 名前を変えるとログインIDも変える",

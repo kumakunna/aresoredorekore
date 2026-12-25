@@ -2455,7 +2455,7 @@ async function startModeWithTimerOff(win, doc, id) {
   });
 
   // ---- 第18弾 第5部：設定画面の分離とターン表示 ----
-  // 第46弾：「お題を追加」は撤去した。お題は QUIZ_BANK の50件だけで、
+  // 第46弾：「お題を追加」は撤去した。お題は QUIZ_BANK の100件だけで、
   // 足す窓口はどのゲームにも無い。**出ないことを両方の向きで見る**（落とし穴20・30）
   await r.test('設定：お題プールを使わないゲームに「お題を追加」の入口は無い', async () => {
     const { win, doc, errors } = await launch();

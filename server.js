@@ -138,7 +138,7 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 // -------------------- お題API：第46弾で撤去した --------------------
-// お題は public/index.html の QUIZ_BANK（50件）だけになった。
+// お題は public/index.html の QUIZ_BANK（100件）だけになった。
 // topics テーブルは開発・本番のどちらも0件のまま一度も使われていないので、
 // GET/POST/PUT/DELETE /api/topics と rowToTopic をまとめて消した。
 // 表そのものは db.js に残してある（消すのは取り返しがつかないので、空のまま置く）。

@@ -65,7 +65,7 @@
       return head + '<div class="v2-in">' + V.hdHtml('', t.見ていて見出し) + '<p class="v2-note">' + e(t.見ていてね) + '</p></div>';
     }
     if (d.phase === 'roundResult') return head + '<div class="v2-in is-noband v2-oph">' + topRow(view) + phoneRevealHtml(view) + '</div>';
-    if (d.phase === 'ended') return head + '<div class="v2-in is-scroll v2-oph">' + resultBody(view, false) + endButtons(view) + '</div>';
+    if (d.phase === 'ended') return head + '<div class="v2-in is-scroll is-noband v2-oph">' + resultBody(view, false) + endButtons(view) + '</div>';
     var loc = view.local || {}, you = view.you || {};
     var body = (loc.pressed || you.pressed)
       ? '<div class="v2-ptdone"><div class="v2-ptstop">' + e(t.押した) + '</div><div class="v2-hint v2-c" role="status">' + e(t.まって) + '</div></div>'

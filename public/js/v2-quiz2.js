@@ -112,7 +112,7 @@
       var d = view.data || {}, V = K(), you = view.you || {}, t = T();
       var head = V.bgHtml() + V.brandHtml() + V.cornerHtml({});
       if (!isPlayer(view) && d.phase !== 'ended') return head + '<div class="v2-in">' + V.hdHtml('', t.見ていて見出し) + '<p class="v2-note">' + e(t.見ていてね) + '</p></div>';
-      if (d.phase === 'ended') return head + '<div class="v2-in is-scroll v2-oph">' + resultBody(view, false, null, 'haya') + endButtons(view) + '</div>';
+      if (d.phase === 'ended') return head + '<div class="v2-in is-scroll is-noband v2-oph">' + resultBody(view, false, null, 'haya') + endButtons(view) + '</div>';
       if (d.phase === 'unveil') return head + '<div class="v2-in is-noband v2-oph">' + topRow(view, false, 'haya') + mineOpen(view) + '</div>';
       var topic = d.topic || { q: '', choices: [] }, mine = typeof you.myPick === 'number' ? you.myPick : null;
       return head + '<div class="v2-in is-noband v2-oph">' + topRow(view, false, 'haya') +
@@ -230,7 +230,7 @@
       var d = view.data || {}, V = K(), you = view.you || {}, t = T(), loc = view.local || {};
       var head = V.bgHtml() + V.brandHtml() + V.cornerHtml({});
       if (!isPlayer(view) && d.phase !== 'ended') return head + '<div class="v2-in">' + V.hdHtml('', t.見ていて見出し) + '<p class="v2-note">' + e(t.見ていてね) + '</p></div>';
-      if (d.phase === 'ended') return head + '<div class="v2-in is-scroll v2-oph">' + resultBody(view, false, null, 'near') + endButtons(view) + '</div>';
+      if (d.phase === 'ended') return head + '<div class="v2-in is-scroll is-noband v2-oph">' + resultBody(view, false, null, 'near') + endButtons(view) + '</div>';
       var topic = d.topic || {};
       if (d.phase === 'unveil') {
         var r = d.reveal || {};

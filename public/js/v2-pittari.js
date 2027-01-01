@@ -41,7 +41,7 @@
       return head + '<div class="v2-in">' + V.hdHtml('', t.見ていて見出し) + '<p class="v2-note">' + e(t.見ていてね) + '</p></div>';
     }
     if (d.phase === 'roundResult') return head + '<div class="v2-in is-noband v2-oph">' + topRow(view) + lineHtml(view, false) + mineHtml(view) + '</div>';
-    if (d.phase === 'ended') return head + '<div class="v2-in is-scroll v2-oph">' + resultBody(view, false) + endButtons(view) + '</div>';
+    if (d.phase === 'ended') return head + '<div class="v2-in is-scroll is-noband v2-oph">' + resultBody(view, false) + endButtons(view) + '</div>';
     if (d.phase === 'run') return head + '<div class="v2-in is-noband v2-oph v2-ptrun">' + topRow(view) + runHtml(view) + '</div>';
     return head + '<div class="v2-in is-noband v2-oph v2-ptrun">' + topRow(view) + setHtml(view, false) + '</div>';
   }

@@ -35,7 +35,7 @@
     var F = ['ex', 'ey', 'eox', 'eoy', 'ekx', 'eky', 'eh', 'em', 'et', 'ea', 'e1', 'e2', 'e3', 'e4', 'ef', 'eg', 'estn', 'eslw', 'cdG', 'cdZ', 'cdF', 'cdR', 'ecool'], self = this;
     F.forEach(function (k) { self[k] = f32(MAXE); });
     this.ek = new Uint8Array(MAXE); this.es = new Uint8Array(MAXE); this.ei = new Int32Array(MAXE); this.eh1 = new Int32Array(MAXE); this.eh2 = new Int32Array(MAXE); this.etop = new Int32Array(MAXE); this.uid = 1;
-    this.head = new Int32Array(G * G); this.next = new Int32Array(MAXE); this.Q1 = new Int32Array(MAXE); this.Q2 = new Int32Array(MAXE);
+    this.head = new Int32Array(G * G).fill(-1); this.next = new Int32Array(MAXE); this.Q1 = new Int32Array(MAXE); this.Q2 = new Int32Array(MAXE);
     // --- 自分の弾
     this.sn = 0; ['sx', 'sy', 'sox', 'soy', 'svx', 'svy', 'sl', 'sd', 'sr', 'sa', 's1', 's2', 'sm'].forEach(function (k) { self[k] = f32(MAXS); }); this.sk = new Uint8Array(MAXS); this.sp = new Int16Array(MAXS); this.si = new Int32Array(MAXS); this.sw = new Uint8Array(MAXS);
     // --- 落ちている駒
@@ -180,6 +180,7 @@
   P.endZone = function () { if (!this.zone) return; this.zone = null; for (var a = 0; a < this.n; a++) if (this.es[this.act[a]] === 91) { this.es[this.act[a]] = 0; } };
 
   // ================================================================ 格子（近くの駒をさがす）
+  // head の「だれもいない」は -1。0 のままだと、動き出す前に near を呼んだ時、終わらない（「つづきから」で、10回に1回 画面が固まっていた。2027-01-02）
   P.grid = function () { var h = this.head, a, i, c; h.fill(-1); for (a = 0; a < this.n; a++) { i = this.act[a]; c = ((Math.floor(this.ey[i]) & GM) << 7) | (Math.floor(this.ex[i]) & GM); this.next[i] = h[c]; h[c] = i; } };
   /** (x,y) から r の中にいる駒に、f(番地, 距離の2乗) */
   P.near = function (x, y, r, f) {

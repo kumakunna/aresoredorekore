@@ -79,7 +79,12 @@ function 倍(s, v, what) { const m = /(\d(?:\.\d+)?)倍/.exec(s); assert(m, what
     const n = JSON.stringify(d).length; assert(n * 2 <= BOX.bytes, '記録は ' + n + '字。預ける上限 ' + BOX.bytes + ' の半分まで'); const e = a.clean(JSON.parse(JSON.stringify(d))); Object.keys(d).forEach((k) => assert(JSON.stringify(e[k]) === JSON.stringify(d[k]), '読み直したら「' + k + '」が変わった'));
   });
 
-  await r.test('9 こわれた記録・知らない項目・ほかの版でも止まらない。消しても設定は残る', async () => {
+  await r.test('9 動き出す前に「近くの敵」をさがしても、終わらなくならない（「つづきから」で画面が固まっていた・2027-01-02）', async () => {
+    const run = JSON.parse(JSON.stringify(遊ぶ({ diff: 0, seed: 3 }, 20).save())); for (const o of [{}, { load: run }, { endless: true }]) {
+      const s = new Sim(Object.assign({ stage: 0, diff: 1, style: 0, seed: 1, view: [10, 21.6], polish: {}, body: {}, oldOk: [], roll: 0, snacks: 2 }, o)); assert(s.head.every((v) => v === -1), 'さがす表が、はじめから「だれもいない」になっていない'); let n = 0; s.near(s.x, s.y, 3, () => { n++; }); assertEqual(n, 0, 'まだ、だれもいない'); }
+  });
+
+  await r.test('10 こわれた記録・知らない項目・ほかの版でも止まらない。消しても設定は残る', async () => {
     const まっさら = JSON.stringify(記録().S.d); ['', '{', 'null', '[]', '5', '{"v":2,"pts":9}', '{"v":1,"pts":"x","st":5,"opt":null,"seen":{"w":{"<b>":1}},"run":{"w":5},"last":{"stage":99,"diff":-4}}'].forEach((s) => { const S = 記録(s).S; assert(S.d.v === 1 && S.d.pts === 0 && !S.d.run && S.d.last.diff >= 0 && S.d.last.stage < D.STAGES.length, s); if (!/"v":1/.test(s)) assertEqual(JSON.stringify(S.d), まっさら, s); assert(!/</.test(JSON.stringify(S.d)), '知らない名前は捨てる'); });
     const x = 記録(JSON.stringify({ v: 1, pts: 500, n: 3, opt: { bgm: 2 } })); assertEqual([x.S.d.pts, x.S.d.n, x.S.d.opt.bgm, x.S.d.opt.se].join(), '500,3,2,8', '前の記録'); x.S.wipe(); assertEqual([x.S.d.pts, x.S.d.opt.bgm].join(), '0,2', '消しても、音の大きさは残る'); assertEqual(JSON.parse(x.m['tsundenai.v1']).pts, 0, '書いてある');
   });

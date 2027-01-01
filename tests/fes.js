@@ -193,7 +193,7 @@ async function join(srv, code, name, diff, extra) {
     assertEqual(a.room.state.game, 'bomb', '準備OK は決まったゲームに対して押す');
     await a.call('room:ready', { game: 'bomb' });
     await b.call('room:ready', { game: 'bomb' });
-    await waitUntil(() => fesOf(a).phase === 'play', '始まる');
+    await waitUntil(() => [a, b, c].every((d) => fesOf(d).phase === 'play') && !!c.me && c.me.bench, '始まる（c にも届く。a に届いた時に c を見ると、まだ前の知らせのことがある・2027-01-02 に1回だけ赤になった）');
     const w = srv.store.get(code).bomb;
     assertEqual(w.playerIds.slice().sort().join(','), [a.memberId, b.memberId].sort().join(','), '押した2人だけがゲームに入る');
     assertEqual(c.room.members.find((m) => m.id === c.memberId).role, 'waiting', '押さなかった人は今回は待つ');

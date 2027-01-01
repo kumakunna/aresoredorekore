@@ -127,5 +127,6 @@ async function rkRace(id){
   const c=+g.b.replace(/^race(\d).*/,'$1');if(!Array.isArray(g.r))return;RK.gh={id:c,t:g.t/1000,b:g.bug,c:g.c,r:g.r,name:g.name};if(VS.code)vsLeave();$('#menu').hidden=true;startRace(c);
 }
 if(WEB)$('#bRank').hidden=false;
-/* 「あつまれ」の画面から開いた時だけ、帰りの札を出す(招待のリンクや、ホーム画面から来た人には出さない) */
-{let h=false;try{const u=new URL(document.referrer);h=WEB&&u.origin===location.origin&&!u.pathname.startsWith('/kamikiri')||sessionStorage.getItem('kk.home')==='1';if(h)sessionStorage.setItem('kk.home','1')}catch{try{h=WEB&&sessionStorage.getItem('kk.home')==='1'}catch{}}if(h){$('#bHome').hidden=false;document.body.classList.add('home')}}
+/* 帰りの札「あつまれへ」は、いつも出す(ホーム画面のアプリ・共有のリンク・じかに開いた時も)。前は、あつまれの画面から来た時だけだった(2026-12-24 に頼まれた形)ので、
+   「あつまれへ戻るボタンがない」と言われた(くまくん・v3.1 の段階1)。出すのは題字の画面だけ。遊んでいる間は、メニューごと消えている */
+if(WEB)$('#bHome').hidden=false;

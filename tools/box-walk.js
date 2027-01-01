@@ -16,7 +16,8 @@ const SEED = {
   gakon: { before: "document.querySelector('[data-a=start]')&&(document.querySelector('[data-a=start]').click(),1)", wait: 2600,
     make: `(function(){ S.yen=4e6; S.run=6e6; S.all=6e6; S.n[0]=30; S.name='${NAME}'; S.riv=[{name:'${NAME}2',L:3,cus:1,ach:1,p1:0,p2:0,p3:0,y:1,skin:0,uid:'abc',t:1}]; recalc(); saveNow(true); go('opt'); return 1; })()`,
     read: "[S.all>=6e6,S.n[0],S.riv.length].join()", want: 'true,30,1', ask: "(S.st.clk=9,S.st.play=2000,go('prod'),1)" },
-  ketachigai: { wait: 0, make: "(function(){ Save.d.best=77; Save.d.runs=9; Save.d.words={'東京':1}; Save.put(); return 1; })()", read: "[Save.d.best,Save.d.runs].join()", want: '77,9' }
+  ketachigai: { wait: 0, make: "(function(){ Save.d.best=77; Save.d.runs=9; Save.d.words={'東京':1}; Save.put(); return 1; })()", read: "[Save.d.best,Save.d.runs].join()", want: '77,9' },
+  tsundenai: { wait: 0, make: "(function(){ Save.d.pts=1234; Save.d.oil=56; Save.d.n=7; Save.put(); return 1; })()", read: "[Save.d.pts,Save.d.oil,Save.d.n].join()", want: '1234,56,7' }
 };
 const SIZES = [['sp', 390, 844, true], ['small', 360, 640, true], ['yoko', 844, 390, true], ['pc', 1440, 810, false]];
 /** 「どうだった？」を出していい時にして（3回終わって、1分たった人）、札とほかのボタンの重なりを見る */

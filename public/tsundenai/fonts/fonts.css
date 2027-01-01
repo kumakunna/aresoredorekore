@@ -1,0 +1,4 @@
+/* tools/box-fonts.js が作る（手で直さない）。使っている字だけの書体。ここに無い字は、端末の書体で出る。SIL Open Font License：OFL.txt */
+@font-face{font-family:"Kaisei Tokumin";font-weight:800;font-display:swap;src:url(tokumin-800.woff2) format("woff2")}
+@font-face{font-family:"Shippori Antique B1";font-weight:400;font-display:swap;src:url(antique.woff2) format("woff2")}
+@font-face{font-family:"Yuji Boku";font-weight:400;font-display:swap;src:url(boku.woff2) format("woff2")}

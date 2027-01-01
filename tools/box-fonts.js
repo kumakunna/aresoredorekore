@@ -23,6 +23,11 @@ const GAMES = {
     { family: 'Zen Kaku Gothic New', weight: 700, out: 'zen-700', url: G + 'zenkakugothicnew/ZenKakuGothicNew-Bold.ttf' },
     { family: 'Zen Kaku Gothic New', weight: 900, out: 'zen-900', url: G + 'zenkakugothicnew/ZenKakuGothicNew-Black.ttf' },
     { family: 'Yusei Magic', weight: 400, out: 'yusei', url: G + 'yuseimagic/YuseiMagic-Regular.ttf', by: 'Copyright 2020 The Yusei Magic Project Authors (https://github.com/tanukifont/YuseiMagic)' }
+  ],
+  tsundenai: [      // only：その書体に入れる字を、これだけにする（駒の字だけに使う筆の字）
+    { family: 'Kaisei Tokumin', weight: 800, out: 'tokumin-800', url: G + 'kaiseitokumin/KaiseiTokumin-ExtraBold.ttf', by: 'Copyright 2020 The Kaisei Project Authors (https://github.com/Font-Kai/Kaisei)' },
+    { family: 'Shippori Antique B1', weight: 400, out: 'antique', url: G + 'shipporiantiqueb1/ShipporiAntiqueB1-Regular.ttf', by: 'Copyright 2020 The Shippori Antique Project Authors (https://github.com/fontdasu/ShipporiAntique)' },
+    { family: 'Yuji Boku', weight: 400, out: 'boku', only: 'いだでとなまん全反圭太奔定敵杏桂歩獅玉王竜角詰象豹跡金銀陣飛香馬駒鯨鳳麒', url: G + 'yujiboku/YujiBoku-Regular.ttf', by: 'Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)' }
   ]
 };
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -47,7 +52,7 @@ async function make(id) {
   for (const f of GAMES[id]) {
     const src = path.join(SRC, path.basename(f.url));
     if (!fs.existsSync(src)) { const r = await fetch(f.url); if (!r.ok) throw new Error(r.status + ' ' + f.url); fs.writeFileSync(src, Buffer.from(await r.arrayBuffer())); }
-    const b = await subset(fs.readFileSync(src), s, { targetFormat: 'woff2' }); fs.writeFileSync(path.join(out, f.out + '.woff2'), b); kb += b.length / 1024;
+    const b = await subset(fs.readFileSync(src), f.only || s, { targetFormat: 'woff2' }); fs.writeFileSync(path.join(out, f.out + '.woff2'), b); kb += b.length / 1024;
     css += `@font-face{font-family:"${f.family}";font-weight:${f.weight};font-display:swap;src:url(${f.out}.woff2) format("woff2")}\n`;
   }
   fs.writeFileSync(path.join(out, 'fonts.css'), css); fs.writeFileSync(path.join(out, 'chars.txt'), s);

@@ -40,7 +40,9 @@
     { id: 'gakon', name: 'ガコン', yomi: 'がこん', words: '放置自販機 じはんき ジュース クリッカー', cat: 'idle', blurb: '自販機になって、放っておいてもかせぐ',
       ppl: '1人', who: 'solo', color: ['#ffdf5c', '#eeb012'], light: true, trial: true, added: '2026-12-24' },
     { id: 'ketachigai', name: 'ケタちがい', yomi: 'けたちがい', words: '数字 すうじ 新聞 しんぶん はさみ', cat: 'score', blurb: '新聞の数字を切り抜いて、長い数にする',
-      ppl: '1人', who: 'solo', time: '45秒〜', color: ['#3a6cf5', '#0f2f9c'], trial: true, added: '2026-12-24' }
+      ppl: '1人', who: 'solo', time: '45秒〜', color: ['#3a6cf5', '#0f2f9c'], trial: true, added: '2026-12-24' },
+    { id: 'tsundenai', name: 'まだ詰んでない', yomi: 'まだつんでない', words: '将棋 しょうぎ 王手 サバイバー 無双', cat: 'action', blurb: '王さま1枚で、将棋の駒の大軍から生きのびる',
+      ppl: '1人', who: 'solo', time: '5〜10分', color: ['#c98f42', '#6b4218'], trial: true, added: '2027-01-02' }
   ];
   function path(g) { return '/' + g.id + '/'; }
   function icon(g) { return path(g) + 'icon-192.png'; }

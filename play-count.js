@@ -30,7 +30,8 @@ const LINE = { people: 10, again: 0.5, back: 0.3 };
 /** どこまで進んだか（end の値 0〜10）の読み方 */
 const ENDS = {
   kamikiri: (v) => (v === 10 ? 'ほかのモード' : v === 9 ? '10枚目から先' : (v + 1) + '枚目'),
-  ketachigai: (v) => (v >= 9 ? '69桁から先' : v === 0 ? '0〜7桁' : v * 8 + '〜' + Math.min(68, v * 8 + 7) + '桁')
+  ketachigai: (v) => (v >= 9 ? '69桁から先' : v === 0 ? '0〜7桁' : v * 8 + '〜' + Math.min(68, v * 8 + 7) + '桁'),
+  tsundenai: (v) => (v === 10 ? 'ほかのモード' : v === 9 ? '勝った' : Math.round(v * 100 / 9) + '〜' + Math.round((v + 1) * 100 / 9) + '%')
 };
 
 const dayOf = (ms, ago) => new Date(ms + JST - (ago || 0) * DAY).toISOString().slice(0, 10);

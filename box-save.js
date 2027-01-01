@@ -33,7 +33,8 @@ const COOKIE = 'box_id';
  */
 const GAMES = {
   gakon: { keys: ['gakon.save.v1'], bytes: 32 * 1024, drop: ['name', 'riv.*.name'], acc: true },   // 始めは約1KB・全部のばして約14KB・友だちの名刺50枚で約21KB
-  ketachigai: { keys: ['ketachigai.v1'], bytes: 8 * 1024, drop: [] }
+  ketachigai: { keys: ['ketachigai.v1'], bytes: 8 * 1024, drop: [] },
+  tsundenai: { keys: ['tsundenai.v1'], bytes: 24 * 1024, drop: [] }      // ふだん約1.5KB。途中で保存した勝負が入っている時で、約4KB
 };
 const LIMITS = {
   rows: 3000,                          // 1本のゲームで預かる人数（端末の分）

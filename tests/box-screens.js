@@ -6,6 +6,8 @@
 const fs = require('fs'), path = require('path');
 const { launch, activeScreen, sleep, waitFor, waitScreen, click, createRunner, assert, assertEqual, assertNoErrors } = require('./harness');
 const BoxGames = require('../public/js/box-games.js');
+/** 表から作る「出ているはずの名前」と本数。ゲームを足すたびに、ここを直さなくていいように（さがし方そのものは tests/box-games.js） */
+const 表 = (f) => BoxGames.find([BoxGames.PARTY].concat(BoxGames.GAMES), f).list.map((g) => g.name).join(), 本数 = BoxGames.GAMES.length + 1;
 const PUB = path.join(__dirname, '..', 'public'), HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 
 const S = '#scr-v2-home ';
@@ -29,7 +31,7 @@ async function 開く(o, w, h) {
   await r.test('1 PC の形：左に一覧・右に大きな画面。前の入口にあった物が全部ある', async () => {
     const t = await 開く();
     assert($(t, '[data-box-form="pc"]'), 'PC の形');
-    assertEqual(名前(t).join(), 'みんなであれこれ,カミキリ,ガコン,ケタちがい', '一覧');
+    assertEqual(名前(t).join(), 表(), '一覧');
     assertEqual(選んだ(t), 'party', 'はじめに選んでいる物');
     ['make', 'join', 'one'].forEach((a) => assert(見える($(t, '[data-home-act="' + a + '"]')), a + ' が見える'));
     assert($(t, '[data-v2-act="gear"]') && $(t, '[data-box-act="title"]'), '⚙と、はじめの画面へもどる ‹'); assert(!$(t, '.v2-contact'), 'お問い合わせはタイトルへ移した（16 で見る）');
@@ -41,7 +43,7 @@ async function 開く(o, w, h) {
   await r.test('2 スマホの形：みんなであれこれは大きい札。ほかは押したらすぐ始まり、右の印は共有', async () => {
     const t = await 開く({}, 390, 844);
     assert($(t, '[data-box-form="sp"]') && !$(t, '[data-box-form="pc"]'), 'スマホの形');
-    assertEqual(名前(t).join(), 'みんなであれこれ,カミキリ,ガコン,ケタちがい', '一覧');
+    assertEqual(名前(t).join(), 表(), '一覧');
     const p = $(t, '[data-box-id="party"]');
     assertEqual(Array.from(p.querySelectorAll('[data-home-act]')).map((b) => b.dataset.homeAct).join(), 'make,join,one', '大きい札の中の3つ');
     assert($(t, '[data-v2-act="gear"]') && $(t, '[data-box-act="title"]') && /ログインしています/.test($(t, '[data-box-who]').textContent), '⚙・お問い合わせ・ログイン中');
@@ -67,17 +69,17 @@ async function 開く(o, w, h) {
   await r.test('4 種類と絞り込み：入っている種類だけが出て、本数が合う。もとにもどせる', async () => {
     const t = await 開く({}, 390, 844);
     const 種類 = $$(t, '[data-box-strip] [data-box-cat]').map((b) => b.dataset.boxCat);
-    assertEqual(種類.join(), 'all,party,action,idle,score', '入っている種類だけ');
-    click(t.doc, $(t, '[data-box-cat="idle"]')); assertEqual(名前(t).join(), 'ガコン', '放置・育成');
+    assertEqual(種類.join(), ['all'].concat(BoxGames.CATS.map((c) => c.id).filter((c) => 表({ cat: c }))).join(), '入っている種類だけ'); assert(種類.length < BoxGames.CATS.length, '空の種類は出ない');
+    click(t.doc, $(t, '[data-box-cat="idle"]')); assertEqual(名前(t).join(), 表({ cat: 'idle' }), '放置・育成');
     assertEqual($(t, '[data-box-cat="idle"]').getAttribute('aria-selected'), 'true', '選んだ種類が分かる');
     assert($(t, '[data-home-act="make"]'), '部屋をつくる は、一覧から外れていても画面の中にある');
     click(t.doc, $(t, '[data-v2-open="#v2BoxF"]')); const sh = $(t, '[data-v2-id="v2BoxF"]'); assert(sh.classList.contains('is-open'), '枠が開く');
-    assertEqual(sh.querySelector('[data-box-n]').textContent, '1本を見る', '本数');
+    assertEqual(sh.querySelector('[data-box-n]').textContent, 表({ cat: 'idle' }).split(',').length + '本を見る', '本数');
     click(t.doc, sh.querySelector('[data-box-set="cat"][data-v="all"]')); click(t.doc, sh.querySelector('[data-box-set="who"][data-v="friend"]'));
-    assertEqual(sh.querySelector('[data-box-n]').textContent, '2本を見る', '友だちと'); assertEqual(名前(t).join(), 'みんなであれこれ,カミキリ', '友だちと');
+    assertEqual(sh.querySelector('[data-box-n]').textContent, 表({ who: 'friend' }).split(',').length + '本を見る', '友だちと'); assertEqual(名前(t).join(), 表({ who: 'friend' }), '友だちと'); assert(名前(t).length < 本数, '友だちと：ひとり用は出ない');
     assertEqual(sh.querySelector('[data-box-set="who"][data-v="friend"]').getAttribute('aria-pressed'), 'true', '押した物が分かる'); assert($(t, '[data-v2-open="#v2BoxF"]').classList.contains('is-on'), '絞り込んでいる印');
     click(t.doc, sh.querySelector('[data-box-set="sort"][data-v="name"]')); assertEqual($$(t, '[data-box-list] .v2-bx-lab').map((x) => x.textContent).join(), '名前順', '名前順は見出しが1つ');
-    click(t.doc, sh.querySelector('[data-box-act="reset"]')); assertEqual(名前(t).length, 4, 'もとにもどす'); assertEqual(sh.querySelector('[data-box-n]').textContent, '4本を見る', '本数ももどる');
+    click(t.doc, sh.querySelector('[data-box-act="reset"]')); assertEqual(名前(t).length, 本数, 'もとにもどす'); assertEqual(sh.querySelector('[data-box-n]').textContent, 本数 + '本を見る', '本数ももどる');
     click(t.doc, sh.querySelector('[data-box-n]')); assert(!sh.classList.contains('is-open'), '「◯本を見る」で閉じる'); assert(!$(t, '[data-v2-open="#v2BoxF"]').classList.contains('is-on'), '印も消える');
     assertNoErrors(t.errors, '絞り込み'); t.win.close();
   });
@@ -89,8 +91,8 @@ async function 開く(o, w, h) {
     assert(/みんなであれこれの中/.test($(t, '[data-box-id="in-bakudan"]').textContent), 'どこのゲームか'); assert(!$(t, '[data-box-id="in-bakudan"] [data-box-share]'), '中のゲームに共有は無い');
     [['ジンロウ', '人狼ゲーム'], ['ﾛｹｯﾄ', 'そろえて発射'], ['説明', 'あれそれどれこれ'], ['じはんき', 'ガコン'], ['多数決', 'みんなと同じ'], ['じかん', 'ぴったり10秒']].forEach(([q, w]) => { 打つ(t, q); assert(名前(t).indexOf(w) !== -1, '「' + q + '」で「' + w + '」'); });
     打つ(t, 'ぬぬぬ<b>'); const n = $(t, '[data-box-none]'); assert(n && n.textContent.indexOf('「ぬぬぬ<b>」は見つかりません') !== -1 && !n.querySelector('b'), '見つからない時（打った字はそのまま字で）');
-    click(t.doc, n.querySelector('[data-box-act="all"]')); assertEqual(名前(t).length, 4, 'ぜんぶ出す'); assertEqual($(t, '[data-box-q]').value, '', '字も消える');
-    打つ(t, 'がこん'); assert(見える($(t, '[data-box-act="clear"]')), '✕'); click(t.doc, $(t, '[data-box-act="clear"]')); assertEqual(名前(t).length, 4, '✕で消える'); assert(!見える($(t, '[data-box-act="clear"]')), '✕も消える');
+    click(t.doc, n.querySelector('[data-box-act="all"]')); assertEqual(名前(t).length, 本数, 'ぜんぶ出す'); assertEqual($(t, '[data-box-q]').value, '', '字も消える');
+    打つ(t, 'がこん'); assert(見える($(t, '[data-box-act="clear"]')), '✕'); click(t.doc, $(t, '[data-box-act="clear"]')); assertEqual(名前(t).length, 本数, '✕で消える'); assert(!見える($(t, '[data-box-act="clear"]')), '✕も消える');
     assertNoErrors(t.errors, 'さがす'); t.win.close();
   });
 
@@ -113,10 +115,10 @@ async function 開く(o, w, h) {
 
   await r.test('8 PC のキー：↑↓ えらぶ・←→ 種類・/ 検索・Enter 決める・Esc 消す', async () => {
     const t = await 開く(); キー(t, 'ArrowDown'); assertEqual(選んだ(t), 'kamikiri', '↓'); キー(t, 'ArrowUp'); キー(t, 'ArrowUp'); assertEqual(選んだ(t), 'ketachigai', '↑ は回る');
-    キー(t, 'ArrowRight'); キー(t, 'ArrowRight'); assertEqual(名前(t).join(), 'カミキリ', '→ で種類'); assertEqual(選んだ(t), 'kamikiri', '残った物を選ぶ'); キー(t, 'ArrowLeft'); キー(t, 'ArrowLeft'); assertEqual(名前(t).length, 4, '← でもどる');
+    キー(t, 'ArrowRight'); キー(t, 'ArrowRight'); assertEqual(名前(t).join(), 表({ cat: 'action' }), '→ で種類'); assertEqual(選んだ(t), 'kamikiri', '残った物を選ぶ'); キー(t, 'ArrowLeft'); キー(t, 'ArrowLeft'); assertEqual(名前(t).length, 本数, '← でもどる');
     const e = キー(t, '/'), i = $(t, '[data-box-q]'); assert(e.defaultPrevented && t.doc.activeElement === i, '/ で検索へ（/ の字は入らない）'); 打つ(t, 'がこん');
     キー(t, 'Enter', { isComposing: true }, i); assertEqual(t.行き先.length, 0, '日本語を打っている途中の Enter では、始まらない');
-    キー(t, 'Escape', {}, i); assertEqual(i.value + 名前(t).length, '4', 'Esc で検索を消す'); 打つ(t, 'がこん'); キー(t, 'Enter', {}, i); assertEqual(t.行き先.join(), '/gakon/', 'Enter で決める'); assertNoErrors(t.errors, 'キー'); t.win.close();
+    キー(t, 'Escape', {}, i); assertEqual(i.value + 名前(t).length, String(本数), 'Esc で検索を消す'); 打つ(t, 'がこん'); キー(t, 'Enter', {}, i); assertEqual(t.行き先.join(), '/gakon/', 'Enter で決める'); assertNoErrors(t.errors, 'キー'); t.win.close();
   });
 
   await r.test('9 PC のキー：重なりが開いている間・ほかの画面・スマホの形では、うしろを動かさない', async () => {
@@ -202,7 +204,7 @@ async function 開く(o, w, h) {
   });
 
   await r.test('19 絵を押すと、そのゲームを選んだ形で中へ。Enter でスタート・押しっぱなしでは先へ行かない・‹ と Esc でもどる', async () => {
-    const t = await 開く(動()); await 出る(t); click(t.doc, $(t, '[data-box-pick="gakon"]')); await 終わる(t); assertEqual(選んだ(t), 'gakon', '選んだ形');
+    const t = await 開く(動()); await 出る(t); const 絵 = $(t, '[data-box-pick]:not([data-box-pick^="in-"])'), 先 = 絵.getAttribute('data-box-pick'); click(t.doc, 絵); await 終わる(t); assertEqual(選んだ(t), 先, '選んだ形');      // 絵が9つより多い時は、出る物が開くたびに変わる
     キー(t, 'Escape'); assert(タイトル(t), 'Esc でタイトルへ'); const 作った = []; t.win.homeProbe && 0; キー(t, 'Enter'); キー(t, 'Enter', { repeat: true }); キー(t, 'Enter', { repeat: true }); await 終わる(t); キー(t, 'Enter', { repeat: true });
     assertEqual(t.行き先.length, 0, '押しっぱなしの Enter で、ゲームが始まらない'); assertEqual(activeScreen(t.doc), 'scr-v2-home', '部屋もできない');
     click(t.doc, $(t, '[data-box-act="title"]')); assert(タイトル(t), '‹ でタイトルへ'); await waitFor(t.win, () => !t.win.V2Move.live(), 3000, '集まり終わる'); click(t.doc, $(t, '[data-box-pick^="in-"]')); await 終わる(t); assertEqual(選んだ(t), 'party', '中のゲームの絵は、みんなであれこれを選んだ形'); t.win.close();

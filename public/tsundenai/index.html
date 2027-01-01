@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>まだ詰んでない</title>
+<meta name="description" content="王さま1枚で、千枚をこえる将棋の大軍から生きのびるゲーム。将棋を知らなくても遊べる。ひまつぶしに遊べる、無料のブラウザゲーム。">
+<meta name="theme-color" content="#dcaa5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="まだ詰んでない">
+<meta property="og:type" content="website">
+<meta property="og:title" content="まだ詰んでない">
+<meta property="og:description" content="王さま1枚で、千枚をこえる将棋の大軍から生きのびるゲーム。将棋を知らなくても遊べる。ひまつぶしに遊べる、無料のブラウザゲーム。">
+<meta property="og:url" content="https://aresoredorekore.duckdns.org/tsundenai/">
+<meta property="og:image" content="https://aresoredorekore.duckdns.org/tsundenai/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え・画像の保存。ほかの script より前に置く（public/js/box-kit.js） -->
+<script src="/js/box-kit.js" data-game="tsundenai" data-keep="tsundenai.v1"></script>
+<script src="/js/box-phrase.js"></script>
+<!-- 遊ばれた数（名前は送らない）と「どうだった？」 -->
+<script src="/js/box-count.js" data-game="tsundenai" data-save="tsundenai.v1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-s="boot">
+<canvas id="cv" aria-label="将棋盤の上で、王さまを動かすゲームの画面"></canvas>
+<div id="boot"><p>駒をならべています</p></div>
+
+<!-- 対局中 -->
+<div id="hud" hidden>
+  <div id="xp"><i></i></div>
+  <div id="ev"><span id="evme">勝てそう <b>1</b>%</span><div id="evb"><i></i></div><span id="evfoe">相手</span></div>
+  <div id="cnt"><small>のこり</small><b id="left">0</b><small>枚</small></div>
+  <div id="lv">Lv <b>1</b><span id="next"></span></div>
+  <button id="bpause" type="button" aria-label="一時停止"><i></i><i></i></button>
+  <div id="boss" hidden><span></span><div><i></i></div></div>
+</div>
+<div id="say" hidden><canvas width="88" height="96"></canvas><p></p></div>
+<div id="stand" hidden></div>
+<div id="hint" hidden></div>
+<div id="thinkbar" hidden><span>スロー</span><div><i></i></div></div>
+<div id="stick" hidden><i></i></div>
+<div id="big" hidden></div>
+<div id="foetalk" hidden><b></b><p></p></div>
+
+<!-- 選ぶ（パワーアップ・おやつ） -->
+<section id="pick" class="over" hidden><div class="in"><header><h2></h2><p></p></header><div class="cards"></div><footer></footer></div></section>
+<!-- 王手 -->
+<section id="mate" hidden><h2>王手</h2><p></p><div id="mtime"><i></i></div></section>
+
+<!-- 題 -->
+<section id="title" hidden>
+  <button class="paper boxhome" type="button" data-box-home>あつまれへ</button>
+  <div id="ask"></div>
+  <canvas id="logo" role="img" aria-label="まだ詰んでない"></canvas>
+  <div id="tmenu">
+    <button class="wood main" id="bplay" type="button"><b>あそぶ</b><span id="playsub"></span></button>
+    <button class="wood" id="bresume" type="button" hidden><b>つづきから</b><span></span></button>
+    <div class="row"><button class="paper" data-go="polish" type="button">強くする</button><button class="paper" data-go="book" type="button">遊び方</button><button class="paper" data-go="set" type="button">設定</button></div>
+    <claude-share hidden><button class="paper" type="button" style="width:100%">友だちに送る</button></claude-share>
+  </div>
+  <div id="trank"></div>
+</section>
+
+<!-- 相手を選ぶ・強くする・遊び方・設定・一時停止・結果 -->
+<section id="sel" class="page" hidden><header><h2>相手を選ぶ</h2><button class="paper back" type="button">もどる</button></header><div class="body"><div id="foes"></div></div><footer><div id="opts"></div><button class="wood main" id="bgo" type="button"><b>はじめる</b></button></footer></section>
+<section id="polish" class="page" hidden><header><h2>強くする</h2><span class="oil"></span><button class="paper back" type="button">もどる</button></header><div class="body"><p class="lead">みがき油でみがくと、その駒はずっと強くなる。油は、遊ぶたびにもらえる。</p><div id="plist"></div></div></section>
+<section id="rubbing" class="over" hidden><div class="in"><h2></h2><p>こすって、つやを出す</p><canvas width="600" height="600"></canvas><div id="rubg"><i></i></div><button class="paper" type="button">やめる</button></div></section>
+<section id="book" class="page" hidden><header><h2>遊び方</h2><button class="paper back" type="button">もどる</button></header><nav id="btabs"></nav><div class="body" id="bbody"></div></section>
+<section id="set" class="page" hidden><header><h2>設定</h2><button class="paper back" type="button">もどる</button></header><div class="body" id="sbody"></div></section>
+<section id="pause" class="over" hidden><div class="in"><h2>一時停止</h2><div id="pbuild"></div><button class="wood main" id="bcont" type="button"><b>つづける</b></button><div class="row"><button class="paper" id="bseal" type="button">保存してやめる</button><button class="paper" id="bresign" type="button">あきらめる</button></div><div class="row"><button class="paper" id="bpset" type="button">設定</button></div></div></section>
+<section id="end" class="page" hidden><div class="body" id="ebody"></div><footer><button class="wood main" id="bagain" type="button"><b>もう1回</b></button><button class="paper boxhome" type="button" data-box-home>あつまれへ</button><button class="paper" id="bsel" type="button">相手を選ぶ</button><button class="paper" id="bkifu" type="button">絵で保存</button></footer></section>
+<div id="toast" role="status" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/mate.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/talk.js"></script>
+<script src="js/save.js"></script>
+<script src="js/art.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

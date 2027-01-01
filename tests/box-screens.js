@@ -184,6 +184,12 @@ async function 開く(o, w, h) {
     }
   });
 
+  await r.test('16 低い画面：はじめての確認の「はじめる」は、いつも押せる所にある。横にしたスマホでは、絵が題とスタートにかさならない（2027-01-02。360×640 と横向きで、先へ進めなかった）', async () => {
+    const css = HTML.slice(0, HTML.indexOf('</style>')); assert(/\.v2\.v2-safety \.v2-in\{overflow-y:auto/.test(css), '中身を送れる'); assert(/#sgStartBtn\{position:sticky;bottom:0/.test(css), '「はじめる」は下に残る'); assert(/@media \(max-height:520px\) and \(orientation:landscape\)\{ \.v2\.v2-safety \.v2-in\{display:grid/.test(css), '横では2つにならべる');
+    const gate = HTML.split('id="safetyGate"')[1].split('<!-- 1: splash -->')[0]; assertEqual((gate.split('class="v2-safe-mid"')[1].split('</div>\n      <div class="v2-spacer">')[0].match(/id="sg\w+Btn"/g) || []).length, 3, 'まとまりの中の行');
+    const t = await 開く(動()); await 出る(t); 窓(t, 390, 844); const room = () => $(t, '.v2-bt-room').style.visibility; assertEqual(room(), '', 'たて：絵がある'); 窓(t, 667, 375); await sleep(t.win, 80); assertEqual(room(), 'hidden', '横：場所が無ければ、絵を出さない'); 窓(t, 390, 844); await sleep(t.win, 80); assertEqual(room(), '', 'たてにもどすと、また出る'); assertNoErrors(t.errors, '低い画面'); t.win.close();
+  });
+
   await r.test('17 タイトルを出さない道：?box=・?login=・?room=・?tv=・文化祭・新しい版への自動の読み直し。演出「なし」では、動かないタイトルが出る', async () => {
     for (const q of ['/?box=gakon', '/?login=kamikiri', '/?room=ABC234', '/?tv=1', '/?fes=1']) { const t = await 開く(動({ url: 'http://localhost' + q, noDoorWait: true, loggedOut: q.indexOf('login') !== -1 })); await sleep(t.win, 500); assert(!t.doc.querySelector('[data-box-title]'), q); t.win.close(); }
     const a = await 開く(動()); await 出る(a); a.win.sessionStorage.setItem('acac-no-title', '1'); assert(/acac-no-title', '1'\)/.test(HTML.slice(HTML.indexOf('function appReloadIfIdle'), HTML.indexOf('window.__appReload ='))), '読み直す所が印を残す'); a.win.close();

@@ -6473,6 +6473,15 @@
   /* F1 はじめて開いた時の光と揺れの確認（#safetyGate）。黄色の世界・字は大きく短く */
   .v2.v2-safety{background:linear-gradient(180deg,var(--wt),var(--wb));font-size:15px;line-height:1.55;}
   .v2.v2-safety{zoom:var(--v2-z,1);}   /* 指示68-T 二の束7 D6：細い画面では、はじめの安全の案内も縮める（画面いっぱいの fixed なので高さは割りもどさなくてよい） */
+  /* 2027-01-02：低い画面（横にしたスマホ・360×640・アドレスの帯が出ている間）では「はじめる」が画面の外に出て、送ることもできず、先へ進めなかった。
+     つめる（縦）・2つにならべる（横）。それでも入らない時は、中身を送れるようにして、「はじめる」はいつも下に見せる */
+  .v2.v2-safety .v2-in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  .v2.v2-safety .v2-in > *{flex-shrink:0;}
+  .v2 .v2-safe-mid{display:flex;flex-direction:column;gap:inherit;}
+  .v2.v2-safety #sgStartBtn{position:sticky;bottom:0;z-index:1;}
+  @media (max-height:720px) and (orientation:portrait){ .v2.v2-safety .v2-in{gap:8px;padding-top:12px;padding-bottom:calc(12px + var(--v2-safe-b));} .v2.v2-safety #sgStartBtn{box-shadow:0 0 0 8px var(--wb);} }
+  @media (max-height:520px) and (orientation:landscape){ .v2.v2-safety .v2-in{display:grid;grid-template:auto auto 1fr auto auto/minmax(0,1fr) minmax(0,1.2fr);gap:8px 24px;padding-top:16px;padding-bottom:calc(16px + var(--v2-safe-b));}
+    .v2.v2-safety .v2-in > *{grid-column:1;} .v2.v2-safety .v2-in > .v2-safe-mid{grid-area:1/2/6/3;align-self:center;gap:8px;} }
   /* 指示82：PC（横長の窓。大きさは boxIsPc と同じ）では、まん中の600pxに。はじめて開いた人が最初に見る画面なのに、ここだけ窓の幅いっぱいに伸びていた */
   @media (min-width:1000px) and (min-height:600px) and (orientation:landscape){ .v2.v2-safety .v2-in{padding:max(20px,8vh) calc((100% - 600px) / 2);} }
   .v2 .v2-lead{margin:0;font-weight:800;font-size:16px;line-height:1.6;}
@@ -8665,11 +8674,13 @@
     <div class="v2-in is-noband">
       <div class="v2-hd"><div class="v2-hd-ttl">はじめに、<br>光と揺れの確認</div><div class="v2-arrow"></div></div>
       <p class="v2-lead">このアプリには、光の点滅や、画面が揺れる演出があります。気分が悪くなりそうなら、ここで切れます。</p>
+      <div class="v2-safe-mid">
       <button type="button" class="v2-safe-row" id="sgFlashBtn"><span class="v2-sri"><i data-ic="bolt"></i></span><span class="v2-safe-t"><b>光の点滅をつかう</b><span class="v2-hint">爆発の白い光・正解の光など</span></span><span class="v2-sw"></span></button>
       <button type="button" class="v2-safe-row" id="sgShakeBtn"><span class="v2-sri"><i data-ic="vibe"></i></span><span class="v2-safe-t"><b>画面の揺れをつかう</b><span class="v2-hint">まちがえた時に、少しだけ揺れる</span></span><span class="v2-sw"></span></button>
       <!-- 指示71-5（68-0b B23・くまくんの答え 10/24 案A）：文字を大きく。設定の「文字サイズ」と同じ値（大＝130・2か所に持たない） -->
       <button type="button" class="v2-safe-row" id="sgFontBtn"><span class="v2-sri"><i data-ic="eye"></i></span><span class="v2-safe-t"><b>文字を大きくする</b><span class="v2-hint">ルールや説明の字</span></span><span class="v2-sw"></span></button>
       <div class="v2-safe-note"><i data-ic="sound"></i><span>光と揺れを切っても、<b>音と振動はそのまま</b>です（音は ⚙ で変えられます）</span></div>
+      </div>
       <div class="v2-spacer"></div>
       <p class="v2-hint v2-c">あとから右上の ⚙ でも変えられます</p>
       <button type="button" class="v2-btn is-pri" id="sgStartBtn">はじめる</button>
@@ -35900,6 +35911,8 @@
   /** スマホ：題とボタンのあいだに、絵の集まりが入る大きさにする（見本は 354×345） */
   function boxTitleFit(){
     var t = boxTitleEl(), room = t && !boxS.pc && t.querySelector('.v2-bt-room');
+    // 横にしたスマホのような低い窓で、絵の場所がほとんど無い時は、絵を出さない（前は、絵が題とスタートにかさなっていた・2027-01-02）
+    if(room) room.style.visibility = innerHeight < 520 && room.clientHeight < 70 ? 'hidden' : '';
     if(room && room.clientHeight) t.style.setProperty('--bg', Math.min(1.25, room.clientHeight / 352, (room.clientWidth + 24) / 354).toFixed(3));
   }
   function boxTitleEnd(){

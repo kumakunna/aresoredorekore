@@ -5,6 +5,7 @@
  *
  * ブラウザが「アプリにできる」と知らせてきた時だけ、⚙ に「アプリにする」の行が出る（Android と PC の Chrome・Edge）。
  * iPhone は、知らせも、代わりに入れる道も無いので、やり方を言葉で出す。もうアプリで開いている人には出さない。
+ * **iPhone のアプリは、Safari と記録が別になる**（Apple の決まり。https://bugs.webkit.org/show_bug.cgi?id=181849）。Android と PC は同じ。だから、iPhone のやり方の文に、記録の事も書いてある。
  * 説明書は public/manifest.webmanifest、絵は tools/app-icons.js で作る。
  */
 (function (root, factory) {

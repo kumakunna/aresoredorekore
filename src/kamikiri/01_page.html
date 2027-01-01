@@ -97,6 +97,9 @@ background:radial-gradient(circle at 0 0,var(--g)) 0 0/51% 51% no-repeat,radial-
 #topR{right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start}
 #bShare{transform:rotate(1.2deg)}#bAcc{transform:rotate(-.7deg);padding:0 12px 0 9px;gap:6px}#bAcc span{max-width:7.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bShare.cut{transform:translateY(8px) rotate(6deg)}#bAcc.cut{transform:translateY(8px) rotate(-5deg)}
+/* 細い画面(長い名前の人は360、だれでも320)では、3つの札がふれあうので、つめる */
+@media (max-width:380px){#bAcc span{max-width:6em}}
+@media (max-width:345px){#bHome,#bShare,#bAcc{padding:0 9px 0 7px;font-size:13px}#bHome{left:6px}#topR{right:6px;gap:6px}}
 /* 小さな紙の札(引き直す・れんしゅうを飛ばす) */
 .chip{min-height:44px;padding:0 17px;background:var(--paper);color:var(--ink);font:400 15px/1.2 var(--disp);display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.3);outline:2px dashed rgba(23,22,26,.38);outline-offset:-6px}
 .chip:hover{filter:brightness(1.04)}

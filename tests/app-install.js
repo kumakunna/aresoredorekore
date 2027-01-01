@@ -34,7 +34,7 @@ function offer(outcome) { const e = { stop: 0, shown: 0, preventDefault() { e.st
   });
 
   await r.test('4 ⚙ の行：言葉は UiText から。ゲームを選ぶ前（棚）の時だけ', async () => {
-    assert(/label:UiText\.APP\.行, act:'install', sub:UiText\.APP\.補足, when:function\(\)\{ return setContext\(\) === 'shelf' && !!AppInstall\.way\(\); \}/.test(HTML), '行'); assert(/ホーム画面に追加/.test(UiText.APP.iPhoneのやり方), 'iPhone のやり方');
+    assert(/label:UiText\.APP\.行, act:'install', sub:UiText\.APP\.補足, when:function\(\)\{ return setContext\(\) === 'shelf' && !!AppInstall\.way\(\); \}/.test(HTML), '行'); assert(/ホーム画面に追加/.test(UiText.APP.iPhoneのやり方) && /記録は、アプリには移りません/.test(UiText.APP.iPhoneのやり方), 'iPhone のやり方（記録が別になる事も言う）');
   });
   r.finish();
 })();

@@ -80,8 +80,8 @@ function phone(o) {
     const clock = { t: NOON }, s = createPlayCount(new Database(':memory:'), { now: () => clock.t }), many = (k, n, v) => { for (let i = 0; i < n; i++) s.add('kamikiri', [[k, 0, 0, v || 0]]); };
     const html = (f) => playHtml(s, f), text = (f) => html(f).replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '');
     assert(/まだ、1回も数えていない/.test(text()), '0の時'); s.add('gakon', [['first', 0, 0, 0], ['start', 0, 0, 1]]); many('end', 1, 10); const at = (t, n) => t.split(n)[1].split(/カミキリ|ガコン/)[0]; many('first', LINE.people - 1); many('again', 9); assert(/初めて遊んだ人 9人（10人から、下の線で見る）/.test(text()) && !/とどいた|まだ/.test(at(text(), 'カミキリ')), '9人：' + text());
-    many('first', 1); many('back', 2); many('feel', 3, 3); many('feel', 1, 1); many('ask', 6); many('end', 4, 0); many('end', 2, 9);
-    const t = at(text(), 'カミキリ'); assert(/2回目も遊んだ 9人（90%）線は50%とどいた/.test(t) && /別の日にも遊んだ 2人（20%）線は30%まだ/.test(t), t); assert(/おもしろい 3・ふつう 0・つまらない 1（聞いた人 6）/.test(t) && /1枚目4/.test(t) && /10枚目から先2/.test(t) && /ほかのモード1/.test(t), t);
+    many('first', 1); many('back', 2); many('feel', 3, 3); many('feel', 1, 1); many('ask', 6); many('end', 4, 0); many('end', 2, 9); s.add('kamikiri', [['end', 1, 0, 3], ['end', 1, 0, 0], ['first', 1, 0, 0]]);      // 前からの人が終わった所は、「初めての人が、どこで終わったか」にまぜない
+    const t = at(text(), 'カミキリ'); assert(/2回目も遊んだ 9人（90%）線は50%とどいた/.test(t) && /別の日にも遊んだ 2人（20%）線は30%まだ/.test(t), t); assert(/おもしろい 3・ふつう 0・つまらない 1（聞いた人 6）/.test(t) && /1枚目4/.test(t) && /10枚目から先2/.test(t) && /ほかのモード1/.test(t), t); assert(!/4枚目/.test(t) && /前からの人　遊んだ 1人/.test(t), '前からの人をまぜている：' + t);
     assert(/別の日にも遊んだ/.test(at(text(), 'ガコン')) && !/2回目|終わりまで/.test(at(text(), 'ガコン')), '終わりの無いゲームに「2回目」が出ている：' + at(text(), 'ガコン')); assert(/1月20日から数えている/.test(text()), text());
     clock.t += 5 * DAY; assert(/初めて遊んだ人 0人/.test(at(text('2027-01-21'), 'カミキリ')) && /初めて遊んだ人 10人/.test(text('2027-01-20')), '日を選べない'); assert(/初めて遊んだ人 10人/.test(text('"><b>x')) && !/"><b>x/.test(html('"><b>x')), 'おかしな日付');
   });

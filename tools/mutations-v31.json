@@ -104,11 +104,11 @@
     "expect": "4 「新」"
   },
   {
-    "name": "表に無いゲームの分も、入口に出す",
+    "name": "ゲームの分を、入口に出さない",
     "file": "public/js/v2-box.js",
     "suite": "tests/box-news.js",
     "from": "return n.id === 'party' || BoxGames.byId(n.id); });",
-    "to": "return true; });",
+    "to": "return n.id === 'party'; });",
     "expect": "7 入口"
   },
   {

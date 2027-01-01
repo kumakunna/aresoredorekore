@@ -18,6 +18,7 @@
 <meta property="og:image" content="https://aresoredorekore.duckdns.org/kamikiri/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script src="/js/box-phrase.js"></script>
+<script src="/js/box-count.js" data-game="kamikiri" data-save="kamikiri.meta"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 書体は、このフォルダに置いた物だけを読む(外のサイトからは読まない。止めている Wi-Fi でも、電波なしでも、字が変わらない)。
      使っている字だけなので、画面に新しい字を足したら作り直す: node tools/box-fonts.js kamikiri -->
@@ -99,6 +100,10 @@ background:radial-gradient(circle at 0 0,var(--g)) 0 0/51% 51% no-repeat,radial-
 .tk em{position:absolute;right:calc(50% - 27px);top:3px;min-width:20px;height:20px;padding:0 5px;background:var(--red);color:#fff;font:900 12px/20px var(--body);text-align:center;transform:rotate(6deg)}
 @media (max-width:430px){.tk{font-size:11px;letter-spacing:-.03em}.tk svg{width:28px;height:28px}}
 @media (max-height:460px){#menu{padding-bottom:8px}#tix{width:min(100%,680px)}.tk{min-height:44px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px;font-size:13px}.tk svg{width:25px;height:25px}.tk em{right:4px;top:-7px}}
+/* 「どうだった？」の札(box-count.js)。題字の上に出す(下のボタンをふさがない) */
+#ask{position:fixed;left:50%;top:calc(max(7px,env(safe-area-inset-top)) + 52px);width:min(92vw,350px);transform:translateX(-50%) rotate(-.7deg)}
+.bxask{--bxask-bg:var(--paper);--bxask-ink:var(--ink);--bxask-btn:#e6dcc4;font-family:var(--body);box-shadow:0 4px 0 rgba(0,0,0,.3);outline:2px dashed rgba(23,22,26,.38);outline-offset:-6px}
+@media (max-height:460px){#ask{top:max(5px,env(safe-area-inset-top));width:min(46vw,350px)}}
 /* 帰りの札「あつまれへ」と、右上の札 */
 #bHome,#topR{position:fixed;top:max(7px,env(safe-area-inset-top))}#bHome,#bShare,#bAcc{pointer-events:auto;min-height:40px;padding:0 14px 0 11px;font-size:13.5px}
 #bHome{left:max(10px,env(safe-area-inset-left));transform:rotate(-1.2deg)}
@@ -533,6 +538,7 @@ claude-share:not(:defined){display:none}
 <nav id="menu" hidden aria-label="メニュー">
 <a class="chip" id="bHome" href="/?box=kamikiri" hidden><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M12.500 3 5.500 10l7 7" fill="none" stroke="currentColor" stroke-width="3.600"/></svg>あつまれへ</a>
 <div id="topR"><button class="chip" id="bAcc" type="button" hidden></button><button class="chip" id="bShare" type="button" hidden><svg viewBox="0 0 64 64" width="19" height="19" aria-hidden="true"><path d="M5 31 60 7 41 57 28 40z" fill="#ff8fb1"/><path d="M5 31 60 7 28 40z" fill="#ffc7d8"/><path d="M28 40 60 7 31 54z" fill="#d95880"/></svg>共有</button></div>
+<div id="ask"></div>
 <div id="tix">
   <button class="tk" id="bBox" type="button" style="--c:#b98350"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 9h54v46H5z" fill="#80532f"/><path d="M5 9h54l-7 7H12z" fill="#b98350"/><path d="M5 9l7 7v32l-7 7z" fill="#9c6b40"/><path d="M12 16h40v32H12z" fill="#fff7df"/><path d="M24 30l-6-3M24 35h-7M25 40l-5 4M40 30l6-3M40 35h7M39 40l5 4M30 22c-3-4-8-5-12-2M34 22c3-4 8-5 12-2" fill="none" stroke="#17161a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="7" ry="10.5" fill="#17161a"/><circle cx="32" cy="23.5" r="4.2" fill="#17161a"/><path d="M29 32h.1M34.5 30h.1M30 39h.1M35 37h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="36.5" cy="29" r="3" fill="#d2371c"/></svg><span>標本箱</span></button>
   <button class="tk" id="bGoal" type="button" style="--c:#ffb81c"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 14H6c0 13 5 18 13 19M48 14h10c0 13-5 18-13 19" fill="none" stroke="#d08f0a" stroke-width="5"/><path d="M14 8h36c0 18-4 28-18 31C18 36 14 26 14 8z" fill="#ffc62b"/><path d="M32 8h18c0 18-4 28-18 31z" fill="#e39a00"/><path d="M19 12h6c0 9 1 15 4 20-7-3-10-9-10-20z" fill="#fff0a6"/><path d="M28 38h8v9h-8z" fill="#d08f0a"/><path d="M18 56l3-9h22l3 9z" fill="#ffc62b"/><path d="M32 47h11l3 9H32z" fill="#d08f0a"/></svg><span>トロフィー</span></button>
@@ -2632,7 +2638,7 @@ function newRun({mode='normal',daily=false,save=null,seed=null}={}){
   Object.assign(P,{bug:dress(bug),r:bug.r||8,chg:0,kc:0,sp:0,st:'idle',hpMax:save?save.hpMax:hp,hp:save?save.hp:hp,inv:0,grace:0,safe:0,vx:0,vy:0,sh:save?.sh||0,shC:0,lam:0,kz:[0,0],was:0,focus:1,aim:null,hold:false,dash:null,open:0});
   if(mode!=='race')RC=null;rkBegin(save);if(!save&&mode!=='race'&&(daily||bug.id==='beni')){const k=COMMON.filter(t=>t!=='happa'&&t!=='tape');for(let i=0;i<2;i++)G.tools[k.splice(floor(dr()*k.length),1)[0]]=1}
   makeArt();show(null);$('#menu').hidden=true;$('#hud').hidden=false;toastOff();tipB='';GOT.pop=GOT.pop.filter(q=>!q.best);G.bs0=bestOf();G.bst=0;
-  if(mode==='race')raceBegin();
+  cntIn(save);if(mode==='race')raceBegin();
   else if(mode==='pb'){G.wave=PBS.indexOf(G.pb);const again=!!G.pbt;pbTools();recalc();if(again)startWave(G.wave+1);else{G.picks=3;openPick()}}
   else if(save)startWave(save.wave);
   else if(mode==='rush'||MD().pk0){recalc();G.picks=MD().pk0||3;openPick()}
@@ -2815,6 +2821,7 @@ function makeCard(win,name){
 const dayTxt=d=>`${floor(d/100)%100}/${d%100}`, rankOf=n=>RANK[clamp(n,1,RANK.length)-1], cnt=n=>G.mode==='bv'?n+'体目':bossy()?rankOf(n):G.mode==='storm'?'千枚嵐':G.mode==='kami'?'神切り':n+'枚目', stormN=()=>1000-max(0,G.dir?.boss?.left??1000), doneTxt=win=>G.mode==='kami'?win?'神を切った':`${tallyTxt(stormN())}で力つきた`:G.mode==='storm'?win?'1000枚切りきった':`${stormN()}枚で力つきた`:win?G.mode==='rush'?G.wave>RUSH.length?'裏の相手にも勝った':'ボス9体に全勝':'12枚目まで切りきった':G.top?'ボス9体に全勝':cnt(G.wave)+'まで';
 let shareTxt='',cardCanvas=null,cardUrl='',cardCv=null;      // cardCv=使い回す1枚(毎回作ると、何回も遊ぶうちにメモリがふえる)
 function finish(win){
+  cntOut(G.mode==='normal'&&!G.daily?G.wave-1:null);
   const late=G.mode==='week'&&(META.rec.week?.wk||0)>G.wk;if(G.mode==='week'&&!late)weekTurn();const s=G.st,m=G.mode,name=artName(win),sto=tally(),god=m==='kami',rush=timed(),old=late?{s:0,w:0}:G.daily?{s:META.day.k===G.daily?META.day.s:0,w:0}:{s:0,w:0,...META.rec[m]},top=G.top,rec=rush?!!top&&!G.cont&&(!top.old||top.time<top.old):G.score>old.s;G.phase='over';store.set('save',null);A.muffle(false);A.play('title');
   META.plays++;META.total+=s.kills-G.counted;if(!MD().ura)META.maxN=max(META.maxN,s.maxN);if(!rush)META.wave=max(META.wave,G.wave);if(win&&!rush)META.wins++;
   for(const[k,n]of Object.entries(s.by))META.seen[k]=(META.seen[k]||0)+n-(G.cby[k]||0);const lvUp=grow(s.kills-G.counted-.75*((s.sh||0)-(G.shc||0)));staAdd(s.kills-G.counted);if(!win&&P.st==='dead')staDie(G.killer||'x');G.shc=s.sh||0;G.counted=s.kills;G.cby={...s.by};
@@ -2828,13 +2835,14 @@ function finish(win){
   $('#rWave').textContent=sto?`最高${s.maxN}枚切り`:rush?G.wave>RUSH.length?win?'裏の相手「プリンター」にも勝った':'裏の相手「プリンター」には敗れた':top&&!META.rec.rush.ura?'まだ、だれかいるらしい。もう一度全勝すると…':G.cont?`やり直し${G.cont}回`:'':`${doneTxt(win)}${endl()&&old.w?` / 最高${max(old.w,G.wave)}枚目`:''}`;
   const nw=BUGS.filter(b=>found(b)&&!G.had.includes(b.id));$('#rNew').textContent=nw.length?`標本箱に「${nw.map(b=>b.name).join('」「')}」がふえた`:'';G.had=BUGS.filter(found).map(b=>b.id);
   showLv(lvUp);if(lvUp.b>lvUp.a&&lvUp.got.length)GOT.l.push({...lvUp,k:'lv'});
-  shareTxt=`カミキリ${G.daily?` 日替わり${dayTxt(G.daily)}`:m==='week'?` 今週のお題「${weekRule(G.wk).t}」`:m==='normal'?'':' '+MD().n}『${name}』\n${rush?top?'タイム '+clock(top.time):sto?tallyTxt(stormN()):rankOf(G.wave)+'で敗れた':fmt(G.score)+'点'}「${stampOf(G.score,win||G.top).join('')}」\n${doneTxt(win)} / 切った紙${s.kills}枚 / 最高${s.maxN}枚切り\n虫: ${P.bug.name}`;
+  shareTxt=`カミキリ${G.daily?` 日替わり${dayTxt(G.daily)}`:m==='week'?` 今週のお題「${weekRule(G.wk).t}」`:m==='normal'?'':' '+MD().n}『${name}』\n${rush?top?'タイム '+clock(top.time):sto?tallyTxt(stormN()):rankOf(G.wave)+'で敗れた':fmt(G.score)+'点'}「${stampOf(G.score,win||G.top).join('')}」\n${doneTxt(win)} / 切った紙${s.kills}枚 / 最高${s.maxN}枚切り\n虫: ${P.bug.name}\n${HERE()}`;
   const im=$('#art'),run=G.seed,ready=document.fonts?.load?Promise.race([Promise.all([document.fonts.load('62px "Yusei Magic"',`作品『${name}』${P.bug.name}紙枚ほか・0123456789`+Object.values(KIND).map(k=>k.n).join('')),document.fonts.load('30px "Dela Gothic One"','カミキリ点日替わり0123456789,/:.'+Object.values(MODES).map(m=>m.n).join('')+STAMPS.flatMap(a=>a[1]).join('')),document.fonts.load('700 27px "Zen Kaku Gothic New"','作品名者材料枚まで最高切りすべてったボスに全勝裏の相手にも勝級段名人規格外初一二三四五六七きで力つた/0123456789')]),new Promise(r=>setTimeout(r,900))]):Promise.resolve();
   im.alt=`作品『${name}』。切った紙が散らかったマットと、${fmt(G.score)}点の作品カード`;im.removeAttribute('src');
   ready.catch(()=>{}).then(()=>{if(G.seed!==run||G.phase!=='over')return;cardCanvas=makeCard(win,name);cardCanvas.toBlob(b=>{if(cardUrl)URL.revokeObjectURL(cardUrl);cardUrl=URL.createObjectURL(b);im.src=cardUrl},'image/png')});
   $('#bMore').hidden=!win||rush;$('#bCont').hidden=!(rush&&!win&&G.last&&G.wave>1);$('#bCont').className='btn main';$('#bCont').textContent=`「${BOSS[waveDef(G.wave).boss]?.n||''}」からやり直す`;$('#hud').hidden=true;$('#bossbar').hidden=true;show('#result');rkEnd();endGoals();
 }
 async function copyShare(){
+  cntShare();
   const b=$('#bCopy');let ok=false;try{await navigator.clipboard.writeText(shareTxt);ok=true}catch{
     const t=document.createElement('textarea');t.value=shareTxt;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
   b.textContent=ok?'コピーした':'コピーできなかった';setTimeout(()=>b.textContent='結果をコピー',1800);
@@ -2904,10 +2912,10 @@ const LETTERS=[
   {col:'#5cc4f2',k:[0,1,0,2],f:[[14,7,33,7,33,61,14,61],[65,4,85,4,85,54,65,54],[65,53,85,53,72,84,55,74],[55,73,72,83,42,101,31,87]]},
 ].map(l=>({col:l.col,shape:shape(l.f.map((f,i)=>[l.k[i],...f.map(v=>(v-50)/100)]))}));
 function toTitle(){
-  if(VS.code)vsLeave();RC=null;RK.gh=null;RK.run++;
+  CNT()?.quit();if(VS.code)vsLeave();RC=null;RK.gh=null;RK.run++;
   Object.assign(G,{run:false,phase:'title',paused:false,wave:1,mat:MATS[0],tools:{},dir:null,ban:null,scroll:null,chain:0,freeze:0,slowT:0,spd:1,go:false,only:null,ghost:0,prac:null,touch:false,scene:'title',out:null,flip:null,vort:null,mode:MODES[META.mode]&&!MODES[META.mode].hide&&!MODES[META.mode].ura?META.mode:'normal'});
   document.documentElement.style.setProperty('--mat',G.mat.bg);BL=[];GL=[];RG=[];HZ=[];FL=[];HV=[];LHV=[];TK=[];ST=[];SH=null;Q=[];TX=[];E=[];PC=[];P.bug=dress(myBug());wzOff();wzDrop();G.omo=0;P.cape=null;Object.assign(P,{chg:0,st:'idle',inv:0,aim:null,hold:false,dash:null,open:0,ch:3,chMax:3,sh:0,lam:0,safe:0});
-  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase!=='title'||G.scene!=='title'||shown||G.go||P.hold||P.st!=='idle')return;if(GOT.l.length)gotShow();
+  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase!=='title'||G.scene!=='title'||shown||G.go||P.hold||P.st!=='idle')return;if(GOT.l.length)gotShow();else if(CNT()?.ask($('#ask')))return;
     else if(WEB&&cloud.ok&&!ACC.u&&META.plays>4&&toastT<=0)tip('acc','右上の「ログイン」から入ると、PC とスマホで、同じ記録の続きから遊べる')},600);      // ログインのことは、何回か遊んだ人に、1度だけ知らせる
 }
 const putStrip=(x,y,w,h,b,i,o={})=>E.push({...strip(x,y,w,h,b.t,{fs:22,...b.o}),btn:b.k,rot:(i%2?1:-1)*.012,onDie:()=>begin(b.k),...o});
@@ -3125,6 +3133,7 @@ function pbTools(){
 function pbGoal(){G.phase='winning';G.slowT=1.2;G.flash=calm?.3:.8;G.flashC='255,255,255';A.play(null);A.chime([0,2,4,5,7,9]);for(let i=0;i<5;i++)later(.2+i*.2,()=>confetti(R(.15,.85)*W,R(.15,.75)*H,24,[...G.mat.hue,'#fff'],290,2.2));later(2.3,()=>pbEnd(true))}
 const pbAgain=()=>pbStart(G.pb,G.pbk), pbBack=()=>{toTitle();$('#menu').hidden=true;buildBosses()};
 function pbEnd(win){
+  cntOut();
   const id=G.pb,q=META.rec.pb=META.rec.pb||{},t=G.st.time,old=q[id]||0,best=win&&(!old||t<old);if(best)q[id]=+t.toFixed(2);if(win&&!G.st.hurt)ctAdd('pp');const up=bank(G.st.kills);if(up.b>up.a&&up.got.length)GOT.l.push({...up,k:'lv'});wearCt();saveMeta();G.phase='over';A.muffle(false);A.play('title');
   $('#pbT').textContent=win?clock(t):'負けた';$('#pbS').textContent=win?best?old?`最速を更新(前は${clock(old)})`:'はじめて勝った':`最速 ${clock(old)}`:`ボスの体力 のこり${ceil((G.pbr??1)*100)}%`;$('#pbN').textContent=BOSS[id].n;$('#pbH').textContent=win?G.st.hurt?`当たった回数 ${G.st.hurt}`:'一度も当たらなかった':'';
   $('#hud').hidden=$('#bossbar').hidden=true;show('#pbEnd');endGoals();
@@ -4095,10 +4104,11 @@ function raceArt(){                                          // 走った線を�
   for(const[d,t,col]of[[0,'スタート','#ffe14a'],[RC.len,'ゴール','#ff6a4a']]){const q=at(d,.5);c.fillStyle=col;c.beginPath();c.arc(q[0],q[1],9,0,TAU);c.fill();c.font=`15px ${DISP}`;c.textAlign=q[0]<LX/2?'left':'right';c.fillStyle='#fff';c.fillText(t,q[0]+(q[0]<LX/2?14:-14),q[1]-12)}c.restore();
 }
 function raceResult(t,old,rec){
+  cntOut();
   const id=RC.id,m=medalOf(id,t),C=COURSE[id],nm=m[2],s=G.st;raceArt();G.phase='over';G.run=false;A.play('title');
   $('#rScore').innerHTML=`${clock2(t)}${m[0]?`<small style="background:${m[1]};color:#17161a;padding:3px 10px">${m[0]}</small>`:''}`;$('#rWave').textContent=`${C.n}コース / 切った紙 ${s.kills}枚 / ころんだ ${s.hurt}回`;
   const rb=$('#rBest'),md=C.md||[C.len/550,C.len/380,C.len/250],nx=md.slice().reverse().find(v=>t>v);rb.className=rec?'new':'';rb.textContent=rec?old?`最速記録を更新(前は${clock2(old)})`:'はじめての記録':`最速記録 ${clock2(old)}`;if(G.lvUp){showLv(G.lvUp);if(G.lvUp.b>G.lvUp.a&&G.lvUp.got.length)GOT.l.push({...G.lvUp,k:'lv'})}$('#rNew').textContent=nx?`次のメダルまで あと${(t-nx).toFixed(2)}秒`:'';
-  shareTxt=`カミキリ レース「${C.n}」\nタイム ${clock2(t)}${m[0]?` ${m[0]}メダル`:''}\n虫: ${P.bug.name}`;
+  shareTxt=`カミキリ レース「${C.n}」\nタイム ${clock2(t)}${m[0]?` ${m[0]}メダル`:''}\n虫: ${P.bug.name}\n${HERE()}`;
   const im=$('#art');im.alt=`走った線の作品『${nm}』。タイム${clock2(t)}`;im.removeAttribute('src');cardCanvas=makeCard(true,nm);cardCanvas.toBlob(b=>{if(cardUrl)URL.revokeObjectURL(cardUrl);cardUrl=URL.createObjectURL(b);im.src=cardUrl},'image/png');
   $('#bMore').hidden=true;$('#bCont').hidden=false;$('#bCont').textContent='コースを選ぶ';$('#bCont').className='btn last';$('#hud').hidden=$('#bossbar').hidden=true;show('#result');rkEnd();wearCt();endGoals();
 }
@@ -4240,7 +4250,7 @@ const NEWS=shape([[1,-.8,-.8,.8,-.8,.8,.8,-.8,.8]]);
 /* ---- レースの対戦 ---- */
 /* 3・2・1の間に、もうコースが見えている。始まるのは、サーバーの合図が来た時 */
 function vsRace(course,seed,ms){Object.assign(VS,{q:[],pow:0,wait:0,sent:0,st:0,lv:0,left:0,tail:0,on:true,list:null,co:null});HOOK.cut=HOOK.dead=HOOK.pick=HOOK.tick=null;delete hudWas.vsW;G.go=true;startRace(course,{vs:true,w:ms/1000,seed:course?undefined:seed});$('#foes').hidden=false;vsFoes()}
-function vsBack(){vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;show('#vsRoom');vsLobby(true);A.play('title');A.muffle(false)}
+function vsBack(){cntOut();vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;show('#vsRoom');vsLobby(true);A.play('title');A.muffle(false)}
 const vsRun=(d,u,ms)=>VS.s?.emit('run',{d,u,ms}), vsPlace=()=>{const l=VS.room?.players.filter(p=>p.playing)||[],me=RC?.st==='goal'?1e9:RC?.pd||0;return 1+l.filter(p=>p.id!==VS.me&&(p.ms||(p.d||0)>me+20)).length};
 async function vsGoal(t,rec){
   let a={};for(let i=0;i<25&&VS.on;i++){a=await ask('goal',{ms:round(t*1000)});if(a.ok||a.why==='phase')break;await new Promise(r=>setTimeout(r,900))}      // 切れていたら、つながるまでくり返す
@@ -4331,7 +4341,7 @@ function rvEnd(win){RI.win=win;RI.first=win&&!rvWin(RI.i);if(win){ctAdd('rv'+RI.
 /* 決着のあと: ライバルの紙へもどる */
 function rvBack(){
   const i=RI.i,{win,first}=RI;RI.res={i,win,first,sent:VS.list?.find(p=>p.id==='me')?.sent||0,why:VS.why};
-  vsQuit();rvDrop();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;openRv(win&&RVS[i+1]?i+1:i);A.play('title');A.muffle(false);if(first)A.chime([0,4,7,9,12]);trCheck();
+  cntOut();vsQuit();rvDrop();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;openRv(win&&RVS[i+1]?i+1:i);A.play('title');A.muffle(false);if(first)A.chime([0,4,7,9,12]);trCheck();
 }
 function rvDrop(){if(!VS.cpu)return;VS.cpu.close();VS.s=VS.cpu=null;VS.code=VS.me=VS.key='';VS.room=null;clearTimeout(RI.t);$('#rvF').hidden=true}
 function openRv(i){
@@ -4584,8 +4594,14 @@ if(WEB){
   if(!/Firefox/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{});                          // ブラウザに「消さないで」と頼む
   $('#bShare').hidden=false;const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone;if(ios){$('#appBox').hidden=false;$('#bInst').hidden=true;$('#appTxt').textContent='iPhoneは、下(または上)の共有ボタン →「ホーム画面に追加」で、アプリのように開ける。'}
 }
+/* 遊ばれた数(あつまれの /js/box-count.js。名前は送らない)。読めなかった時と、あつまれの外では、何もしない。
+   cntOut の n は、どこまで進んだか(0＝1枚目)。「ふつう」の時だけ渡す */
+const CNT=()=>WEB&&window.BoxCount||null,cntIn=c=>CNT()?.start(!!c),cntOut=n=>CNT()?.end(n),cntShare=()=>CNT()?.share();
+/* 共有と、コピーした結果の文に付けるリンク。読んだ人が、そのまま遊びに来られるように */
+const HERE=()=>WEB?location.origin+location.pathname:VS_SITE;
 async function shareGame(){
-  const url=location.origin+location.pathname;if(navigator.share){try{await navigator.share({title:'カミキリ',text:'カミキリムシで紙をまとめて切るゲーム',url})}catch{}return}
+  cntShare();
+  const url=HERE();if(navigator.share){try{await navigator.share({title:'カミキリ',text:'カミキリムシで紙をまとめて切るゲーム',url})}catch{}return}
   let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch{}toast(ok?'リンクをコピーした':url,3);
 }
 /* iPhone: 文節で折る部品(/js/box-phrase.js)が切れ目を置いた文では、Safari は「( のすぐ後ろ」や「1,000 の途中」でも折ってしまう。そういう文節だけ、ひとかたまりにする。

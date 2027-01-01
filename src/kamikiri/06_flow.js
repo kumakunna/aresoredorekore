@@ -66,7 +66,7 @@ function newRun({mode='normal',daily=false,save=null,seed=null}={}){
   Object.assign(P,{bug:dress(bug),r:bug.r||8,chg:0,kc:0,sp:0,st:'idle',hpMax:save?save.hpMax:hp,hp:save?save.hp:hp,inv:0,grace:0,safe:0,vx:0,vy:0,sh:save?.sh||0,shC:0,lam:0,kz:[0,0],was:0,focus:1,aim:null,hold:false,dash:null,open:0});
   if(mode!=='race')RC=null;rkBegin(save);if(!save&&mode!=='race'&&(daily||bug.id==='beni')){const k=COMMON.filter(t=>t!=='happa'&&t!=='tape');for(let i=0;i<2;i++)G.tools[k.splice(floor(dr()*k.length),1)[0]]=1}
   makeArt();show(null);$('#menu').hidden=true;$('#hud').hidden=false;toastOff();tipB='';GOT.pop=GOT.pop.filter(q=>!q.best);G.bs0=bestOf();G.bst=0;
-  if(mode==='race')raceBegin();
+  cntIn(save);if(mode==='race')raceBegin();
   else if(mode==='pb'){G.wave=PBS.indexOf(G.pb);const again=!!G.pbt;pbTools();recalc();if(again)startWave(G.wave+1);else{G.picks=3;openPick()}}
   else if(save)startWave(save.wave);
   else if(mode==='rush'||MD().pk0){recalc();G.picks=MD().pk0||3;openPick()}
@@ -249,6 +249,7 @@ function makeCard(win,name){
 const dayTxt=d=>`${floor(d/100)%100}/${d%100}`, rankOf=n=>RANK[clamp(n,1,RANK.length)-1], cnt=n=>G.mode==='bv'?n+'体目':bossy()?rankOf(n):G.mode==='storm'?'千枚嵐':G.mode==='kami'?'神切り':n+'枚目', stormN=()=>1000-max(0,G.dir?.boss?.left??1000), doneTxt=win=>G.mode==='kami'?win?'神を切った':`${tallyTxt(stormN())}で力つきた`:G.mode==='storm'?win?'1000枚切りきった':`${stormN()}枚で力つきた`:win?G.mode==='rush'?G.wave>RUSH.length?'裏の相手にも勝った':'ボス9体に全勝':'12枚目まで切りきった':G.top?'ボス9体に全勝':cnt(G.wave)+'まで';
 let shareTxt='',cardCanvas=null,cardUrl='',cardCv=null;      // cardCv=使い回す1枚(毎回作ると、何回も遊ぶうちにメモリがふえる)
 function finish(win){
+  cntOut(G.mode==='normal'&&!G.daily?G.wave-1:null);
   const late=G.mode==='week'&&(META.rec.week?.wk||0)>G.wk;if(G.mode==='week'&&!late)weekTurn();const s=G.st,m=G.mode,name=artName(win),sto=tally(),god=m==='kami',rush=timed(),old=late?{s:0,w:0}:G.daily?{s:META.day.k===G.daily?META.day.s:0,w:0}:{s:0,w:0,...META.rec[m]},top=G.top,rec=rush?!!top&&!G.cont&&(!top.old||top.time<top.old):G.score>old.s;G.phase='over';store.set('save',null);A.muffle(false);A.play('title');
   META.plays++;META.total+=s.kills-G.counted;if(!MD().ura)META.maxN=max(META.maxN,s.maxN);if(!rush)META.wave=max(META.wave,G.wave);if(win&&!rush)META.wins++;
   for(const[k,n]of Object.entries(s.by))META.seen[k]=(META.seen[k]||0)+n-(G.cby[k]||0);const lvUp=grow(s.kills-G.counted-.75*((s.sh||0)-(G.shc||0)));staAdd(s.kills-G.counted);if(!win&&P.st==='dead')staDie(G.killer||'x');G.shc=s.sh||0;G.counted=s.kills;G.cby={...s.by};
@@ -262,13 +263,14 @@ function finish(win){
   $('#rWave').textContent=sto?`最高${s.maxN}枚切り`:rush?G.wave>RUSH.length?win?'裏の相手「プリンター」にも勝った':'裏の相手「プリンター」には敗れた':top&&!META.rec.rush.ura?'まだ、だれかいるらしい。もう一度全勝すると…':G.cont?`やり直し${G.cont}回`:'':`${doneTxt(win)}${endl()&&old.w?` / 最高${max(old.w,G.wave)}枚目`:''}`;
   const nw=BUGS.filter(b=>found(b)&&!G.had.includes(b.id));$('#rNew').textContent=nw.length?`標本箱に「${nw.map(b=>b.name).join('」「')}」がふえた`:'';G.had=BUGS.filter(found).map(b=>b.id);
   showLv(lvUp);if(lvUp.b>lvUp.a&&lvUp.got.length)GOT.l.push({...lvUp,k:'lv'});
-  shareTxt=`カミキリ${G.daily?` 日替わり${dayTxt(G.daily)}`:m==='week'?` 今週のお題「${weekRule(G.wk).t}」`:m==='normal'?'':' '+MD().n}『${name}』\n${rush?top?'タイム '+clock(top.time):sto?tallyTxt(stormN()):rankOf(G.wave)+'で敗れた':fmt(G.score)+'点'}「${stampOf(G.score,win||G.top).join('')}」\n${doneTxt(win)} / 切った紙${s.kills}枚 / 最高${s.maxN}枚切り\n虫: ${P.bug.name}`;
+  shareTxt=`カミキリ${G.daily?` 日替わり${dayTxt(G.daily)}`:m==='week'?` 今週のお題「${weekRule(G.wk).t}」`:m==='normal'?'':' '+MD().n}『${name}』\n${rush?top?'タイム '+clock(top.time):sto?tallyTxt(stormN()):rankOf(G.wave)+'で敗れた':fmt(G.score)+'点'}「${stampOf(G.score,win||G.top).join('')}」\n${doneTxt(win)} / 切った紙${s.kills}枚 / 最高${s.maxN}枚切り\n虫: ${P.bug.name}\n${HERE()}`;
   const im=$('#art'),run=G.seed,ready=document.fonts?.load?Promise.race([Promise.all([document.fonts.load('62px "Yusei Magic"',`作品『${name}』${P.bug.name}紙枚ほか・0123456789`+Object.values(KIND).map(k=>k.n).join('')),document.fonts.load('30px "Dela Gothic One"','カミキリ点日替わり0123456789,/:.'+Object.values(MODES).map(m=>m.n).join('')+STAMPS.flatMap(a=>a[1]).join('')),document.fonts.load('700 27px "Zen Kaku Gothic New"','作品名者材料枚まで最高切りすべてったボスに全勝裏の相手にも勝級段名人規格外初一二三四五六七きで力つた/0123456789')]),new Promise(r=>setTimeout(r,900))]):Promise.resolve();
   im.alt=`作品『${name}』。切った紙が散らかったマットと、${fmt(G.score)}点の作品カード`;im.removeAttribute('src');
   ready.catch(()=>{}).then(()=>{if(G.seed!==run||G.phase!=='over')return;cardCanvas=makeCard(win,name);cardCanvas.toBlob(b=>{if(cardUrl)URL.revokeObjectURL(cardUrl);cardUrl=URL.createObjectURL(b);im.src=cardUrl},'image/png')});
   $('#bMore').hidden=!win||rush;$('#bCont').hidden=!(rush&&!win&&G.last&&G.wave>1);$('#bCont').className='btn main';$('#bCont').textContent=`「${BOSS[waveDef(G.wave).boss]?.n||''}」からやり直す`;$('#hud').hidden=true;$('#bossbar').hidden=true;show('#result');rkEnd();endGoals();
 }
 async function copyShare(){
+  cntShare();
   const b=$('#bCopy');let ok=false;try{await navigator.clipboard.writeText(shareTxt);ok=true}catch{
     const t=document.createElement('textarea');t.value=shareTxt;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
   b.textContent=ok?'コピーした':'コピーできなかった';setTimeout(()=>b.textContent='結果をコピー',1800);
@@ -338,10 +340,10 @@ const LETTERS=[
   {col:'#5cc4f2',k:[0,1,0,2],f:[[14,7,33,7,33,61,14,61],[65,4,85,4,85,54,65,54],[65,53,85,53,72,84,55,74],[55,73,72,83,42,101,31,87]]},
 ].map(l=>({col:l.col,shape:shape(l.f.map((f,i)=>[l.k[i],...f.map(v=>(v-50)/100)]))}));
 function toTitle(){
-  if(VS.code)vsLeave();RC=null;RK.gh=null;RK.run++;
+  CNT()?.quit();if(VS.code)vsLeave();RC=null;RK.gh=null;RK.run++;
   Object.assign(G,{run:false,phase:'title',paused:false,wave:1,mat:MATS[0],tools:{},dir:null,ban:null,scroll:null,chain:0,freeze:0,slowT:0,spd:1,go:false,only:null,ghost:0,prac:null,touch:false,scene:'title',out:null,flip:null,vort:null,mode:MODES[META.mode]&&!MODES[META.mode].hide&&!MODES[META.mode].ura?META.mode:'normal'});
   document.documentElement.style.setProperty('--mat',G.mat.bg);BL=[];GL=[];RG=[];HZ=[];FL=[];HV=[];LHV=[];TK=[];ST=[];SH=null;Q=[];TX=[];E=[];PC=[];P.bug=dress(myBug());wzOff();wzDrop();G.omo=0;P.cape=null;Object.assign(P,{chg:0,st:'idle',inv:0,aim:null,hold:false,dash:null,open:0,ch:3,chMax:3,sh:0,lam:0,safe:0});
-  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase!=='title'||G.scene!=='title'||shown||G.go||P.hold||P.st!=='idle')return;if(GOT.l.length)gotShow();
+  $('#hud').hidden=$('#bossbar').hidden=$('#skip').hidden=true;$('#menu').hidden=false;$('#toast').classList.remove('on');show(null);boxBadge();artc=null;layout();buildTitle();A.muffle(false);A.play('title');setTimeout(()=>{if(G.phase!=='title'||G.scene!=='title'||shown||G.go||P.hold||P.st!=='idle')return;if(GOT.l.length)gotShow();else if(CNT()?.ask($('#ask')))return;
     else if(WEB&&cloud.ok&&!ACC.u&&META.plays>4&&toastT<=0)tip('acc','右上の「ログイン」から入ると、PC とスマホで、同じ記録の続きから遊べる')},600);      // ログインのことは、何回か遊んだ人に、1度だけ知らせる
 }
 const putStrip=(x,y,w,h,b,i,o={})=>E.push({...strip(x,y,w,h,b.t,{fs:22,...b.o}),btn:b.k,rot:(i%2?1:-1)*.012,onDie:()=>begin(b.k),...o});

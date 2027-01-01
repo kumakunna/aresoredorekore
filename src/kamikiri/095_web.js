@@ -67,8 +67,14 @@ if(WEB){
   if(!/Firefox/.test(navigator.userAgent))navigator.storage?.persist?.().catch(()=>{});                          // ブラウザに「消さないで」と頼む
   $('#bShare').hidden=false;const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone;if(ios){$('#appBox').hidden=false;$('#bInst').hidden=true;$('#appTxt').textContent='iPhoneは、下(または上)の共有ボタン →「ホーム画面に追加」で、アプリのように開ける。'}
 }
+/* 遊ばれた数(あつまれの /js/box-count.js。名前は送らない)。読めなかった時と、あつまれの外では、何もしない。
+   cntOut の n は、どこまで進んだか(0＝1枚目)。「ふつう」の時だけ渡す */
+const CNT=()=>WEB&&window.BoxCount||null,cntIn=c=>CNT()?.start(!!c),cntOut=n=>CNT()?.end(n),cntShare=()=>CNT()?.share();
+/* 共有と、コピーした結果の文に付けるリンク。読んだ人が、そのまま遊びに来られるように */
+const HERE=()=>WEB?location.origin+location.pathname:VS_SITE;
 async function shareGame(){
-  const url=location.origin+location.pathname;if(navigator.share){try{await navigator.share({title:'カミキリ',text:'カミキリムシで紙をまとめて切るゲーム',url})}catch{}return}
+  cntShare();
+  const url=HERE();if(navigator.share){try{await navigator.share({title:'カミキリ',text:'カミキリムシで紙をまとめて切るゲーム',url})}catch{}return}
   let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch{}toast(ok?'リンクをコピーした':url,3);
 }
 /* iPhone: 文節で折る部品(/js/box-phrase.js)が切れ目を置いた文では、Safari は「( のすぐ後ろ」や「1,000 の途中」でも折ってしまう。そういう文節だけ、ひとかたまりにする。

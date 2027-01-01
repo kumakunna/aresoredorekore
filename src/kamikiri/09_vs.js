@@ -104,7 +104,7 @@ const NEWS=shape([[1,-.8,-.8,.8,-.8,.8,.8,-.8,.8]]);
 /* ---- レースの対戦 ---- */
 /* 3・2・1の間に、もうコースが見えている。始まるのは、サーバーの合図が来た時 */
 function vsRace(course,seed,ms){Object.assign(VS,{q:[],pow:0,wait:0,sent:0,st:0,lv:0,left:0,tail:0,on:true,list:null,co:null});HOOK.cut=HOOK.dead=HOOK.pick=HOOK.tick=null;delete hudWas.vsW;G.go=true;startRace(course,{vs:true,w:ms/1000,seed:course?undefined:seed});$('#foes').hidden=false;vsFoes()}
-function vsBack(){vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;show('#vsRoom');vsLobby(true);A.play('title');A.muffle(false)}
+function vsBack(){cntOut();vsQuit();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;show('#vsRoom');vsLobby(true);A.play('title');A.muffle(false)}
 const vsRun=(d,u,ms)=>VS.s?.emit('run',{d,u,ms}), vsPlace=()=>{const l=VS.room?.players.filter(p=>p.playing)||[],me=RC?.st==='goal'?1e9:RC?.pd||0;return 1+l.filter(p=>p.id!==VS.me&&(p.ms||(p.d||0)>me+20)).length};
 async function vsGoal(t,rec){
   let a={};for(let i=0;i<25&&VS.on;i++){a=await ask('goal',{ms:round(t*1000)});if(a.ok||a.why==='phase')break;await new Promise(r=>setTimeout(r,900))}      // 切れていたら、つながるまでくり返す

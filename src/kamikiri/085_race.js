@@ -120,10 +120,11 @@ function raceArt(){                                          // 走った線を�
   for(const[d,t,col]of[[0,'スタート','#ffe14a'],[RC.len,'ゴール','#ff6a4a']]){const q=at(d,.5);c.fillStyle=col;c.beginPath();c.arc(q[0],q[1],9,0,TAU);c.fill();c.font=`15px ${DISP}`;c.textAlign=q[0]<LX/2?'left':'right';c.fillStyle='#fff';c.fillText(t,q[0]+(q[0]<LX/2?14:-14),q[1]-12)}c.restore();
 }
 function raceResult(t,old,rec){
+  cntOut();
   const id=RC.id,m=medalOf(id,t),C=COURSE[id],nm=m[2],s=G.st;raceArt();G.phase='over';G.run=false;A.play('title');
   $('#rScore').innerHTML=`${clock2(t)}${m[0]?`<small style="background:${m[1]};color:#17161a;padding:3px 10px">${m[0]}</small>`:''}`;$('#rWave').textContent=`${C.n}コース / 切った紙 ${s.kills}枚 / ころんだ ${s.hurt}回`;
   const rb=$('#rBest'),md=C.md||[C.len/550,C.len/380,C.len/250],nx=md.slice().reverse().find(v=>t>v);rb.className=rec?'new':'';rb.textContent=rec?old?`最速記録を更新(前は${clock2(old)})`:'はじめての記録':`最速記録 ${clock2(old)}`;if(G.lvUp){showLv(G.lvUp);if(G.lvUp.b>G.lvUp.a&&G.lvUp.got.length)GOT.l.push({...G.lvUp,k:'lv'})}$('#rNew').textContent=nx?`次のメダルまで あと${(t-nx).toFixed(2)}秒`:'';
-  shareTxt=`カミキリ レース「${C.n}」\nタイム ${clock2(t)}${m[0]?` ${m[0]}メダル`:''}\n虫: ${P.bug.name}`;
+  shareTxt=`カミキリ レース「${C.n}」\nタイム ${clock2(t)}${m[0]?` ${m[0]}メダル`:''}\n虫: ${P.bug.name}\n${HERE()}`;
   const im=$('#art');im.alt=`走った線の作品『${nm}』。タイム${clock2(t)}`;im.removeAttribute('src');cardCanvas=makeCard(true,nm);cardCanvas.toBlob(b=>{if(cardUrl)URL.revokeObjectURL(cardUrl);cardUrl=URL.createObjectURL(b);im.src=cardUrl},'image/png');
   $('#bMore').hidden=true;$('#bCont').hidden=false;$('#bCont').textContent='コースを選ぶ';$('#bCont').className='btn last';$('#hud').hidden=$('#bossbar').hidden=true;show('#result');rkEnd();wearCt();endGoals();
 }

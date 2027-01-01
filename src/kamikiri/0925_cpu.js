@@ -51,7 +51,7 @@ function rvEnd(win){RI.win=win;RI.first=win&&!rvWin(RI.i);if(win){ctAdd('rv'+RI.
 /* 決着のあと: ライバルの紙へもどる */
 function rvBack(){
   const i=RI.i,{win,first}=RI;RI.res={i,win,first,sent:VS.list?.find(p=>p.id==='me')?.sent||0,why:VS.why};
-  vsQuit();rvDrop();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;openRv(win&&RVS[i+1]?i+1:i);A.play('title');A.muffle(false);if(first)A.chime([0,4,7,9,12]);trCheck();
+  cntOut();vsQuit();rvDrop();G.phase='over';$('#hud').hidden=$('#bossbar').hidden=true;openRv(win&&RVS[i+1]?i+1:i);A.play('title');A.muffle(false);if(first)A.chime([0,4,7,9,12]);trCheck();
 }
 function rvDrop(){if(!VS.cpu)return;VS.cpu.close();VS.s=VS.cpu=null;VS.code=VS.me=VS.key='';VS.room=null;clearTimeout(RI.t);$('#rvF').hidden=true}
 function openRv(i){

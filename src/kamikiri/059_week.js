@@ -76,6 +76,7 @@ function pbTools(){
 function pbGoal(){G.phase='winning';G.slowT=1.2;G.flash=calm?.3:.8;G.flashC='255,255,255';A.play(null);A.chime([0,2,4,5,7,9]);for(let i=0;i<5;i++)later(.2+i*.2,()=>confetti(R(.15,.85)*W,R(.15,.75)*H,24,[...G.mat.hue,'#fff'],290,2.2));later(2.3,()=>pbEnd(true))}
 const pbAgain=()=>pbStart(G.pb,G.pbk), pbBack=()=>{toTitle();$('#menu').hidden=true;buildBosses()};
 function pbEnd(win){
+  cntOut();
   const id=G.pb,q=META.rec.pb=META.rec.pb||{},t=G.st.time,old=q[id]||0,best=win&&(!old||t<old);if(best)q[id]=+t.toFixed(2);if(win&&!G.st.hurt)ctAdd('pp');const up=bank(G.st.kills);if(up.b>up.a&&up.got.length)GOT.l.push({...up,k:'lv'});wearCt();saveMeta();G.phase='over';A.muffle(false);A.play('title');
   $('#pbT').textContent=win?clock(t):'負けた';$('#pbS').textContent=win?best?old?`最速を更新(前は${clock(old)})`:'はじめて勝った':`最速 ${clock(old)}`:`ボスの体力 のこり${ceil((G.pbr??1)*100)}%`;$('#pbN').textContent=BOSS[id].n;$('#pbH').textContent=win?G.st.hurt?`当たった回数 ${G.st.hurt}`:'一度も当たらなかった':'';
   $('#hud').hidden=$('#bossbar').hidden=true;show('#pbEnd');endGoals();

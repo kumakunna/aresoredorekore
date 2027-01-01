@@ -81,7 +81,7 @@
     if (!document.getElementById('bxAskCss')) {
       var st = document.createElement('style'); st.id = 'bxAskCss';
       st.textContent = '.bxask{box-sizing:border-box;position:relative;width:min(100%,360px);margin:0 auto;padding:12px 14px 14px;background:var(--bxask-bg,#fff);color:var(--bxask-ink,#17161a);text-align:center;pointer-events:auto}' +
-        '.bxask p{margin:0 34px 9px;font-size:15px;line-height:1.4;font-weight:700}.bxask div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}' +
+        '.bxask p{margin:0 34px 12px;font-size:15px;line-height:1.4;font-weight:700}.bxask div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}' +
         '.bxask button{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 2px;border:0;background:var(--bxask-btn,#ebe7dc);color:inherit;cursor:pointer;touch-action:manipulation;white-space:nowrap}' +
         '.bxask button:focus-visible{outline:3px solid currentColor;outline-offset:2px}.bxask .x{position:absolute;right:0;top:0;width:44px;height:44px;min-height:0;background:none;font-size:20px;font-weight:400}';
       document.head.appendChild(st);

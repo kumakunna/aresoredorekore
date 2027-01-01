@@ -3,6 +3,7 @@
 //
 //   node tools/guest-one-walk.js [--jobs 6] [--only wordwolf,normal] [--port 3041] [--cdp 9341] [--out .cache/guest-one]
 //   node tools/guest-one-walk.js --only normal --laps 2 --clock   … 「つぎは？」まで2周（「もう一回」で続ける）。--clock は時計をつけたまま（🏁 の確かめの窓も通る）
+//   node tools/guest-one-walk.js --size 360x560   … 低い画面・横にしたスマホ（740x360）で通す。**通った画面の、押せる物が全部「指の届く所」にあるか**も見る（落とし穴62）。写真は、届かない物がある画面だけ
 //
 // 通すモードは、画面から読む（「1台で遊ぶ」の一覧で主ボタンが押せるゲーム × 「どう遊ぶ？」に出る札）。名前の一覧は持たない。
 // 見る所：①ログインの画面が1度も出ない ②結果の画面（得点・爆弾の終わり）まで着く ③画面の例外0 ④サーバーに記録が増えていない。
@@ -13,7 +14,7 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 const { launch, sleep } = require('./cdp.js');
 const ROOT = path.join(__dirname, '..'), argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i === -1 ? d : argv[i + 1]; };
-const PORT = +arg('port', 3041), CDP = +arg('cdp', 9341), JOBS = +arg('jobs', 6), ONLY = arg('only', ''), OUT = path.resolve(ROOT, arg('out', '.cache/guest-one')), LAPS = +arg('laps', 0), CLOCK = argv.includes('--clock');
+const PORT = +arg('port', 3041), CDP = +arg('cdp', 9341), JOBS = +arg('jobs', 6), ONLY = arg('only', ''), OUT = path.resolve(ROOT, arg('out', '.cache/guest-one')), LAPS = +arg('laps', 0), CLOCK = argv.includes('--clock'), SIZE = arg('size', ''), [幅, 高さ] = (SIZE || '390x844').split('x').map(Number);
 const H = 'http://127.0.0.1:' + PORT, 名前 = ['あき', 'びび', 'ちか', 'でん', 'えみ', 'ふう', 'げん', 'はな'], 終わり = ['scr-score', 'scr-bomb-end'];
 const 今 = "(document.querySelector('.screen.active')||{}).id", 限り = 110000;
 
@@ -38,22 +39,38 @@ const 進める = `(function(){
   else if (id === 'scr-play') {
     if (q('#wolfDiscussBtn')) hold(q('#wolfDiscussBtn'));
     else if (any('#pickerGrid button[data-id]')) { tap(any('#pickerGrid button[data-id]')); window.__ok = (window.__ok || 0) + 1; }
-    else if ((window.__ok || 0) >= 1 && q('#endRoundBtn')) tap(q('#endRoundBtn'));
+    else if ((window.__ok || 0) >= 1 + (window.__turn || 0) % 2 && q('#endRoundBtn')) tap(q('#endRoundBtn'));      // 当てる数は1つと2つを行き来する（いつも同じだと、勝ち抜きの最後の2人が、ずっと同点になる）
     else if (q('#btnCorrect') && (d.getElementById('topicName') || {}).textContent !== '-') { tap(q('#btnCorrect')); if (!any('#pickerGrid button[data-id]')) window.__ok = (window.__ok || 0) + 1; }   // 当てる側が1人の時は、だれが当てたかを聞かれない（指示82）
   }
-  else if (id === 'scr-reveal') tap(q('.btn-main')) || tap(q('button'));
+  else if (id === 'scr-reveal') { if (window.__ok) { window.__ok = 0; window.__turn = (window.__turn || 0) + 1; } tap(q('.btn-main')) || tap(q('button')); }
   else tap(q('[data-wiz-next]')) || (/^scr-(set|setup)/.test(id) && tap(q('.btn-main')));
   return id;
 })()`;
 
+// 見えている押せる物のうち、指で送っても画面の中に来ない物。送る＝overflow が auto か scroll の親か、ページそのもの。（ほかの物の下になっている物は数えない：窓が出ている間は、後ろのボタンが全部そうなる）
+const 届かない = `(function(){
+  var id = ${今}, scr = document.getElementById(id); if (!scr) return [];
+  var root = document.scrollingElement, can = function(p){ var s = getComputedStyle(p); return p === root || p === document.body ? !/hidden|clip/.test(getComputedStyle(root).overflowY + getComputedStyle(document.body).overflowY) : /auto|scroll/.test(s.overflowY); };
+  return Array.prototype.filter.call(document.querySelectorAll('button,[role="button"],a[href],input,select'), function(e){
+    if (e.disabled || e.offsetParent === null || e.closest('[inert]') || getComputedStyle(e).visibility === 'hidden' || +getComputedStyle(e).opacity === 0) return false; var r0 = e.getBoundingClientRect(); return r0.width > 4 && r0.height > 4;
+  }).map(function(e){
+    var ch = [], p = e; while ((p = p.parentElement)) ch.push([p, p.scrollTop, p.scrollLeft]);
+    e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    var stuck = ch.some(function(c){ return Math.abs(c[0].scrollTop - c[1]) > 1 && !can(c[0]); }), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    ch.forEach(function(c){ c[0].scrollTop = c[1]; c[0].scrollLeft = c[2]; });
+    return stuck || x < 0 || x > innerWidth || y < 0 || y > innerHeight ? id + '：画面の外「' + (e.id ? '#' + e.id + ' ' : '') + (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.className || '').replace(/\\s+/g, ' ').trim().slice(0, 24) + '」' : '';
+  }).filter(Boolean);
+})()`;
+
 (async () => {
+  const 見た = new Map();      // 届かない物 → はじめて見つけたモード
   fs.mkdirSync(OUT, { recursive: true });
   const srv = spawn(process.execPath, ['tools/dev-server.js'], { cwd: ROOT, env: Object.assign({}, process.env, { PORT: String(PORT) }), stdio: 'ignore' });
   for (let i = 0; i < 80; i++) { await sleep(250); try { if ((await fetch(H + '/')).ok) break; } catch (e) { /* まだ */ } }
   const db = require('../db.js'), 数 = () => db.prepare('SELECT COUNT(*) AS n FROM matches').get().n, 前 = 数();
   const br = await launch({ port: CDP }); let bad = 0;
   async function 端末(name) {
-    const d = await br.newDevice(name, { width: 390, height: 844, mobile: true, deviceScaleFactor: 1 });
+    const d = await br.newDevice(name, { width: 幅, height: 高さ, mobile: true, deviceScaleFactor: 1 });
     await d.go(H + '/js/version.js'); await d.ev("(localStorage.setItem('acac-safety-seen','1'),localStorage.setItem('acac-app-prefs',JSON.stringify({fxSpeed:'skip'})),1)");
     await d.go(H + '/'); await d.until(今 + "==='scr-v2-home'", 20000, '入口');
     await d.click('#scr-v2-home [data-home-act="one"]'); await d.until(今 + "==='scr-v2-pick'", 8000, 'ゲームをえらぶ'); return d;
@@ -81,6 +98,7 @@ const 進める = `(function(){
       let at = '', 周 = 0;
       await d.ev('(window.__clock=' + CLOCK + ',1)');
       while (Date.now() - t0 < 限り * Math.max(1, LAPS)) {
+        if (SIZE) { const L = (await d.ev(届かない)).filter((x) => !見た.has(x)); if (L.length) { L.forEach((x) => 見た.set(x, t.mode)); await d.shot(path.join(OUT, SIZE + '-' + t.mode + '-' + 見た.size + '.jpg')); } }
         at = await d.ev(進める); if (道[道.length - 1] !== at) 道.push(at);
         if (LAPS && at === 'scr-score') {
           周++; await sleep(1500); await d.shot(path.join(OUT, t.mode + '-' + 周 + '-score.jpg'));
@@ -109,6 +127,7 @@ const 進める = `(function(){
     const やる = 仕事.filter((t) => !ONLY || ONLY.split(',').indexOf(t.mode) !== -1);
     console.log('■ 1台で遊べるモード ' + 仕事.length + '（みんなのスマホだけ：' + 部屋だけ.join('・') + '）。' + 名前.length + '人・ログインなし');
     const 列 = やる.slice(); await Promise.all(Array.from({ length: JOBS }, async () => { while (列.length) await 通す(列.shift()); }));
+    見た.forEach((m, x) => { bad++; console.log('  ❌ 指が届かない（' + SIZE + '・' + m + '）' + x); });
     const 増えた = 数() - 前; if (増えた) bad++;
     console.log((増えた ? '  ❌ ' : '  ✅ ') + 'サーバーに記録が増えていない（' + 増えた + '件）'); if (!やる.length) bad++;
   } finally { await br.close(); srv.kill(); }

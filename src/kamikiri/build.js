@@ -34,6 +34,7 @@ const head = (site) => `<meta name="description" content="${DESC}">
 <meta name="twitter:card" content="summary_large_image">
 <script src="/js/box-phrase.js"></script>
 <script src="/js/box-count.js" data-game="kamikiri" data-save="kamikiri.meta"></script>
+<script src="/js/box-news.js" data-game="kamikiri" data-save="kamikiri.meta"></script>
 `;
 
 /** 1か所だけにある字を置きかえる。無い時・2つある時は、気づけるように止める */

@@ -22,6 +22,8 @@
 <script src="/js/box-acc.js"></script>
 <!-- 遊ばれた数（名前は送らない）と「どうだった？」 -->
 <script src="/js/box-count.js" data-game="gakon" data-save="gakon.save.v1"></script>
+<!-- 更新のお知らせ（文は、全部この1枚にある） -->
+<script src="/js/box-news.js" data-game="gakon" data-save="gakon.save.v1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 書体は自分のフォルダから（tools/box-fonts.js。新しい字を足したら作り直す） -->
 <link rel="preload" as="font" type="font/woff2" href="fonts/rounded-500.woff2" crossorigin>
@@ -77,12 +79,14 @@ body:has(.bxask) #panel{padding-bottom:140px}      /* 札の下に、品物が�
 #gauge{position:absolute;left:0;right:0;bottom:24px;height:5px;background:#10141e99;pointer-events:none}
 #gauge i{display:block;height:100%;width:0;background:var(--lamp)}
 #gauge.max i{background:var(--ledtx)}
-#rt{position:absolute;right:8px;top:8px;display:grid;gap:6px;justify-items:end;pointer-events:none}
+#rt{position:absolute;right:8px;top:8px;display:grid;gap:6px;justify-items:end;pointer-events:none;z-index:4}
 #buffs{display:grid;gap:4px;justify-items:end}
 #buffs span{background:#fff;color:#1a2238;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:800}
 #buffs .hotb{background:#de3226;color:#fff}
 #evbtn{pointer-events:auto;background:#fff;color:#1a2238;border-radius:12px;padding:6px 12px;min-height:44px;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0b123880;display:none}
 #evbtn.on{display:block}
+/* お知らせ：読んでいない物がある時だけ、レシートが1枚出ている */
+#newsbtn{pointer-events:auto;background:#fffef9;color:#1a2238;padding:6px 10px 10px;min-height:44px;font-weight:800;font-size:14px;clip-path:polygon(0 0,100% 0,100% 88%,90% 100%,80% 88%,70% 100%,60% 88%,50% 100%,40% 88%,30% 100%,20% 88%,10% 100%,0 88%)}#newsbtn b{margin-left:6px;padding:1px 6px;border-radius:6px;background:#e2331b;color:#fff;font-size:12px}
 #hint{position:absolute;inset:auto 0 0;background:var(--lamp);color:#1a2238;padding:3px 10px;font-weight:800;font-size:15px;text-align:center;pointer-events:none;z-index:2}
 #hint:empty{display:none}
 .fl{position:absolute;pointer-events:none;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;color:#fff;text-shadow:0 2px 0 #0b1238,0 0 4px #0b1238;white-space:nowrap;transform:translate(-50%,0);opacity:0}
@@ -98,7 +102,7 @@ body:has(.bxask) #panel{padding-bottom:140px}      /* 札の下に、品物が�
 </style>
 <div id="app">
   <header id="top" class="led"><button class="back" data-box-home>あつまれへ</button><div id="yen">0<small>円</small></div><div id="caps">王冠 0</div><div id="rate">毎秒 0円</div><div id="clock">1年目 夏の夕</div></header>
-  <section id="stage" aria-label="自販機"><canvas id="cv" tabindex="0" role="button" aria-label="自販機のボタンを押す"></canvas><div id="rt"><button id="evbtn" data-a="event"></button><div id="buffs"></div></div><div id="hint"></div><div id="here" aria-hidden="true"></div><div id="toasts" role="status"></div><div id="gauge"><i></i></div><div id="tick" class="led"></div></section>
+  <section id="stage" aria-label="自販機"><canvas id="cv" tabindex="0" role="button" aria-label="自販機のボタンを押す"></canvas><div id="rt"><button id="evbtn" data-a="event"></button><button id="newsbtn" type="button" data-box-news data-box-news-new>レシート<b>新</b></button><div id="buffs"></div></div><div id="hint"></div><div id="here" aria-hidden="true"></div><div id="toasts" role="status"></div><div id="gauge"><i></i></div><div id="tick" class="led"></div></section>
 <style>
 #subs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none;background:var(--body)}
 #subs::-webkit-scrollbar{display:none}
@@ -2457,7 +2461,7 @@ Object.assign(HOOK, {
 let flT = 0;
 function doPress(cx, cy) { if (HOLD) return; played(); auInit(); if (AU.c && AU.c.state === 'suspended') AU.c.resume(); const r = press(); dropCan(); snd('gakon'); const t = performance.now(); if (t - flT > 70) { flT = t; const s = SC.s; floatT((cx ?? SC.W / 2 * s) + (Math.random() - .5) * 70, (cy ?? (SC.my - 30) * s) - 22 - Math.random() * 26, '+' + fmt(r.v), r.crit ? 'big' : ''); } }
 app.stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('#evbtn') || e.button > 0) return; const b = app.cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, lx = x / SC.s, ly = y / SC.s; auInit();
+  if (e.target.closest('#evbtn,#newsbtn') || e.button > 0) return; const b = app.cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, lx = x / SC.s, ly = y / SC.s; auInit();
   if (S.up.k2) { const o = RT.guests.filter(o => !o.greeted && o.t > 1.2 && Math.abs(lx - (o.x ?? -99)) < 15 && ly > (o.y ?? 0) - 14 && ly < (o.y ?? 0) + 48).pop(); if (o && greet(o.gid)) return played(); } doPress(x, y);
 });
 app.cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); doPress(); } });
@@ -2581,7 +2585,7 @@ ${S.p2 + S.p3 > 0 ? `<h3 style="margin-top:20px">夢</h3><p class="lead">しば�
   skin: { n: '見た目', open: () => S.caps >= 5 || S.p1 > 0 || Object.keys(S.skins).length > 1, key: () => S.skin + Object.keys(S.skins).join() + S.caps, html: () => `<p class="lead">王冠で、色をぬりかえます。画面の色もいっしょに変わります。（王冠 ${N(S.caps)}）</p><div class="zu" style="grid-template-columns:repeat(auto-fill,minmax(98px,1fr))">${SKINS.map(s => { const own = S.skins[s.i], on = S.skin === s.i; return `<button class="${own ? '' : 'no'}" style="color:${own ? '#1a2238' : 'var(--ink)'};${on ? 'box-shadow:0 0 0 3px var(--cold)' : ''}" data-a="skin" data-d="${s.i}" title="${s.text}">${pxi(machineSprite({ skin: s.i, n: Array(24).fill(1), temp: [], digits: '    ' }), 1)}<b>${s.name}</b><span>${on ? 'いまこれ' : own ? 'ぬりかえる' : '王冠 ' + s.cost}</span></button>`; }).join('')}</div>` },
   opt: {
     n: '設定', open: () => true, key: () => JSON.stringify(S.opt) + accBody() + U.msg,
-    html: () => `<div class="row boxrow"><button class="btn" data-box-home>あつまれへ</button><button class="btn gray" data-box-share>このゲームを共有</button></div>${accBody()}<div class="opt"><span>音</span><button class="btn gray" data-a="opt" data-d="snd">${S.opt.snd ? 'ON' : 'OFF'}</button></div><div class="opt"><label for="vol">音の大きさ</label><input type="range" id="vol" min="0" max="1" step=".05" value="${S.opt.vol}"></div><div class="opt"><span>自販機のうなり（作業用の環境音）</span><button class="btn gray" data-a="opt" data-d="hum">${S.opt.hum ? 'ON' : 'OFF'}</button></div><div class="opt"><span>電気の周波数</span><div class="seg"><button class="${S.opt.hz === 50 ? 'on' : ''}" data-a="hz" data-d="50">50Hz 東日本</button><button class="${S.opt.hz === 60 ? 'on' : ''}" data-a="hz" data-d="60">60Hz 西日本</button></div></div><div class="opt"><span>数字の書きかた</span><div class="seg">${['1.23億', '123M', '1.23e8'].map((t, i) => `<button class="${S.opt.num === i ? 'on' : ''}" data-a="num" data-d="${i}">${t}</button>`).join('')}</div></div><div class="opt"><span>雨・雪・花びらなどの演出</span><button class="btn gray" data-a="opt" data-d="fx">${S.opt.fx ? 'ON' : 'OFF'}</button></div><h3 style="margin-top:18px">セーブコード</h3><p class="lead">${store.ok ? '念のための控えや、ログインしないで別の端末へ移す時に使います。' : 'このブラウザには保存できないようです。ログインするか、閉じる前にセーブコードをコピーしておいてください。'}</p><div class="row"><button class="btn" data-a="export">セーブコードをコピー</button></div><textarea id="imp" style="margin-top:10px" placeholder="セーブコードを貼って「読みこむ」">${esc(U.imv || '')}</textarea><div class="row" style="margin-top:8px"><button class="btn gray" data-a="import">読みこむ</button><span>${U.msg}</span></div><details><summary>最初からやり直す</summary><button class="btn red" data-a="wipe">すべて消して、設置の日にもどる</button></details>`,
+    html: () => `<div class="row boxrow"><button class="btn" data-box-home>あつまれへ</button><button class="btn gray" data-box-share>このゲームを共有</button></div><div class="row boxrow"><button class="btn gray" data-box-news>レシート（更新のお知らせ）</button></div>${accBody()}<div class="opt"><span>音</span><button class="btn gray" data-a="opt" data-d="snd">${S.opt.snd ? 'ON' : 'OFF'}</button></div><div class="opt"><label for="vol">音の大きさ</label><input type="range" id="vol" min="0" max="1" step=".05" value="${S.opt.vol}"></div><div class="opt"><span>自販機のうなり（作業用の環境音）</span><button class="btn gray" data-a="opt" data-d="hum">${S.opt.hum ? 'ON' : 'OFF'}</button></div><div class="opt"><span>電気の周波数</span><div class="seg"><button class="${S.opt.hz === 50 ? 'on' : ''}" data-a="hz" data-d="50">50Hz 東日本</button><button class="${S.opt.hz === 60 ? 'on' : ''}" data-a="hz" data-d="60">60Hz 西日本</button></div></div><div class="opt"><span>数字の書きかた</span><div class="seg">${['1.23億', '123M', '1.23e8'].map((t, i) => `<button class="${S.opt.num === i ? 'on' : ''}" data-a="num" data-d="${i}">${t}</button>`).join('')}</div></div><div class="opt"><span>雨・雪・花びらなどの演出</span><button class="btn gray" data-a="opt" data-d="fx">${S.opt.fx ? 'ON' : 'OFF'}</button></div><h3 style="margin-top:18px">セーブコード</h3><p class="lead">${store.ok ? '念のための控えや、ログインしないで別の端末へ移す時に使います。' : 'このブラウザには保存できないようです。ログインするか、閉じる前にセーブコードをコピーしておいてください。'}</p><div class="row"><button class="btn" data-a="export">セーブコードをコピー</button></div><textarea id="imp" style="margin-top:10px" placeholder="セーブコードを貼って「読みこむ」">${esc(U.imv || '')}</textarea><div class="row" style="margin-top:8px"><button class="btn gray" data-a="import">読みこむ</button><span>${U.msg}</span></div><details><summary>最初からやり直す</summary><button class="btn red" data-a="wipe">すべて消して、設置の日にもどる</button></details>`,
   },
   help: { n: '遊びかた', open: () => true, key: () => S.locMax + '' + S.p1 + S.p2, html: () => `<div class="page"><h3>すること</h3><p>自販機の画面をタップすると、1本売れます。お金がたまったら「商品」をならべてください。ならべた商品は、放っておいても売れつづけます。画面を閉じていても、最初は8時間ぶんまで売れています。</p></div><div class="page"><h3>早くのばすコツ</h3><p>商品は、10・25・50・100列…の節目で売上がぐんと上がります。まとめ買いの「節目」が便利です。迷ったら、いちばん新しい商品と、買える強化から。</p></div><div class="page"><h3>つめた〜い と あったか〜い</h3><p>夏はつめた〜い、冬はあったか〜いがよく売れます。「ヒーターを付ける」を買うと、緑茶・缶コーヒー・だしなどは、商品の「i」から切りかえられます。季節は10分、一年は40分で変わります。</p></div><div class="page"><h3>お客さん</h3><p>「しゃべる機能」を買ったあとは、「！」の出ている人をタップすると「まいど！」と言えて、多めに払ってくれます。来る人は、停留所・季節・時間・天気・稼働年数で変わります。</p></div><div class="page"><h3>やり直しは、損ではない</h3><p>機種変更をすると最初にもどりますが、アルミで改造できるので、次は何倍も早く進みます。その先には、もっと大きなやり直しも二つあります。</p></div><div class="page"><h3>キーボード</h3><p>スペースキーで押す。1〜5でタブを切りかえ。</p></div><div class="page"><h3>スマホとPCで続きから</h3><p>設定で「あつまれ、あれこれ」のアカウントに入ると、スマホでもPCでも、続きから遊べます。アカウントは、設定で作れます。ログインしなくても、全部遊べます。</p></div>` },
 };

@@ -6,8 +6,8 @@
 // ・書体も、このフォルダの物（fonts/）を控えておく
 const NAME = 'kamikiri-2', HOME = './';
 const FILES = [HOME, 'manifest.webmanifest', 'icon-192.png', 'fonts/fonts.css', 'fonts/dela.woff2', 'fonts/yusei.woff2', 'fonts/zen-500.woff2', 'fonts/zen-700.woff2', 'fonts/zen-900.woff2'];
-// iPhone で、文を文節で折るための部品（あつまれと同じ物。Chrome では何もしない）。無くても遊べるので、受け取れなくても止まらない
-const SIDE = ['/js/box-phrase.js', '/js/budoux-ja.js'];
+// あつまれと同じ部品：iPhone で文を文節で折る物（Chrome では何もしない）と、更新のお知らせ。無くても遊べるので、受け取れなくても止まらない
+const SIDE = ['/js/box-phrase.js', '/js/budoux-ja.js', '/js/box-news.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES).then(() => Promise.all(SIDE.map((f) => c.add(f).catch(() => {}))))).then(() => self.skipWaiting()));

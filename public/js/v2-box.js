@@ -159,7 +159,8 @@
       '<button type="button" class="v2-bt-start" data-box-start>' + e(t.スタート) + '</button>' +
       '<button type="button" class="v2-bt-code" data-home-act="join" data-box-soft>' + V.icon('door') + '<span>' + e(t.コードで入る) + '</span></button></div>';
     var mail = '<div data-box-soft>' + V.contactHtml() + '</div>';
-    return '<div class="v2-bt" data-box-title>' + (v.pc ? '' : V.brandHtml()) + '<div data-box-soft>' + V.cornerHtml({}) + '</div>' + (v.pc
+    var nb = typeof BoxNews === 'undefined' ? '' : '<div class="v2-corner is-l"><button type="button" class="v2-bt-news" data-v2-open="#v2BoxN">' + e(t.お知らせ) + (v.news ? '<b data-box-new>' + e(t.新) + '</b>' : '') + '</button></div>';
+    return '<div class="v2-bt" data-box-title>' + (v.pc ? '' : V.brandHtml()) + '<div data-box-soft>' + nb + V.cornerHtml({}) + '</div>' + (v.pc
       ? '<div class="v2-in v2-bx-pc v2-bt-pc" data-box-stage><div class="v2-bt-l">' + logo + go + mail + '</div>' + ga + '</div>'
       : '<div class="v2-in is-noband v2-bt-sp" data-box-stage>' + logo + ga + go + mail + '</div>') + '</div>';
   }
@@ -169,6 +170,17 @@
     var t = T();
     return K().sheetHtml({ id: 'v2BoxF', cls: 'v2-bx-sheet', title: t.絞り込み, body: '<div data-box-panel>' + panel(v) + '</div>',
       foot: '<button type="button" class="v2-btn is-sec" data-box-act="reset">' + e(t.もとに) + '</button><button type="button" class="v2-btn is-pri" data-box-n data-v2-close>' + e(count(v)) + '</button>' });
+  }
+  /** 更新のお知らせ。文は box-news.js の、まじめな方（plain）と大事な事（care）。箱の表に無いゲームの分は出さない */
+  function news() {
+    if (typeof BoxNews === 'undefined') return '';
+    var t = T(), L = BoxNews.list().filter(function (n) { return n.id === 'party' || BoxGames.byId(n.id); });
+    return K().sheetHtml({ id: 'v2BoxN', cls: 'v2-bx-news', tall: true, title: t.お知らせ, body: BoxNews.days(L).map(function (g) {
+      return '<section><h3>' + e(BoxNews.day(g.d)) + '</h3>' + g.list.map(function (n) {
+        return '<h4>' + e(n.id === 'party' ? t.全体 : BoxGames.byId(n.id).name) + '</h4><ul>' + n.plain.map(function (s) { return '<li>' + e(s) + '</li>'; }).join('') + '</ul>' +
+          (n.care || []).map(function (s) { return '<p class="v2-bx-care"><b>' + e(t.大事な) + '</b>' + e(s) + '</p>'; }).join('');
+      }).join('') + '</section>';
+    }).join('') });
   }
   /** PC の、左の下に出すキーの説明 */
   function keys() {
@@ -191,8 +203,8 @@
           '</div><div class="v2-bx-view" data-box-det>' + det(v) + '</div><div class="v2-bx-foot">' + whoP + '</div></div>'
       : V.brandHtml() + '<div class="v2-in is-noband v2-bx-sp" data-box-form="sp">' + toTitle + V.cornerHtml({}) + hd + '<div class="v2-bx-backs" data-box-back>' + back(v) + '</div>' + find(v) + st +
           '<div class="v2-bx-scroll" data-box-scroll>' + ls + '<div class="v2-bx-foot">' + whoP + '</div></div></div>';
-    return V.bgHtml() + body + V.scrimHtml() + sheet(v) + V.scrimHtml(true);
+    return V.bgHtml() + body + V.scrimHtml() + sheet(v) + news() + V.scrimHtml(true);
   }
   return { shell: shell, title: title, list: list, strip: strip, back: back, who: who, det: det, panel: panel, count: count, narrowed: narrowed,
-    find: find, none: none, sheet: sheet, keys: keys, shot: shot };
+    find: find, none: none, sheet: sheet, news: news, keys: keys, shot: shot };
 });

@@ -20,6 +20,8 @@
 <script src="/js/box-phrase.js" data-in="p,#book,#how"></script>
 <!-- 遊ばれた数（名前は送らない）と「どうだった？」。docs/箱に入れるゲームの決まり.md -->
 <script src="/js/box-count.js" data-game="ketachigai" data-save="ketachigai.v1"></script>
+<!-- 更新のお知らせ（文は、全部この1枚にある） -->
+<script src="/js/box-news.js" data-game="ketachigai" data-save="ketachigai.v1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 :root{color-scheme:light;--paper:#e6e7e1;--ink:#1b1a18;--mat:#1c6a55;--red:#e2331b;--yellow:#ffd60a;--blue:#1748dc}
@@ -126,6 +128,7 @@ dialog::backdrop{background:rgba(12,34,27,.72)}
 <div id="top">
   <button class="lab" id="openbook" type="button">スクラップ帳<b id="bookcount">0</b></button>
   <button class="lab" id="mute" type="button">音 あり</button>
+  <button class="lab" type="button" data-box-news data-box-news-new>号外<b>新</b></button>
 </div>
 <button class="lab" id="boxhome" type="button" data-box-home>あつまれへ</button>
 <button class="lab" id="openhow" type="button">遊び方</button>
@@ -162,7 +165,7 @@ dialog::backdrop{background:rgba(12,34,27,.72)}
 <dialog id="book" aria-labelledby="bookh">
   <header><h2 id="bookh">スクラップ帳</h2><button class="lab" id="closebook" type="button">とじる</button></header>
   <p id="booklead"></p>
-  <div id="opts"><button class="lab" id="mute2" type="button">音 あり</button><button class="lab" id="buzz" type="button">ふるえ あり</button></div>
+  <div id="opts"><button class="lab" id="mute2" type="button">音 あり</button><button class="lab" id="buzz" type="button">ふるえ あり</button><button class="lab" type="button" data-box-news>号外（お知らせ）</button></div>
   <h3>はさみ</h3>
   <div id="skins"></div>
   <h3>数の字がかくれていることば</h3>

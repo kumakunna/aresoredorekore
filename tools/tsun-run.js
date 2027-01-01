@@ -15,9 +15,11 @@ let bad = 0;
 
 function play(o, name) {
   const t0 = Date.now(), R = (n) => { o.r = (o.r * 48271 + 11) % 2147483647; return o.r % n; }; o.r = o.seed * 7919 + 13; let s = new Sim(Object.assign({}, BASE, o)), i = 0, top = 0, modes = {}, last = [0, 0], why = ''; s.started = true; s.step(0, 0);
-  const ng = (m) => { why = m; };
+  const ng = (m) => { why = m; }, 印 = () => [s.kills, s.lv, Math.max(1, Math.round(s.hp)), s.weapons.length, s.items.length, s.pending].join(); let boss = 0;
+  /** 途中で閉じて、「つづきから」で開く。数と、えらんでいる途中だったことが、もどるか */
+  const 開き直す = () => { if (o.daily) return; const a = 印(), m = s.mode, run = JSON.parse(JSON.stringify(s.save())); s = new Sim(Object.assign({}, BASE, o, { load: run })); s.started = true; s.near(s.x, s.y, 3, () => {}); const b = 印(); if (a !== b) ng('保存の前 ' + a + ' と後 ' + b); for (let k = 0; k < 90 && s.mode === 'play' && k < (m === 'play' ? 1 : 90); k++) s.step(0, 0); if (m !== 'play' && s.mode !== m) ng('「' + m + '」の途中で閉じたら「' + s.mode + '」になった'); modes.reopen = (modes.reopen || 0) + 1; };
   for (; i < 60 * SEC && !why; i++) {
-    s.ev.forEach((e) => { modes[e.k] = (modes[e.k] || 0) + 1; }); s.ev.length = 0;
+    s.ev.forEach((e) => { modes[e.k] = (modes[e.k] || 0) + 1; }); s.ev.length = 0; if (/pick|nari|snack/.test(s.mode) && R(7) === 0) { 開き直す(); if (why) break; }
     if (s.mode === 'pick') { if (!s.pick3 || !s.pick3.length) { ng('選ぶ札が無い'); break; } if (s.rolls > 0 && R(5) === 0 && s.reroll) s.reroll(); s.take(s.pick3[R(s.pick3.length)]); continue; }
     if (s.mode === 'nari') { const L = s.promotable(); if (!L.length) { ng('成れる駒が無い'); break; } s.promote(L[R(L.length)].id); continue; }
     if (s.mode === 'snack') { if (!s.snack2 || !s.snack2.length) { ng('おやつが無い'); break; } s.takeSnack(s.snack2[R(s.snack2.length)]); continue; }
@@ -30,8 +32,9 @@ function play(o, name) {
     if (!isFinite(s.x + s.y + s.hp + s.xp + s.pts + s.kills)) ng('数がこわれた ' + [s.x, s.y, s.hp, s.xp, s.pts, s.kills].join()); if (s.stand.length > D.STAND) ng('駒台が ' + s.stand.length + '枚'); if (s.weapons.length > D.SLOTS.weapon || s.items.length > D.SLOTS.item) ng('持てる数をこえた'); if (!s.endless && s.kills > s.stage.total + 3000) ng('たおした数が多すぎる ' + s.kills);
     if (s.boss && s.mode === 'play' && !(s.eh[s.boss.i] > 0)) ng('ボスをたおしたのに、終わらない');
     if (i % 3600 === 0) { if (i && s.mode === 'play' && !s.boss && s.kills === last[0] && s.n === last[1]) ng('1分、何も変わらない'); last = [s.kills, s.n]; }
-    // ときどき、保存して開き直す
-    if (i % 7200 === 7199 && s.mode === 'play' && !s.boss && !o.daily) { const a = [s.kills, s.lv, Math.max(1, Math.round(s.hp)), s.weapons.length, s.items.length].join(), run = JSON.parse(JSON.stringify(s.save())); s = new Sim(Object.assign({}, BASE, o, { load: run })); s.started = true; s.near(s.x, s.y, 3, () => {}); const b = [s.kills, s.lv, Math.round(s.hp), s.weapons.length, s.items.length].join(); if (a !== b) ng('保存の前 ' + a + ' と後 ' + b); s.step(0, 0); modes.reopen = (modes.reopen || 0) + 1; }
+    // ときどき、保存して開き直す（ボス戦の途中でも）
+    if (i % 7200 === 7199 && s.mode === 'play') 開き直す();
+    if (s.boss && !boss && s.arena && s.arena.t > 20) { boss = 1; 開き直す(); if (!why && !s.boss) { for (let k = 0; k < 120 && !s.boss; k++) s.step(0, 0); if (!s.boss) ng('ボス戦の途中で閉じたら、ボスがいない'); } }
   }
   if (!why && GOD && !s.endless && s.mode !== 'won') why = SEC + '秒たっても、終わらない（' + s.mode + '・のこり' + s.left() + '）'; if (why) bad++;
   console.log((why ? '❌ ' + why + ' … ' : '✅ ') + name + '：' + s.mode + '・' + Math.round(s.t) + '秒・' + s.kills + '枚・Lv' + s.lv + '・同時に' + top + '枚・王手' + s.escapes + (modes.reopen ? '・開き直し' + modes.reopen : '') + '（' + ((Date.now() - t0) / 1000).toFixed(0) + '秒で）');

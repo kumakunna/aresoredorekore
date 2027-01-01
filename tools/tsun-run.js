@@ -32,8 +32,8 @@ function play(o, name) {
     if (!isFinite(s.x + s.y + s.hp + s.xp + s.pts + s.kills)) ng('数がこわれた ' + [s.x, s.y, s.hp, s.xp, s.pts, s.kills].join()); if (s.stand.length > D.STAND) ng('駒台が ' + s.stand.length + '枚'); if (s.weapons.length > D.SLOTS.weapon || s.items.length > D.SLOTS.item) ng('持てる数をこえた'); if (!s.endless && s.kills > s.stage.total + 3000) ng('たおした数が多すぎる ' + s.kills);
     if (s.boss && s.mode === 'play' && !(s.eh[s.boss.i] > 0)) ng('ボスをたおしたのに、終わらない');
     if (i % 3600 === 0) { if (i && s.mode === 'play' && !s.boss && s.kills === last[0] && s.n === last[1]) ng('1分、何も変わらない'); last = [s.kills, s.n]; }
-    // ときどき、保存して開き直す（ボス戦の途中でも）
-    if (i % 7200 === 7199 && s.mode === 'play') 開き直す();
+    // ときどき、保存して開き直す
+    if (i % 7200 === 7199 && s.mode === 'play' && !s.boss) 開き直す();      // ボス戦は、つぎの行で1回だけ（開き直すたびに、ボスがはじめからになる）
     if (s.boss && !boss && s.arena && s.arena.t > 20) { boss = 1; 開き直す(); if (!why && !s.boss) { for (let k = 0; k < 120 && !s.boss; k++) s.step(0, 0); if (!s.boss) ng('ボス戦の途中で閉じたら、ボスがいない'); } }
   }
   if (!why && GOD && !s.endless && s.mode !== 'won') why = SEC + '秒たっても、終わらない（' + s.mode + '・のこり' + s.left() + '）'; if (why) bad++;

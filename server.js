@@ -359,8 +359,10 @@ require('./kamikiri-room').mountKamikiri(app, io, { onTeam: (r) => kamikiriRank.
 require('./kamikiri-save').mountKamikiriSave(app, { db });
 // 指示80 束2：箱に入れたゲーム（ガコン・ケタちがい…）の記録の控えを預かる（box-save.js）。ログインは要らない。人の名前は置かない
 require('./box-save').mountBoxSave(app, { db });
+// v3.1 段階1：箱のゲームが、どれだけ遊ばれたかを数える（play-count.js）。日ごとの合計だけで、だれの分かは分からない。くまくん本人の分は数えない
+const plays = require('./play-count').mountPlayCount(app, { db, skip: (req) => { const u = req.session && req.session.userId; return !!u && !!io.fesRoleOf && io.fesRoleOf(u) === 'owner'; } });
 // 指示80：くまくんだけの画面（/kanri）。登録を閉める・荒らした人を止める・パスワードを作り直す
-require('./kanri-routes').mountKanri(app, io, { accounts });
+require('./kanri-routes').mountKanri(app, io, { accounts, plays });
 
 // 指示68-1：落ちた時の記録に、その時の版を残す（落ちる振る舞いは今のまま：記録してから終わる）
 const APP_VERSION = require('./public/js/version.js');

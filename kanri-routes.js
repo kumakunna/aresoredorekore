@@ -1,6 +1,6 @@
 // kanri-routes.js — くまくんだけの画面 /kanri（指示80）
 //
-//   GET  /kanri              … 登録の形・いまの部屋の数・アカウントの一覧
+//   GET  /kanri              … 登録の形・いまの部屋の数・箱のゲームが遊ばれた数（?from=2027-01-20 で、その日から。play-count.js）・アカウントの一覧
 //   POST /api/kanri/lock     … { on:true } 登録に合言葉がいる形にする（新しい合言葉を作る）／{ on:false } だれでもにもどす
 //   POST /api/kanri/stop     … { id, on:true } アカウントを止める（ログインを切り、開いている部屋をとじる）／{ id, on:false } もどす
 //   POST /api/kanri/password … { id } パスワードを忘れた人に、新しいパスワードを作る（この返事で1回だけ見せる）
@@ -11,6 +11,7 @@
 'use strict';
 
 const { namesPage } = require('./fes-routes');
+const { playHtml } = require('./play-count');
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const cut = (v) => { const a = Array.from(String(v)); return a.length > 40 ? a.slice(0, 40).join('') + '…' : a.join(''); };   // 前の決まりで作った、とても長い名前のため
@@ -63,6 +64,7 @@ function mountKanri(app, io, opts) {
         ? '<p>いま：<b>合言葉がいる</b></p><p class="code">' + esc(code) + '</p><button data-act="lock" data-on="0">だれでもにもどす</button><button data-act="lock" data-on="1">合言葉を新しくする</button>'
         : '<p>いま：<b>だれでも登録できる</b></p><button class="on" data-act="lock" data-on="1">合言葉がいる形にする</button><p>荒らされた時に押す。いまあるアカウントと部屋は、そのまま使える。</p>') + '</div>' +
       '<div class="box"><h2>いまの数</h2><p>部屋 ' + io.hostGate.count() + '・アカウント ' + n.all + '（この24時間に ' + n.day + '）</p></div>' +
+      (opts.plays ? playHtml(opts.plays, String(req.query.from || '')) : '') +
       '<div class="box"><h2>アカウント</h2><form class="flt" method="get" action="/kanri"><input type="search" name="q" value="' + esc(word) + '" placeholder="名前で検索"><button>さがす</button></form>' +
       '<ul class="ac">' + rows.map((u) => '<li' + (u.stopped_at ? ' class="off"' : '') + '><b>' + esc(cut(u.username)) + '</b>' +
         '<small>' + (u.display_name && u.display_name !== u.username ? '見せる名前：' + esc(cut(u.display_name)) + '・' : '') + when(u.created_at) + ' に作った・部屋 ' + io.hostGate.count(u.id) + (roleOf(u.id) ? '・係' : '') + (u.stopped_at ? '・<b>止めている</b>' : '') + '</small>' +

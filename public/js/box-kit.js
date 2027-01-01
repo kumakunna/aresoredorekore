@@ -35,6 +35,7 @@
   function home() { location.href = '/?box=' + id; }
   function share() {
     var url = location.origin + '/' + id + '/', touch = matchMedia('(pointer:coarse)').matches;
+    if (window.BoxCount) window.BoxCount.share();      // 何回共有されたかだけを数える（box-count.js）
     if (navigator.share && touch) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
     var ok = function () { toast('リンクを写しました'); }, ng = function () { toast(url.replace(/^https?:\/\//, '')); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, ng); else ng();

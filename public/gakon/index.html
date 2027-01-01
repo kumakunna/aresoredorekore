@@ -65,6 +65,8 @@ b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}p{word-break:auto-phrase}/* 文�
 #app[data-step=press] #here{display:block}#app[data-step=shelf] #sl0,#app[data-step=up] #subs [data-d=up]{animation:lit .5s ease-in-out infinite alternate}#app[data-step=up] #subs{overflow:visible}
 #ask{position:fixed;z-index:6;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:0 14px;pointer-events:none;--bxask-bg:var(--panel);--bxask-ink:var(--ink);--bxask-btn:var(--cell)}
 #ask .bxask{border-radius:16px;box-shadow:0 0 0 3px var(--body),0 8px 24px #0b123880}#ask .bxask button{border-radius:10px}
+body:has(.bxask) #panel{padding-bottom:140px}      /* 札の下に、品物がかくれたままにならないように（いちばん下まで送れる） */
+@media (max-width:599px) and (max-height:700px){#ask{top:calc(88px + env(safe-area-inset-top,0px));bottom:auto}body:has(.bxask) #panel{padding-bottom:28px}}      /* たてが短い画面では、品物のならぶ所がせまい。空の所（絵の上）へ */
 @media (min-width:940px){#ask{left:auto;right:24px;bottom:24px;width:400px}}
 #stage{position:relative;overflow:hidden;background:#0b1238;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #cv{image-rendering:pixelated;display:block;cursor:pointer;outline-offset:-4px}
@@ -114,7 +116,7 @@ b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}p{word-break:auto-phrase}/* 文�
 #side{display:contents}#tabs{grid-area:1/2;margin:0;border-radius:12px;padding:5px;align-self:stretch}#subs{grid-area:2/2;align-self:start}#panel{grid-area:2/2/5/3;margin-top:54px;border-radius:14px 14px 0 0;padding:16px 18px 30px}
 #tabs button{grid-auto-flow:column;gap:8px;font-size:15px;justify-content:center;align-items:center}#tabs .dot{right:8px;top:4px}}
 /* スマホを横にした時も、左に自販機・右に商品 */
-@media (min-width:600px) and (max-width:939px) and (max-height:480px){#app{grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:0 10px;padding:6px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}#stage{margin-bottom:8px}#tabs button{min-height:44px;gap:5px;font-size:13px}#tabs .dot{right:2px;top:0}#tabs .px{width:18px;height:18px}#panel{padding:10px 12px 20px}.in-box #top{padding-right:10px}.in-box #yen{font-size:25px}.in-box #rate{font-size:15px}.in-box #caps{font-size:14px}.in-box #clock{font-size:13px}#toasts{max-width:calc(100% - 16px)}#ask{left:auto;right:10px;bottom:10px;width:380px}}
+@media (min-width:600px) and (max-width:939px) and (max-height:480px){#app{grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:0 10px;padding:6px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}#stage{margin-bottom:8px}#tabs button{min-height:44px;gap:5px;font-size:13px}#tabs .dot{right:2px;top:0}#tabs .px{width:18px;height:18px}#panel{padding:10px 12px 20px}.in-box #top{padding-right:10px}.in-box #yen{font-size:25px}.in-box #rate{font-size:15px}.in-box #caps{font-size:14px}.in-box #clock{font-size:13px}#toasts{max-width:calc(100% - 16px)}#ask{right:auto;left:max(8px,env(safe-area-inset-left));top:82px;bottom:auto;width:44%;box-sizing:border-box;padding:0 12px}body:has(.bxask) #panel{padding-bottom:20px}}
 /* パネルの中身 */
 .lead{color:var(--sub);font-size:14px;margin-bottom:10px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.boxrow{display:none;margin-bottom:8px}.in-box .boxrow{display:flex}.sp{flex:1}
@@ -2734,7 +2736,7 @@ let cameT = 0, askT = 0;
 // 数えるのは「来て、何か押した」。30分あいたら、つぎの1回（終わりの無いゲームなので、終わりは数えない）
 function played() { const t = Date.now(); if (window.BoxCount && t - cameT > 18e5) BoxCount.start(); cameT = actT = t; AC.touch(); }
 /** 「どうだった？」は、開いてすぐ（「おかえりなさい」を閉じた後）に1回だけ試す */
-function askOnce() { if (askT || !window.BoxCount || $('#modal.on') || $('#intro.on')) return; askT = 1; BoxCount.ask($('#ask'), 3); }
+function askOnce() { if (askT || STEP || !window.BoxCount || $('#modal.on') || $('#intro.on')) return; askT = 1; BoxCount.ask($('#ask'), 3); }
 /* how：true アカウントにも・'end' 閉じる時（返事を待たない） */
 function saveNow(how) { if (!S || !RT.ready || HOLD || AWAY) return; if (!free()) return away(); store.set(SAVE_KEY, pack()); if (how === 'end') AC.end(); else if (how) AC.push(); }
 

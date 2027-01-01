@@ -53,6 +53,7 @@ body[data-state=title] #openhow{display:block}
 #ask{position:fixed;z-index:1;left:0;right:0;top:calc(var(--oy,0px) + 78px*var(--s,1));padding:0 14px;pointer-events:none;--bxask-bg:#fff;--bxask-ink:var(--ink);--bxask-btn:var(--paper)}
 #ask .bxask{border:1.6px solid var(--ink);box-shadow:3px 4px 0 rgba(4,28,20,.5)}
 body:not([data-state=title]) #ask{display:none}
+.side #ask{right:auto;top:14px;width:var(--ox);box-sizing:border-box;padding:0 10px}.side #ask .bxask div{grid-template-columns:1fr}      /* 横にしたスマホ：紙面の左どなりへ、たてに */
 #go{position:fixed;display:none;left:calc(var(--ox,0px) + 106px*var(--s,1));top:calc(var(--oy,0px) + 486px*var(--s,1));width:calc(160px*var(--s,1));height:calc(168px*var(--s,1));background:none;border:0;pointer-events:none;color:transparent;font-size:1px}
 body[data-state=title] #go{display:block}
 /* 結果の下 */

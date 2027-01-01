@@ -108,12 +108,12 @@ function phone(o) {
   await r.test('8 「どうだった？」は、1台で1回だけ。負けた直後・遊んでいる間・3回より前には出ない', async () => {
     const p = await phone().open(), ask = () => p.C.ask(p.host); p.play(1); p.play(1); p.clock.t += 3600000; assertEqual(ask(), false, '2回'); p.play(1); assertEqual(ask(), false, '終わった直後');
     p.clock.t += 59000; assertEqual(ask(), false, '59秒'); p.C.start(); p.clock.t += 120000; assertEqual(ask(), false, '遊んでいる間'); p.C.quit(); assertEqual(ask(), true, '1分たって、題の画面'); assertEqual(ask(), false, '2つ出た');
-    assertEqual([...p.host.querySelectorAll('button')].map((b) => b.textContent).join(), 'おもしろい,ふつう,つまらない,×', '字'); p.leave(); assert(/ ask$/.test(p.kinds()), '見せたことを数えていない'); p.host.querySelector('[data-v="2"]').click(); p.leave(); assertEqual(p.kinds(), 'feel:2', '押した物'); assertEqual(p.host.textContent, 'ありがとう', 'お礼');
+    assertEqual([...p.host.querySelectorAll('button')].map((b) => b.textContent).join(), 'おもしろい,ふつう,つまらない,×', '字'); p.leave(); assert(/ ask$/.test(p.kinds()), '見せたことを数えていない'); p.host.querySelector('[data-v="1"]').click(); p.host.querySelector('.x').click(); p.leave(); assert(p.kinds() === '' && p.host.querySelectorAll('button').length === 4, '出たのと同時に押した指を、答えと数えた'); p.clock.t += 800; p.host.querySelector('[data-v="2"]').click(); p.leave(); assertEqual(p.kinds(), 'feel:2', '押した物'); assertEqual(p.host.textContent, 'ありがとう', 'お礼');
     await p.open(); assertEqual(ask(), false, '開き直したら、また出た'); p.clock.t += 30 * DAY; await p.open(); assertEqual(ask(), false, 'ひと月あとに、また出た');
     const q = await phone().open(); q.play(1); q.play(1); q.play(1); q.clock.t += DAY; await q.open(); assertEqual(q.C.ask(q.host), true, '次に開いた時'); q.C.start(); assertEqual(q.host.children.length, 0, '始めたら消える'); q.C.end(1); q.clock.t += 120000; assertEqual(q.C.ask(q.host), false, '押さなくても、二度と出ない');
   });
   await r.test('9 画面が送る物は、全部サーバーが受け取る形。サーバーの表に、使っていない物がない', async () => {
-    const s = createPlayCount(new Database(':memory:')), p = await phone().open(), L = []; p.play(0); p.play(9); p.play(); p.C.share(); p.clock.t += 2 * DAY; p.C.ask(p.host); p.host.querySelector('[data-v="3"]').click(); p.play(5); p.leave(); L.push(...p.took());
+    const s = createPlayCount(new Database(':memory:')), p = await phone().open(), L = []; p.play(0); p.play(9); p.play(); p.C.share(); p.clock.t += 2 * DAY; p.C.ask(p.host); p.clock.t += 800; p.host.querySelector('[data-v="3"]').click(); p.play(5); p.leave(); L.push(...p.took());
     for (const e of L) assertEqual(s.add('kamikiri', [e]), 1, 'サーバーが捨てた：' + JSON.stringify(e)); assertEqual([...new Set(L.map((e) => e[0]))].sort().join(), Object.keys(KINDS).sort().join(), '種類');
   });
   r.finish();

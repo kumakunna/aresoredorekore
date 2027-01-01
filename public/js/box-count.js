@@ -86,10 +86,10 @@
         '.bxask button:focus-visible{outline:3px solid currentColor;outline-offset:2px}.bxask .x{position:absolute;right:0;top:0;width:44px;height:44px;min-height:0;background:none;font-size:20px;font-weight:400}';
       document.head.appendChild(st);
     }
-    var box = card = document.createElement('div'); box.bxStay = !!from; box.className = 'bxask'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'どうだった？');
+    var born = Date.now(), box = card = document.createElement('div'); box.bxStay = !!from; box.className = 'bxask'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'どうだった？');
     box.innerHTML = '<p>ここまで遊んで、どうだった？</p><div><button type="button" data-v="3">おもしろい</button><button type="button" data-v="2">ふつう</button><button type="button" data-v="1">つまらない</button></div><button type="button" class="x" aria-label="とじる">×</button>';
     box.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+      var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (Date.now() - born < 700) return;      // 出たのと同時に押した指は、答えではない
       if (b.dataset.v) { add('feel', +b.dataset.v, S.c); box.innerHTML = '<p>ありがとう</p>'; setTimeout(function () { box.remove(); }, 1400); } else box.remove();
     });
     host.appendChild(box); return true;

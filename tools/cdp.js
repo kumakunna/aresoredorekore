@@ -151,7 +151,8 @@ async function launch(opt) {
       /** 要素の真ん中を本物のタップで押す */
       async tap(sel) {
         const c = await dev.ev('(function(){var e=document.querySelector(' + JSON.stringify(sel) + ');' +
-          'if(!e) return null; e.scrollIntoView({block:"center"}); var r=e.getBoundingClientRect();' +
+          'if(!e) return null; var h=[]; for(var p=e.parentElement;p;p=p.parentElement) if(getComputedStyle(p).overflowY==="hidden") h.push([p,p.scrollTop]);' +
+          'e.scrollIntoView({block:"center"}); h.forEach(function(c){c[0].scrollTop=c[1];}); var r=e.getBoundingClientRect();' +   // 指では送れない箱（overflow:hidden）は、道具も送らない（落とし穴63）
           'return {x:r.left+r.width/2, y:r.top+r.height/2};})()');
         if (!c) throw 古い入口なら(new Error(name + '：押すものが見つかりません ' + sel), sel);
         await sleep(80);

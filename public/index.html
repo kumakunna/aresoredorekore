@@ -5038,8 +5038,9 @@
   .v2 .v2-scrim.is-dlg{z-index:40;}
   .v2 .v2-sheet{position:absolute;left:0;right:0;bottom:0;z-index:30;background:var(--wsheet);color:var(--wsheet-ink);border-radius:24px 24px 0 0;
     padding:10px 18px calc(20px + var(--v2-safe-b));display:flex;flex-direction:column;gap:14px;transform:translateY(105%);max-height:90%;
-    transition:transform var(--v2-move) var(--v2-ease);box-shadow:0 -10px 30px rgba(0,0,0,.18);}
-  .v2 .v2-sheet.is-open{transform:none;}
+    visibility:hidden;transition:transform var(--v2-move) var(--v2-ease),visibility var(--v2-move) steps(1,end);box-shadow:0 -10px 30px rgba(0,0,0,.18);}
+  /* 閉じている間は visibility:hidden。下に待っているだけだと、Tab キー・読み上げの指で中のボタンへ行けてしまい、ブラウザがそこを見せようとして画面ごと上へずれた（落とし穴63） */
+  .v2 .v2-sheet.is-open{transform:none;visibility:visible;transition:transform var(--v2-move) var(--v2-ease),visibility var(--v2-move) steps(1,start);}
   .v2 .v2-sheet.is-tall{height:90%;}
   .v2 .v2-grab{width:44px;height:5px;border-radius:3px;background:#C8C8C8;margin:0 auto;flex:none;}
   .v2 .v2-sh{display:flex;align-items:center;gap:10px;flex:none;}
@@ -5062,8 +5063,9 @@
   /* まん中のたずねる枠（とじる・出るの確認） */
   .v2 .v2-dlg{position:absolute;left:20px;right:20px;top:50%;z-index:41;transform:translateY(-46%) scale(.96);opacity:0;pointer-events:none;
     background:var(--wsheet);color:var(--wsheet-ink);border-radius:20px;padding:20px 18px 16px;display:flex;flex-direction:column;gap:14px;
-    transition:opacity var(--v2-move) var(--v2-ease),transform var(--v2-move) var(--v2-ease);}
-  .v2 .v2-dlg.is-open{opacity:1;transform:translateY(-50%) scale(1);pointer-events:auto;}
+    visibility:hidden;transition:opacity var(--v2-move) var(--v2-ease),transform var(--v2-move) var(--v2-ease),visibility var(--v2-move) steps(1,end);}
+  .v2 .v2-dlg.is-open{opacity:1;transform:translateY(-50%) scale(1);pointer-events:auto;visibility:visible;
+    transition:opacity var(--v2-move) var(--v2-ease),transform var(--v2-move) var(--v2-ease),visibility var(--v2-move) steps(1,start);}
   .v2 .v2-dlg-ttl{font-size:20px;font-weight:900;line-height:1.35;}
   .v2 .v2-dlg-txt{font-size:15px;font-weight:700;color:var(--wsheet-soft);line-height:1.6;}
   .v2 .v2-dlg .v2-btn.is-pri{background:#141414;color:#fff;}
@@ -5269,8 +5271,9 @@
   /* F4 前のゲームの感想：帯の上のふちから生えるカード。約5秒でたたんで、左下の「★ 感想」に */
   /* 指示71-5（68-0b C9）：帯の線とのすき間 4→12px（K5）・左右 12→18px（ほかと同じ） */
   .v2 .v2-pop{position:absolute;left:18px;right:18px;bottom:calc(var(--v2-bandh) + 12px);z-index:24;transform:translateY(calc(100% + 12px));opacity:0;pointer-events:none;
-    transition:transform var(--v2-move) var(--v2-ease),opacity var(--v2-move) var(--v2-ease);}
-  .v2 .v2-pop.is-open{transform:none;opacity:1;pointer-events:auto;}
+    visibility:hidden;transition:transform var(--v2-move) var(--v2-ease),opacity var(--v2-move) var(--v2-ease),visibility var(--v2-move) steps(1,end);}
+  .v2 .v2-pop.is-open{transform:none;opacity:1;pointer-events:auto;visibility:visible;
+    transition:transform var(--v2-move) var(--v2-ease),opacity var(--v2-move) var(--v2-ease),visibility var(--v2-move) steps(1,start);}
   /* 指示76 5-3（A14）：375×667 など背の低い画面では、感想の札が開いている間は「次の投票の候補」の段を隠す（札が候補と「★ 感想」にかぶっていた）。
      閉じれば候補はもどる。候補は投票の前の見せるだけの段で、押す物ではない */
   @media (max-height:700px){ .v2 .v2-in:has(~ .v2-pop.is-open) .v2-nexts{visibility:hidden;} }
@@ -6385,6 +6388,17 @@
   .v2 .v2-choice:active{transform:scale(.98);}
   .v2 .v2-choice:disabled{opacity:.6;}
   .v2 .v2-choice-k{font-family:var(--v2-en);font-size:16px;width:28px;height:28px;border-radius:50%;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;}
+  /* 2027-01-02（落とし穴62）：横にしたスマホでは3段目から下のコードと「C」の答え、50本にした時は低い画面の下の段が、画面の外に出て押せなかった。
+     盤だけを送れるようにする（ライフと時計は、いつも上に見えている）。シートも、入りきらない時は中を送れる。端の 4px は、選んでいるマスの光の輪が切れないため */
+  .v2 .v2-in.v2-play > *{flex:none;}
+  .v2 .v2-in.v2-play > .v2-bgrid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:4px;margin:-4px;}
+  .v2 .v2-qsheet{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;} .v2 .v2-qsheet > *{flex:none;}
+  @media (max-height:520px) and (orientation:landscape){
+    .v2 .v2-in.v2-play{gap:8px;padding-top:12px;} .v2 .v2-play .v2-pnum b{font-size:30px;} .v2 .v2-play .v2-pnum .v2-pnum-of{font-size:20px;}
+    .v2 .v2-play .v2-bgrid,.v2 .v2-play .v2-bgrid.is-c6{grid-template-columns:repeat(8,minmax(0,1fr));} .v2 .v2-play .v2-bcell{font-size:18px;border-radius:10px;}
+    .v2 .v2-qsheet{max-height:96%;gap:8px;} .v2 .v2-qsheet .v2-grab{display:none;} .v2 .v2-qsheet .v2-qtext{font-size:19px;line-height:1.35;}
+    .v2 .v2-qsheet .v2-choices{flex-direction:row;} .v2 .v2-qsheet .v2-choice{flex:1;min-width:0;min-height:56px;padding:4px 12px;font-size:16px;line-height:1.25;}
+  }
   /* TV */
   /* 札は2列×4段（QR を大きくしたため）。収まるよう、上下の間と札の段の間を詰める（指示68-0b） */
   .v2 .v2-tplay{display:flex;flex-direction:column;gap:18px;flex:1;min-height:0;}
@@ -16979,10 +16993,15 @@
   function vpLog(why){
     try{ var a = JSON.parse(localStorage.getItem(VP_LOG_KEY) || '[]'); a.push(vpSnap(why)); if(a.length > VP_LOG_MAX) a = a.slice(-VP_LOG_MAX); localStorage.setItem(VP_LOG_KEY, JSON.stringify(a)); }catch(e){}
   }
+  /** 画面そのもの（はみ出しを隠している箱）の中のずれ。指では送れないのに、ブラウザは「打つ所・焦点のある所を見せる」ために送ることがある（落とし穴63）。0 にもどして、もどしたら true */
+  function vpInner(){
+    var s = document.querySelector('.screen.v2.active'); if(!s || !s.scrollTop || getComputedStyle(s).overflowY !== 'hidden') return false;
+    s.scrollTop = 0; return true;
+  }
   function vpReset(){
     if(!vpV2() || vpTyping()) return false;
-    var vv = window.visualViewport;
-    if((window.scrollY || 0) === 0 && !(vv && vv.offsetTop)) return false;
+    var vv = window.visualViewport, inner = vpInner();
+    if((window.scrollY || 0) === 0 && !(vv && vv.offsetTop)) return inner;
     try{ window.scrollTo(0, 0); }catch(e){}
     return true;
   }

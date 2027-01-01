@@ -11,7 +11,7 @@
 // 検証用サーバー（tools/dev-server.js）を自分で立てて、終わったら止める。/dev-login は通らない＝本物のゲストのまま。
 'use strict';
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const { launch, sleep } = require('./cdp.js');
+const { launch, sleep } = require('./cdp.js'), { 届かない } = require('./reach.js');
 const ROOT = path.join(__dirname, '..'), argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i === -1 ? d : argv[i + 1]; };
 const PORT = +arg('port', 3041), CDP = +arg('cdp', 9341), JOBS = +arg('jobs', 6), ONLY = arg('only', ''), OUT = path.resolve(ROOT, arg('out', '.cache/guest-one')), LAPS = +arg('laps', 0), CLOCK = argv.includes('--clock'), SIZE = arg('size', ''), [幅, 高さ] = (SIZE || '390x844').split('x').map(Number);
@@ -47,20 +47,6 @@ const 進める = `(function(){
   return id;
 })()`;
 
-// 見えている押せる物のうち、指で送っても画面の中に来ない物。送る＝overflow が auto か scroll の親か、ページそのもの。（ほかの物の下になっている物は数えない：窓が出ている間は、後ろのボタンが全部そうなる）
-const 届かない = `(function(){
-  var id = ${今}, scr = document.getElementById(id); if (!scr) return [];
-  var root = document.scrollingElement, can = function(p){ var s = getComputedStyle(p); return p === root || p === document.body ? !/hidden|clip/.test(getComputedStyle(root).overflowY + getComputedStyle(document.body).overflowY) : /auto|scroll/.test(s.overflowY); };
-  return Array.prototype.filter.call(document.querySelectorAll('button,[role="button"],a[href],input,select'), function(e){
-    if (e.disabled || e.offsetParent === null || e.closest('[inert]') || getComputedStyle(e).visibility === 'hidden' || +getComputedStyle(e).opacity === 0) return false; var r0 = e.getBoundingClientRect(); return r0.width > 4 && r0.height > 4;
-  }).map(function(e){
-    var ch = [], p = e; while ((p = p.parentElement)) ch.push([p, p.scrollTop, p.scrollLeft]);
-    e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-    var stuck = ch.some(function(c){ return Math.abs(c[0].scrollTop - c[1]) > 1 && !can(c[0]); }), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    ch.forEach(function(c){ c[0].scrollTop = c[1]; c[0].scrollLeft = c[2]; });
-    return stuck || x < 0 || x > innerWidth || y < 0 || y > innerHeight ? id + '：画面の外「' + (e.id ? '#' + e.id + ' ' : '') + (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.className || '').replace(/\\s+/g, ' ').trim().slice(0, 24) + '」' : '';
-  }).filter(Boolean);
-})()`;
 
 (async () => {
   const 見た = new Map();      // 届かない物 → はじめて見つけたモード

@@ -39,5 +39,14 @@ function zOf(sel) {
     });
   });
 
+  // 2027-01-02（落とし穴63）：下に待っているだけ・すき通っているだけだと、Tab キーと読み上げは中のボタンへ行ける。実物の道のりは node tools/tab-walk.js
+  await r.test('閉じている引き出し・たずねる枠・感想のカード・ゲームのページは、visibility:hidden（見えないボタンに止まらない）。開いている間だけ visible', async () => {
+    const all = (sel) => Array.from(css.matchAll(new RegExp('(?:^|[}\\s])' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))).map((m) => m[1]).join(';');
+    ['.v2 .v2-sheet', '.v2 .v2-dlg', '.v2 .v2-pop', '.v2 .v2-ov'].forEach((s) => {
+      assert(/visibility:hidden/.test(all(s)), s + '：閉じている時に visibility:hidden');
+      assert(/visibility:visible/.test(all(s + '.is-open')), s + '.is-open：開いている時に visible');
+    });
+  });
+
   r.finish();
 })();

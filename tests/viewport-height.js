@@ -81,6 +81,18 @@ function rules(text) {
     });
   });
 
+  // 2027-01-02（落とし穴63）：ページの位置（scrollY）だけでなく、画面そのもの（はみ出しを隠している箱）の中のずれも、0 にもどす
+  await r.test('画面が変わった時・入力欄から外れた時に、画面の中のずれ（指ではもどせない）も 0 にもどす。打っている間は動かさない', async () => {
+    const H = require('./harness');
+    const { win, doc } = await H.launch({ url: 'http://localhost/?fes=1', fakeSocket: true, atEntry: true });
+    const scr = () => doc.querySelector('.screen.v2.active'), ずらす = () => { const s = scr(); s.style.overflowY = 'hidden'; s.scrollTop = 120; return s; };
+    win.goToScreen('scr-v2-home'); const s = ずらす(), inp = doc.createElement('input'); s.appendChild(inp);
+    inp.focus(); win.goToScreen('scr-v2-home'); await H.sleep(win, 200); assertEqual(s.scrollTop, 120, '打っている間は、そのまま（打つ所がキーボードに隠れないように、ずらしてある）');
+    inp.blur(); await H.sleep(win, 260); assertEqual(s.scrollTop, 0, '入力欄から外れたら、もどる');
+    inp.remove(); ずらす(); win.goToScreen('scr-v2-home'); await H.sleep(win, 60); assertEqual(scr().scrollTop, 0, '画面が変わった時も、もどる');
+    win.close();
+  });
+
   // (c) 起きる条件を探す記録：画面が変わるたびに 高さ・位置 をこの端末にだけ残す（最近50件・送らない）。#vplog で係が見る
   await r.test('(c) 画面が変わるたびに、高さと位置をこの端末に残す（最近50件まで）。#vplog で一覧が出て、とじられる。どこにも送らない', async () => {
     const H = require('./harness');

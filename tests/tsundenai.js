@@ -104,5 +104,11 @@ function 倍(s, v, what) { const m = /(\d(?:\.\d+)?)倍/.exec(s); assert(m, what
     もとは.mode = 'play'; もとは.hp = 50; もとは.kills = もとは.stage.total; t = 開く(もとは); assert(t.boss && t.eh[t.boss.i] === t.em[t.boss.i], 'ボス戦の途中で閉じたら、ボス戦のはじめから'); assert(/sim\.mode !== 'won' && sim\.mode !== 'lost' && !sim\.o\.daily/.test(fs.readFileSync(path.join(J, 'main.js'), 'utf8')), '閉じる時に、ボス戦でも保存する'); assert(/function away\(\) \{ if \(state === 'play' && sim && \(sim\.mode === 'won' \|\| sim\.mode === 'lost'\)\) \{ finish\(\); return; \}/.test(fs.readFileSync(path.join(J, 'main.js'), 'utf8')), '勝った直後に閉じても、勝ちが残る');
   });
 
+  await r.test('13 題：段位の札は、ボタンの列のいちばん上に置く（画面のまん中に浮かせると、低い画面で「あそぶ」にかぶさる・2027-01-02）', async () => {
+    const H = fs.readFileSync(path.join(G, 'index.html'), 'utf8'), C = fs.readFileSync(path.join(G, 'css/style.css'), 'utf8'); assert(/<div id="tmenu">\s*<div id="trank"><\/div>\s*<button class="wood main" id="bplay"/.test(H), 'ならび'); const base = C.slice(0, C.indexOf('@media(min-aspect') > 0 ? C.indexOf('@media(min-aspect') : C.length).match(/#trank\{[^}]*\}/)[0];
+    assert(!/position:absolute|top:/.test(base), base); assert(/@media\(max-height:700px\) and \(orientation:portrait\)\{#tmenu:has\(#bresume:not\(\[hidden\]\)\) #trank\{display:none\}\}/.test(C), '低い画面で「つづきから」もある時は、しまう');
+    assert(/setTimeout\(function \(\) \{ if \(state === 'play' && !flags\.started2\)/.test(fs.readFileSync(path.join(J, 'main.js'), 'utf8')), 'はじめの一言は、題の画面へもどっていたら言わない');
+  });
+
   r.finish();
 })();

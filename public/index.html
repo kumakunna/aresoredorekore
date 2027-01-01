@@ -34859,7 +34859,10 @@
     var open = Array.prototype.map.call(scr.querySelectorAll('.v2-sheet[data-v2-id].is-open:not([data-v2-state]), .v2-dlg[data-v2-id].is-open'), function(n){ return n.getAttribute('data-v2-id'); });
     var txt = Array.prototype.map.call(scr.querySelectorAll('[data-fes-text]'), function(n){ return n.value; });
     var focus = document.activeElement && scr.contains(document.activeElement) && document.activeElement.matches('[data-fes-text]');
+    // 爆弾解除の盤は、入りきらない時だけ送れる（50本・横にしたスマホ）。だれかが切るたびに描き直すので、送った所も残す（上へもどると、下のコードを押せない）
+    var 盤 = function(){ return scr.querySelector('.v2-bgrid'); }, 位置 = 盤() ? 盤().scrollTop : 0;
     return function(){
+      if(位置 && 盤()) 盤().scrollTop = 位置;
       open.forEach(function(id){ var n = scr.querySelector('[data-v2-id="' + id + '"]'); if(n && !n.classList.contains('is-open')) V2.open(n); });
       Array.prototype.forEach.call(scr.querySelectorAll('[data-fes-text]'), function(n, i){ if(txt[i] != null) n.value = txt[i]; if(focus && i === 0) n.focus(); });
     };

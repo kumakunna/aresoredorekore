@@ -31,7 +31,7 @@ function play(o, name) {
     if (s.boss && s.mode === 'play' && !(s.eh[s.boss.i] > 0)) ng('ボスをたおしたのに、終わらない');
     if (i % 3600 === 0) { if (i && s.mode === 'play' && !s.boss && s.kills === last[0] && s.n === last[1]) ng('1分、何も変わらない'); last = [s.kills, s.n]; }
     // ときどき、保存して開き直す
-    if (i % 7200 === 7199 && s.mode === 'play' && !s.boss && !o.daily) { const a = [s.kills, s.lv, Math.round(s.hp), s.weapons.length, s.items.length].join(), run = JSON.parse(JSON.stringify(s.save())); s = new Sim(Object.assign({}, BASE, o, { load: run })); s.started = true; s.near(s.x, s.y, 3, () => {}); const b = [s.kills, s.lv, Math.round(s.hp), s.weapons.length, s.items.length].join(); if (a !== b) ng('保存の前 ' + a + ' と後 ' + b); s.step(0, 0); modes.reopen = (modes.reopen || 0) + 1; }
+    if (i % 7200 === 7199 && s.mode === 'play' && !s.boss && !o.daily) { const a = [s.kills, s.lv, Math.max(1, Math.round(s.hp)), s.weapons.length, s.items.length].join(), run = JSON.parse(JSON.stringify(s.save())); s = new Sim(Object.assign({}, BASE, o, { load: run })); s.started = true; s.near(s.x, s.y, 3, () => {}); const b = [s.kills, s.lv, Math.round(s.hp), s.weapons.length, s.items.length].join(); if (a !== b) ng('保存の前 ' + a + ' と後 ' + b); s.step(0, 0); modes.reopen = (modes.reopen || 0) + 1; }
   }
   if (!why && GOD && !s.endless && s.mode !== 'won') why = SEC + '秒たっても、終わらない（' + s.mode + '・のこり' + s.left() + '）'; if (why) bad++;
   console.log((why ? '❌ ' + why + ' … ' : '✅ ') + name + '：' + s.mode + '・' + Math.round(s.t) + '秒・' + s.kills + '枚・Lv' + s.lv + '・同時に' + top + '枚・王手' + s.escapes + (modes.reopen ? '・開き直し' + modes.reopen : '') + '（' + ((Date.now() - t0) / 1000).toFixed(0) + '秒で）');

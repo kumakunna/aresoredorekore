@@ -166,7 +166,7 @@ async function 開く(o, w, h) {
     const t = await 開く(); const ins = t.win.boxProbe.inner(); assert(ins.length >= 6, '中のゲーム'); ins.forEach((g) => { assert(/^[ぁ-んー]+$/.test(g.yomi || ''), '「' + g.name + '」の読み'); assert(fs.existsSync(path.join(PUB, 'img', 'box', g.world + '.jpg')), '「' + g.name + '」の写真'); });
     BoxGames.GAMES.forEach((g) => assert(fs.existsSync(path.join(PUB, 'img', 'box', g.id + '.jpg')), '「' + g.name + '」の写真')); t.win.close();
     const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), js = code(fs.readFileSync(path.join(PUB, 'js', 'v2-box.js'), 'utf8')); BoxGames.GAMES.concat([BoxGames.PARTY]).forEach((g) => { assert(js.indexOf(g.name) === -1, 'v2-box.js に「' + g.name + '」'); assert(code(fs.readFileSync(path.join(PUB, 'js', 'ui-text.js'), 'utf8')).split('BOX = {')[1].split('\n  };')[0].indexOf(g.name) === -1, 'ui-text.js の BOX に「' + g.name + '」'); });
-    assert(!/\b(alert|confirm|prompt)\(/.test(js), 'ブラウザの枠を使わない'); assert(!/rel="manifest"|serviceWorker/.test(HTML), '本体に manifest と service worker を置かない');
+    assert(!/\b(alert|confirm|prompt)\(/.test(js), 'ブラウザの枠を使わない'); assert(!/serviceWorker/.test(HTML), '本体に service worker を置かない（古い画面が残る元になる。v3.1 でアプリにできるようにした時も、置いていない）');
   });
 // ===================== 束4：タイトルと動き =====================
   const 動 = (o) => Object.assign({ move: true }, o || {}), タイトル = (t) => $(t, '[data-box-title]'), 幕 = (t) => t.doc.querySelectorAll('[data-box-veil]').length;

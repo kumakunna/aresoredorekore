@@ -607,6 +607,14 @@
   // ===== 第43弾：設定の文言 =====
   // **できないことではなく、できることを言う**（第40弾のトーン）。
   // 「まだ〜していません」は事実だが、そこで終わると読んだ人の手が止まる
+  // ===== v3.1：アプリにする =====
+  var APP = {
+    行: 'アプリにする',
+    補足: 'ホーム画面から、すぐ開ける',
+    iPhone: 'ホーム画面に入れる',
+    iPhoneのやり方: 'Safari で開いて、共有のボタン（四角から矢印が出ている絵。見えない時は「…」の中）を押して、「ホーム画面に追加」をえらぶと入ります。'
+  };
+
   var SET = {
     // 部屋にいて、まだゲームが決まっていない時。
     // 端末が最後に選んだものを出すと嘘になるので、決まっていないと正直に言う
@@ -1402,7 +1410,7 @@
    */
   var CONTACT = { 前: 'お問い合わせ：', メール: 'ryouta.vantan.0719@gmail.com' };
 
-  return { WORDS: WORDS, CONTACT: CONTACT, BANNED: BANNED, JARGON: JARGON, MSG: MSG, KEPT: KEPT, SHELF: SHELF, SET: SET, HOME: HOME,
+  return { WORDS: WORDS, CONTACT: CONTACT, BANNED: BANNED, JARGON: JARGON, MSG: MSG, KEPT: KEPT, SHELF: SHELF, APP: APP, SET: SET, HOME: HOME,
            TITLES: TITLES, TIMER: TIMER, BOMB: BOMB, TUTORIAL: TUTORIAL, LEAVE: LEAVE,
            WAY: WAY, ENTRY: ENTRY, ROLE: ROLE, RULES: RULES, NOW: NOW, TOPIC: TOPIC, TIERS: TIERS, PAUSE: PAUSE,
            AUTH: AUTH, V2: V2, FES: FES, ONAJI: ONAJI, PITTARI: PITTARI, SOROE: SOROE, QUIZ2: QUIZ2, BOX: BOX };

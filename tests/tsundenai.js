@@ -89,5 +89,12 @@ function 倍(s, v, what) { const m = /(\d(?:\.\d+)?)倍/.exec(s); assert(m, what
     const x = 記録(JSON.stringify({ v: 1, pts: 500, n: 3, opt: { bgm: 2 } })); assertEqual([x.S.d.pts, x.S.d.n, x.S.d.opt.bgm, x.S.d.opt.se].join(), '500,3,2,8', '前の記録'); x.S.wipe(); assertEqual([x.S.d.pts, x.S.d.opt.bgm].join(), '0,2', '消しても、音の大きさは残る'); assertEqual(JSON.parse(x.m['tsundenai.v1']).pts, 0, '書いてある');
   });
 
+  await r.test('11 王手から逃げた時の衝撃でボスがたおれたら、そのまま勝ちになる（ボスがいないまま、終わらなくなっていた・2027-01-02）', async () => {
+    const 王手まで = (boss) => { const s = new Sim({ stage: 0, diff: 1, style: 0, seed: 7, view: [10, 21.6], polish: {}, body: {}, oldOk: [], roll: 0, snacks: 2 }); s.started = true; if (boss) s.kills = s.stage.total; for (let i = 0; i < 1200 && (boss ? !s.boss : i < 300); i++) { if (s.mode === 'pick') s.take(s.pick3[0]); s.step(0, 0); } if (boss) { const b = s.boss.i; s.ex[b] = s.x + 1.5; s.ey[b] = s.y; s.eh[b] = 5; } s.mode = 'play'; s.hp = 1; s.inv = s.wallT = 0; s.hurt(50, 'gyoku'); assertEqual(s.mode, 'mate', '王手'); const e = s.mate.exits[0]; s.mateMove(e[0], e[1]); return s; };
+    const s = 王手まで(true); assertEqual(s.mode, 'won', '衝撃で、ボスがたおれた'); s.hold(); assertEqual(s.mode, 'hold', 'ため'); assertEqual(s.release(), 'won', 'もどった先'); for (let i = 0; i < 180; i++) s.step(0, 0); assert(s.mode === 'won' && s.wonT > 2, '勝ったあとの時間が進む ' + s.mode + s.wonT);
+    const t = 王手まで(false); t.hold(); assertEqual(t.release(), 'play', 'ふつうに逃げた時は、つづく');
+    const M = fs.readFileSync(path.join(J, 'main.js'), 'utf8'); assert(!/sim\.mode\s*=[^=]/.test(M), '画面の側（main.js）は、進みぐあいを自分で書きかえない'); assert(/if \(ok\) \{ sim\.hold\(\)/.test(M) && /sim\.release\(\) === 'won'/.test(M), '逃げたあとの「ため」');
+  });
+
   r.finish();
 })();

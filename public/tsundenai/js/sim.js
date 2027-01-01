@@ -267,6 +267,8 @@
     var back = this.diff.id === 'hadaka' ? [0.22, 0.15, 0.1] : [0.5, 0.36, 0.25, 0.16]; this.hp = this.maxhp * back[Math.min(this.escapes, back.length - 1)]; this.escapes++; this.inv = 3; this.mode = 'play'; this.think = this.thinkMax; this.x += dx * 0.8; this.y += dy * 0.8; this.ox = this.x; this.oy = this.y; this.bound();
     this.note('escape', this.escapes); this.grid(); this.shock(5.5, 40 * this.scaleHp(), 11, 'escape'); this.ev.push({ k: 'escape', n: this.escapes, x: this.x, y: this.y }); return true;
   };
+  /** 王手から逃げたあとの「ため」。逃げた時の衝撃で、ボスがたおれていることがある。その時は、もどった先が「勝ち」（前は、いつも「遊んでいる」にもどしていて、ボスがいないまま終わらなくなった） */
+  P.hold = function () { this.held = this.mode; this.mode = 'hold'; }; P.release = function () { this.mode = this.held || 'play'; return this.mode; };
   P.lose = function (why) { if (this.mode === 'lost') return; this.mode = 'lost'; this.why = why; this.endAt = this.t; this.note('lose', this.lastHurt); this.pushEval(); this.ev.push({ k: 'lose' }); };
   P.winNow = function (i) { this.bossX = this.ex[i]; this.bossY = this.ey[i]; this.mode = 'won'; this.wonT = 0; this.kills++; this.byKind[this.ek[i]]++; this.endAt = this.t; this.remove(i); this.haz.length = 0; this.props.length = 0; this.note('win', 'gyoku'); this.ev01 = 0.99; this.pushEval(); this.ev.push({ k: 'win', x: this.bossX, y: this.bossY }); this.oilGot += 25; };
 

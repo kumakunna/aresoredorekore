@@ -62,5 +62,29 @@
     "from": "s.kills = q.kills | 0;",
     "to": "",
     "expect": "8 途中で保存した勝負"
+  },
+  {
+    "name": "逃げて勝った時も「遊んでいる」にもどす（終わらなくなる）",
+    "file": "public/tsundenai/js/sim.js",
+    "suite": "tests/tsundenai.js",
+    "from": "this.mode = this.held || 'play'; return this.mode;",
+    "to": "this.mode = 'play'; return this.mode;",
+    "expect": "11 王手から逃げた時"
+  },
+  {
+    "name": "えらんでいる途中で閉じた分を、忘れる",
+    "file": "public/tsundenai/js/sim.js",
+    "suite": "tests/tsundenai.js",
+    "from": "s.pending = clamp(q.pd | 0, 0, 20); ",
+    "to": "",
+    "expect": "12 えらんでいる途中"
+  },
+  {
+    "name": "王手の時に閉じると、まんたんにもどる",
+    "file": "public/tsundenai/js/sim.js",
+    "suite": "tests/tsundenai.js",
+    "from": "+q.hp > 0 ? +q.hp : s.maxhp * 0.3",
+    "to": "+q.hp || s.maxhp",
+    "expect": "12 えらんでいる途中"
   }
 ]

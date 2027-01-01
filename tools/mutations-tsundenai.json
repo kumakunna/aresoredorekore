@@ -1,0 +1,66 @@
+[
+  {
+    "name": "扇子の数だけ変えて、文を直し忘れる",
+    "file": "public/tsundenai/js/data.js",
+    "suite": "tests/tsundenai.js",
+    "from": "v: [0.12, 0.24, 0.38]",
+    "to": "v: [0.12, 0.24, 0.60]",
+    "expect": "1 道具の札"
+  },
+  {
+    "name": "歩の枚数だけ変える",
+    "file": "public/tsundenai/js/data.js",
+    "suite": "tests/tsundenai.js",
+    "from": "n: [1, 2, 2, 3, 4], dmg: [13, 13, 18, 20, 23]",
+    "to": "n: [1, 2, 2, 4, 4], dmg: [13, 13, 18, 20, 23]",
+    "expect": "2 駒の札"
+  },
+  {
+    "name": "組み合わせの数だけ変える",
+    "file": "public/tsundenai/js/data.js",
+    "suite": "tests/tsundenai.js",
+    "from": "guard: 0.35, slow: 0.10",
+    "to": "guard: 0.20, slow: 0.10",
+    "expect": "3 組み合わせ"
+  },
+  {
+    "name": "むずかしい言葉にもどす",
+    "file": "public/tsundenai/js/data.js",
+    "suite": "tests/tsundenai.js",
+    "from": "'スローが 1.2秒 長くなる'",
+    "to": "'長考が 1.2秒 長くなる'",
+    "expect": "4 札とボタン"
+  },
+  {
+    "name": "ふつうの敵を強くする",
+    "file": "public/tsundenai/js/data.js",
+    "suite": "tests/tsundenai.js",
+    "from": "{ id: 'hira', name: 'ふつう', note: '平手', hp: 1, dmg: 1,",
+    "to": "{ id: 'hira', name: 'ふつう', note: '平手', hp: 1, dmg: 1.1,",
+    "expect": "6 むずかしさの数"
+  },
+  {
+    "name": "「つづきから」で止まる形にもどす",
+    "file": "public/tsundenai/js/sim.js",
+    "suite": "tests/tsundenai.js",
+    "from": "new Int32Array(G * G).fill(-1); ",
+    "to": "new Int32Array(G * G); ",
+    "expect": "9 動き出す前に"
+  },
+  {
+    "name": "知らない名前を、記録に残す",
+    "file": "public/tsundenai/js/save.js",
+    "suite": "tests/tsundenai.js",
+    "from": "if (a) for (k in a) if (/^[a-z0-9]{1,16}$/.test(k) && a[k]) S.seen[g][k] = 1;",
+    "to": "if (a) for (k in a) if (a[k]) S.seen[g][k] = 1;",
+    "expect": "10 こわれた記録"
+  },
+  {
+    "name": "つづきで、たおした数を忘れる",
+    "file": "public/tsundenai/js/sim.js",
+    "suite": "tests/tsundenai.js",
+    "from": "s.kills = q.kills | 0;",
+    "to": "",
+    "expect": "8 途中で保存した勝負"
+  }
+]

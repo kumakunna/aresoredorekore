@@ -72,6 +72,7 @@ function rules(text) {
   // 2027-01-02（落とし穴62）：大きさはここでは測れないので、決まりがあることだけを見る。本当に届くかは node tools/v2-shot.js --only qn-,onaji-,qh-,home-e5 --phone 360x560,740x360 の「画面の外」
   await r.test('低い画面・横にしたスマホでも、答えるボタンに届く：入りきらない時は中身を送れる・下の帯が無い結果の画面は、下まで使う', () => {
     assert(/\.v2 \.v2-in:has\(> \.v2-q2pad\)\{overflow-y:auto/.test(css), '数字ちかい方の「決定」');
+    assert(/\.v2 \.v2-in\.v2-play > \.v2-bgrid\{[^}]*min-height:0;overflow-y:auto/.test(css) && /\.v2 \.v2-qsheet\{overflow-y:auto/.test(css), '爆弾解除の盤（50本・横向き）と、問題のシート。通して見るのは tools/room-walk.js');
     const low = css.split('@media (max-height:640px) and (orientation:portrait){')[1] || '', side = (css.split('.v2 .v2-in.v2-oph,.v2 .v2-in:has(> .v2-nextc){')[1] || '');
     assert(/^\s*\.v2 \.v2-in:has\(> \.v2-q2pad\)\{gap:8px/.test(low), 'たての低い画面では、つめる');
     assert(/^overflow-y:auto/.test(side) && /\.v2-ochoices\{display:grid;grid-template-columns:repeat\(2,/.test(side.slice(0, 900)), '横にした時：送れる・答えは2つずつ');

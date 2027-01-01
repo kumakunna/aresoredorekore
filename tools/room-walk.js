@@ -33,7 +33,8 @@ async function 部屋(b, tag) {
 /** 進行役が、その札 → 遊び → モード まで進む。{opts, modes} は、えらべる物の一覧（一覧を作る時） */
 async function えらぶ(host, home, opt, mode, 見る) {
   await host.click('#scr-v2-room [data-home-act="room-pick"]'); await host.until(画面 + "==='scr-v2-pick'", 8000, '一覧'); await host.ev('(window.shelfShowProbe && window.shelfShowProbe.showAll(true), 1)').catch(() => 0); await sleep(700);
-  await host.click('#scr-v2-pick [data-home-id="' + home + '"]'); await sleep(800); await 見る(); await host.click('#scr-v2-pick [data-home-act="pick-go"]'); const r = { opts: [], modes: [] };
+  await host.click('#scr-v2-pick [data-home-id="' + home + '"]'); await sleep(800); await 見る(); const r = { opts: [], modes: [] }; if (!(await host.ev("!!document.querySelector('#scr-v2-pick [data-home-act=\"pick-go\"]')"))) { r.無い = true; return r; }   // 部屋ではえらべない札（1台で遊ぶだけのゲーム）
+  await host.click('#scr-v2-pick [data-home-act="pick-go"]');
   for (let i = 0; i < 40; i++) {
     const s = await host.screen(); await 見る();
     if (s === 'scr-game') { r.opts = await host.ev("[].map.call(document.querySelectorAll('#gameCards [data-home-opt]'),function(e){return e.getAttribute('data-home-opt');})"); if (!opt && !mode) return r; if (opt) await host.click('#gameCards [data-home-opt="' + opt + '"]'); await sleep(120); await host.click('#gameNextBtn'); }
@@ -54,7 +55,7 @@ async function えらぶ(host, home, opt, mode, 見る) {
     const homes = await h.ev("[].map.call(document.querySelectorAll('#scr-v2-pick [data-home-card][data-home-id]'),function(e){return e.getAttribute('data-home-id');}).filter(function(x,i,a){return a.indexOf(x)===i;})");
     for (const home of homes) {
       const one = async (opt) => { await h.ev("(window.goToScreen('scr-v2-room'),1)"); await sleep(300); return えらぶ(h, home, opt, '', async () => {}).catch((e) => ({ opts: [], modes: [], e: String(e.message).slice(0, 80) })); };
-      let r = await one(''); const opts = r.opts.length ? r.opts : ['']; for (const o of opts) { if (o) r = await one(o); (r.modes.length ? r.modes : ['']).forEach((m) => 道.push([home, o, m])); }
+      let r = await one(''); if (r.無い) continue; const opts = r.opts.length ? r.opts : ['']; for (const o of opts) { if (o) r = await one(o); (r.modes.length ? r.modes : ['']).forEach((m) => 道.push([home, o, m])); }
     }
     for (const d of ds0) await d.close();
     if (argv.includes('--list')) { 道.forEach((x) => console.log(x.join(' / '))); }

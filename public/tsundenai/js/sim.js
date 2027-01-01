@@ -180,7 +180,7 @@
   P.endZone = function () { if (!this.zone) return; this.zone = null; for (var a = 0; a < this.n; a++) if (this.es[this.act[a]] === 91) { this.es[this.act[a]] = 0; } };
 
   // ================================================================ 格子（近くの駒をさがす）
-  // head の「だれもいない」は -1。0 のままだと、動き出す前に near を呼んだ時、終わらない（「つづきから」で、10回に1回 画面が固まっていた。2027-01-02）
+  // head の「だれもいない」は -1。0 のままだと、動き出す前に near を呼んだ時、終わらない（「つづきから」で、10回に1回 画面が止まっていた。2027-01-02）
   P.grid = function () { var h = this.head, a, i, c; h.fill(-1); for (a = 0; a < this.n; a++) { i = this.act[a]; c = ((Math.floor(this.ey[i]) & GM) << 7) | (Math.floor(this.ex[i]) & GM); this.next[i] = h[c]; h[c] = i; } };
   /** (x,y) から r の中にいる駒に、f(番地, 距離の2乗) */
   P.near = function (x, y, r, f) {

@@ -20,6 +20,8 @@
 <script src="/js/box-phrase.js"></script>
 <!-- 遊ばれた数（名前は送らない）と「どうだった？」 -->
 <script src="/js/box-count.js" data-game="tsundenai" data-save="tsundenai.v1"></script>
+<!-- お知らせ（文は、全部この1枚にある） -->
+<script src="/js/box-news.js" data-game="tsundenai" data-save="tsundenai.v1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
@@ -53,6 +55,7 @@
 <!-- 題 -->
 <section id="title" hidden>
   <button class="paper boxhome" type="button" data-box-home>あつまれへ</button>
+  <button class="paper" id="bnews" type="button" data-box-news data-box-news-new>感想戦<b>新</b></button>
   <div id="ask"></div>
   <canvas id="logo" role="img" aria-label="まだ詰んでない"></canvas>
   <div id="tmenu">

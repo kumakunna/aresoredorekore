@@ -90,6 +90,8 @@ body:not([data-s=boot]) #boot{opacity:0;pointer-events:none}
 .boxhome{display:none}.in-box .boxhome{display:block}
 /* 題の左上に「あつまれへ」。題の字は、その分だけ下げる */
 #title .boxhome{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st))}.in-box #title{padding-top:calc(72px + var(--st))}
+/* お知らせ：読んでいない物がある時だけ、右上に出る（/js/box-news.js） */
+#bnews{display:none;position:absolute;right:calc(12px + var(--sr));top:calc(12px + var(--st))}.in-box #bnews{display:block}#bnews b{margin-left:8px;padding:0 6px;background:var(--shu);color:#fff;font-weight:400;font-size:13px}
 /* 「どうだった？」は、題の字の上にかさねる（押す所には、かぶせない） */
 #ask{position:absolute;z-index:1;left:calc(12px + var(--sl));right:calc(12px + var(--sr));top:calc(72px + var(--st));pointer-events:none;--bxask-bg:var(--washi);--bxask-ink:var(--sumi);--bxask-btn:var(--washi2)}#ask .bxask{border:2px solid var(--sumi);border-radius:4px;box-shadow:0 4px 0 var(--sumi)}#ask .bxask button{border-radius:4px}
 

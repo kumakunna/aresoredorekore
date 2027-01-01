@@ -96,5 +96,13 @@ function 倍(s, v, what) { const m = /(\d(?:\.\d+)?)倍/.exec(s); assert(m, what
     const M = fs.readFileSync(path.join(J, 'main.js'), 'utf8'); assert(!/sim\.mode\s*=[^=]/.test(M), '画面の側（main.js）は、進みぐあいを自分で書きかえない'); assert(/if \(ok\) \{ sim\.hold\(\)/.test(M) && /sim\.release\(\) === 'won'/.test(M), '逃げたあとの「ため」');
   });
 
+  await r.test('12 えらんでいる途中・おやつ・王手・ボス戦で閉じても、つづきからで損をしない', async () => {
+    const もとは = 遊ぶ({ diff: 0, seed: 7 }, 60), 開く = (q) => { const run = JSON.parse(JSON.stringify(q.save())), t = new Sim({ load: run, stage: 0, diff: 0, style: 0, seed: 9, view: [10, 21.6], polish: {}, body: {}, oldOk: [], roll: 0, snacks: 2 }); t.started = true; for (let i = 0; i < 60 && t.mode === 'play' && !t.boss; i++) t.step(0, 0); return t; };
+    assertEqual(もとは.mode, 'play', '遊んでいる途中'); もとは.pending = 1; もとは.toPick(); let t = 開く(もとは); assertEqual(t.mode + t.pending, 'pick1', 'パワーアップをえらぶ所から'); t.take(t.pick3[0]); assertEqual(t.mode + t.pending, 'play0', 'えらんだら、つづく');
+    もとは.pending = 0; もとは.mode = 'nari'; t = 開く(もとは); assertEqual(t.mode, 'nari', '金の旗にとうちゃくした所から'); t.promote(t.promotable()[0].id); assertEqual(t.mode, 'play', '大きくパワーアップ'); もとは.mode = 'snack'; t = 開く(もとは); assertEqual(t.mode + (t.snack2 || []).length, 'snack2', 'おやつをえらぶ所から');
+    もとは.mode = 'play'; もとは.snackAt = もとは.t + 1; assertEqual(開く(もとは).mode, 'snack', 'おやつが出る直前'); もとは.snackAt = 0; assertEqual(開く(もとは).mode, 'play', 'ふつうの時は、そのまま'); もとは.mode = 'mate'; もとは.hp = 0; t = new Sim({ load: JSON.parse(JSON.stringify(もとは.save())), stage: 0, diff: 0, style: 0, seed: 9, view: [10, 21.6], polish: {}, body: {}, oldOk: [], roll: 0, snacks: 2 }); assertEqual(Math.round(t.hp), Math.round(t.maxhp * 0.3), '王手の時に閉じたら、体力は3割（まんたんにはしない）');
+    もとは.mode = 'play'; もとは.hp = 50; もとは.kills = もとは.stage.total; t = 開く(もとは); assert(t.boss && t.eh[t.boss.i] === t.em[t.boss.i], 'ボス戦の途中で閉じたら、ボス戦のはじめから'); assert(/sim\.mode !== 'won' && sim\.mode !== 'lost' && !sim\.o\.daily/.test(fs.readFileSync(path.join(J, 'main.js'), 'utf8')), '閉じる時に、ボス戦でも保存する');
+  });
+
   r.finish();
 })();

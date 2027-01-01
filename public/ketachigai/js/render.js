@@ -39,7 +39,7 @@ function drawWorld(c,photo){
   c.fillStyle='rgba(5,30,22,.55)'; c.fillRect(PAGE_W-1,5,4.6,PAGE_H); c.fillRect(4,PAGE_H-1,PAGE_W-4,4.6);
   c.drawImage(sh.cv,0,0,PAGE_W,PAGE_H);
   if(G.fever>0){ /* 紙を白くとばしてから黄色を刷り重ねる */ c.globalCompositeOperation='color-dodge'; c.fillStyle='#2b2b2b'; c.fillRect(0,0,PAGE_W,PAGE_H); c.globalCompositeOperation='multiply'; c.fillStyle=G.fever<.8&&Math.floor(G.fever*6)%2?'#fff3a6':'#ffe000'; c.fillRect(0,0,PAGE_W,PAGE_H); c.globalCompositeOperation='source-over'; }
-  if(play){ drawTimer(c,sh); if(sh.coupon) drawCoupon(c,sh.coupon); if(G.reach>0) drawMarker(c,sh); if(!photo&&G.enter<=0) drawLoosening(c,sh); if(!photo) drawEar(c,sh); }
+  if(play){ drawTimer(c,sh); if(sh.coupon) drawCoupon(c,sh.coupon); if(G.reach>0) drawMarker(c,sh); if(!photo&&G.enter<=0) drawLoosening(c,sh); if(!photo) drawEar(c,sh); if(G.lesson&&!photo&&G.enter<=0) drawLesson(c,sh); }
   else drawTitleOne(c,sh);
   c.restore();
   if(!photo) for(const s of G.stamps) if(!s.put){ const u=clamp(s.t/.085,0,1), z=s.sz*lerp(2.6,1,u); c.save(); c.globalAlpha=.35+.65*u; c.translate(s.x,s.y); c.rotate(s.rot); c.drawImage(sealSprite(s.k),-z/2,-z/2,z,z); c.restore(); }
@@ -83,12 +83,22 @@ function drawCoupon(c,q){
 }
 /* 左下のめくり。残りの数がそのまま切れる */
 function drawEar(c,sh){
-  const left=remain(sh), low=sh.total&&left<sh.total*.42, pulse=low?Math.sin(G.real*7)*1.8+1.8:0, E=EAR-4+G.ear*9+pulse, Y=PAGE_H;
-  c.save(); c.beginPath(); c.moveTo(-1,Y-E); c.lineTo(E,Y+1); c.lineTo(-1,Y+6); c.closePath(); c.clip(); if(G.next&&G.next.ready) c.drawImage(G.next.cv,0,0,PAGE_W,PAGE_H); else { c.fillStyle=C.paperLo; c.fillRect(0,Y-E,E,E+6); } c.fillStyle='rgba(10,14,10,.34)'; c.fillRect(-2,Y-E,E+4,E+8); c.restore();
+  const left=remain(sh), low=G.lesson?G.lesson===2:sh.total&&left<sh.total*.42, pulse=low?Math.sin(G.real*7)*1.8+1.8:0, E=EAR-4+G.ear*9+pulse, Y=PAGE_H;
+  c.save(); c.beginPath(); c.moveTo(-1,Y-E); c.lineTo(E,Y+1); c.lineTo(-1,Y+6); c.closePath(); c.clip(); if(G.next&&G.next.ready) c.drawImage(G.next.cv,0,0,PAGE_W,PAGE_H); else { c.fillStyle=C.paperLo; c.fillRect(0,Y-E,E,E+6); } c.fillStyle='rgba(10,14,10,.66)'; c.fillRect(-2,Y-E,E+4,E+8);
+  c.textAlign='left'; c.textBaseline='alphabetic'; c.fillStyle=C.yellow; c.font='12.6px '+FACE.go; c.fillText('次の',3,Y-18); c.fillText('面へ',3,Y-4.4); c.restore();
   c.beginPath(); c.moveTo(3,Y-E+4); c.lineTo(E+3.4,Y-E+5); c.lineTo(E+3,Y+2); c.closePath(); c.fillStyle='rgba(10,14,10,.34)'; c.fill();
   c.beginPath(); c.moveTo(0,Y-E); c.quadraticCurveTo(E*.55,Y-E+1.6,E-1,Y-E+1); c.quadraticCurveTo(E-1.6,Y-E*.45,E,Y); c.closePath(); c.fillStyle=low?C.yellow:C.white; c.fill(); c.strokeStyle=C.ink; c.lineWidth=1.3; c.lineJoin='round'; c.stroke();
   c.beginPath(); c.moveTo(0,Y-E); c.lineTo(E,Y); c.lineTo(E-8,Y-E*.0-14); c.lineTo(14,Y-E+7); c.closePath(); c.fillStyle='rgba(0,0,0,.10)'; c.fill();
   c.textAlign='center'; c.textBaseline='alphabetic'; c.fillStyle=C.ink; c.font='7.6px '+FACE.go; c.fillText('残り',E*.66,Y-E+13); const t=String(left), s=t.length>2?16:20; c.font=s+'px '+FACE.dela; c.fillStyle=low?C.red:C.ink; c.fillText(t,E*.70,Y-E*.50+s*.12);
+}
+/* 練習の1枚：いまやる方だけを、はっきり見せる */
+function drawLesson(c,sh){
+  const two=G.lesson===2, L=LESSON, [x,y,w,h]=two?L.one:L.two, t=G.real; c.save(); c.fillStyle='rgba(215,216,209,.66)'; c.fillRect(x-1,y-1,w+5,h+6);
+  const b=two?L.two:L.one; c.strokeStyle=C.red; c.lineWidth=3.4+Math.sin(t*6)*1.1; c.strokeRect(b[0],b[1],b[2],b[3]);
+  c.strokeStyle=C.blue; c.fillStyle=C.blue; c.lineWidth=5; c.lineCap='butt'; c.setLineDash([11,7]); c.lineDashOffset=-t*34; c.beginPath();
+  if(two){ c.moveTo(40,L.two[1]+L.two[3]-34); c.lineTo(40,522); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(26,520); c.lineTo(54,520); c.lineTo(40,540); c.closePath(); }
+  else { c.moveTo(L.x0,L.y+46); c.lineTo(L.x1-20,L.y+46); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(L.x1-22,L.y+32); c.lineTo(L.x1,L.y+46); c.lineTo(L.x1-22,L.y+60); c.closePath(); }
+  c.fill(); c.restore();
 }
 function drawTitleOne(c,sh){
   const f=sh.food.find(q=>q.kind==='start'); if(!f||f.cut) return; const near=Math.hypot(G.sx-f.x,G.sy-f.y)<78, a=G.real*(near?16:3.2), z=1+(near?.045:.018)*Math.sin(a), r=(near?.03:.012)*Math.sin(a*.7); c.save(); c.translate(f.x,f.y); c.rotate(r); c.scale(z*1.12,z); c.font='128px '+FACE.dela; c.textAlign='center'; c.textBaseline='alphabetic'; const dy=128*glyphDy('dela','1'); c.fillStyle='rgba(20,16,12,.25)'; c.fillText('1',2.4,dy+3.4); c.fillStyle=C.red; c.fillText('1',0,dy); c.restore();

@@ -17,7 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- 箱（あつまれ、あれこれ）の道具：あつまれへ・共有・記録の控え・画像の保存。ほかの script より前に置く（public/js/box-kit.js） -->
 <script src="/js/box-kit.js" data-game="ketachigai" data-keep="ketachigai.v1"></script>
-<script src="/js/box-phrase.js" data-in="p,#book"></script>
+<script src="/js/box-phrase.js" data-in="p,#book,#how"></script>
+<!-- 遊ばれた数（名前は送らない）と「どうだった？」。docs/箱に入れるゲームの決まり.md -->
+<script src="/js/box-count.js" data-game="ketachigai" data-save="ketachigai.v1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 :root{color-scheme:light;--paper:#e6e7e1;--ink:#1b1a18;--mat:#1c6a55;--red:#e2331b;--yellow:#ffd60a;--blue:#1748dc}
@@ -45,6 +47,12 @@ body[data-state=title] #top{display:flex}
 /* 箱から来た人のもどり道（箱の外では出ない）。題の画面だけ */
 #boxhome{position:fixed;display:none;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px}
 .in-box body[data-state=title] #boxhome{display:block}
+#openhow{position:fixed;display:none;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px}
+body[data-state=title] #openhow{display:block}
+/* 「どうだった？」は、題の画面の上の方だけ（「1」にかぶせない） */
+#ask{position:fixed;z-index:1;left:0;right:0;top:calc(var(--oy,0px) + 78px*var(--s,1));padding:0 14px;pointer-events:none;--bxask-bg:#fff;--bxask-ink:var(--ink);--bxask-btn:var(--paper)}
+#ask .bxask{border:1.6px solid var(--ink);box-shadow:3px 4px 0 rgba(4,28,20,.5)}
+body:not([data-state=title]) #ask{display:none}
 #go{position:fixed;display:none;left:calc(var(--ox,0px) + 106px*var(--s,1));top:calc(var(--oy,0px) + 486px*var(--s,1));width:calc(160px*var(--s,1));height:calc(168px*var(--s,1));background:none;border:0;pointer-events:none;color:transparent;font-size:1px}
 body[data-state=title] #go{display:block}
 /* 結果の下 */
@@ -53,8 +61,13 @@ body[data-state=result] #end{visibility:visible}
 #again{font:22px/1 KDela,"Dela Gothic One",sans-serif;background:var(--yellow);min-height:58px;padding:0 1em;flex:0 1 auto}
 #end .lab:not(#again){font-size:13px;padding:0 .8em}
 #end .lab:not(#again) b{margin-left:.35em}
-@media(max-width:620px){#again{flex:0 0 100%;max-width:330px;order:-1}#end{gap:9px;padding-bottom:12px}}
-@media(max-width:380px){#end{gap:7px}#end .lab:not(#again){font-size:12px;padding:0 .7em}#end .lab:not(#again) b{display:none}}
+#boxhome2{display:none}.in-box #boxhome2{display:block}
+/* 縦のスマホ：上の段に「あつまれへ」と「もう一回切る」、下の段にほかの4つ */
+@media(max-width:620px),(max-width:780px) and (min-height:481px){#end{gap:8px 7px;padding-bottom:12px}#end::before{content:"";flex:0 0 100%;height:0;margin-top:-8px}#boxhome2{order:-2}#again{order:-1;flex:0 1 250px}
+  #end .lab:not(#again){font-size:12px;padding:0 .7em}#end .lab:not(#again) b{display:none}}
+@media(max-width:380px){#end .lab:not(#again){padding:0 .5em}}
+/* 横にしたスマホ：1段にまとめる */
+@media(min-width:621px) and (max-width:900px) and (max-height:480px){#end{gap:7px}#again{font-size:19px;min-height:52px}#end .lab:not(#again){font-size:12px;padding:0 .6em}#end .lab:not(#again) b{display:none}}
 #news{position:fixed;left:50%;bottom:calc(var(--bar,86px) + 2px);transform:translateX(-50%) rotate(-1.2deg);margin:0;background:var(--blue);color:#fff;padding:.5em 1em;font-size:15px;box-shadow:3px 4px 0 rgba(4,28,20,.5);width:max-content;max-width:calc(100vw - 24px);text-align:center;line-height:1.4}
 #pause{position:fixed;inset:0;border:0;background:rgba(12,34,27,.78);color:#fff;font-size:22px;width:100%}
 /* 両わき（横に広い画面だけ） */
@@ -78,12 +91,15 @@ aside{position:fixed;top:0;bottom:0;display:none;width:min(calc(var(--ox) - 24px
 /* スクラップ帳 */
 dialog{border:0;padding:0;background:#c9b48a;color:var(--ink);width:min(680px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);box-shadow:6px 8px 0 rgba(4,28,20,.55);overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(12,34,27,.72)}
-#book header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:8px 10px 8px 18px}
-#book .lab{color:var(--ink)}
-#book h2{font:24px/1.2 KDela,"Dela Gothic One",sans-serif;margin:0}
+#book header,#how header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:8px 10px 8px 18px}
+#book .lab,#how .lab{color:var(--ink)}
+#book h2,#how h2{font:24px/1.2 KDela,"Dela Gothic One",sans-serif;margin:0}
 #book h3{font-size:16px;margin:18px 18px 4px}
-#book,p{word-break:auto-phrase}/* 文は文節で折る。iPhone の分は box-phrase.js */
-#book p{margin:12px 18px 0;font:15px/1.6 KBody,"Shippori Mincho B1",serif}
+#book,#how,p{word-break:auto-phrase}/* 文は文節で折る。iPhone の分は box-phrase.js */
+#book p,#how p{margin:12px 18px 0;font:15px/1.6 KBody,"Shippori Mincho B1",serif}
+#how{width:min(520px,calc(100vw - 20px))}
+#how dl{margin:10px 18px 0}#how dt{font-size:17px;margin-top:12px}#how dd{margin:0;font:15px/1.6 KBody,"Shippori Mincho B1",serif}
+#how #lesson{margin:18px 18px 22px;background:var(--yellow);font-size:15px;min-height:50px}
 #opts{display:flex;gap:10px;margin:12px 18px 0;font-size:14px}
 #words{list-style:none;margin:10px 14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(97px,1fr));gap:7px}
 #words li{background:var(--paper);box-shadow:1.6px 2.4px 0 rgba(60,40,10,.42);padding:5px 8px 4px;font:17px/1.35 KMin,"Shippori Mincho B1",serif;display:flex;flex-wrap:wrap;align-items:baseline}
@@ -111,11 +127,15 @@ dialog::backdrop{background:rgba(12,34,27,.72)}
   <button class="lab" id="mute" type="button">音 あり</button>
 </div>
 <button class="lab" id="boxhome" type="button" data-box-home>あつまれへ</button>
+<button class="lab" id="openhow" type="button">遊び方</button>
 <button id="go" type="button">ゲームを始める</button>
+<div id="ask"></div>
 
 <div id="end">
+  <button class="lab" id="boxhome2" type="button" data-box-home>あつまれへ</button>
   <button class="lab" id="openbook2" type="button">スクラップ帳<b id="bookcount2">0</b></button>
   <button class="lab" id="again" type="button">もう一回切る</button>
+  <button class="lab" id="openhow2" type="button">遊び方</button>
   <button class="lab" id="save" type="button" hidden>号外を保存</button>
   <claude-share hidden><button class="lab" type="button">友だちにくばる</button></claude-share>
 </div>
@@ -130,7 +150,7 @@ dialog::backdrop{background:rgba(12,34,27,.72)}
       <dt>同じ数字を続ける</dt><dd>3つ続くと、その数だけ桁が増える。7なら7桁。4つ目は2倍、5つ目は3倍。</dd>
       <dt>かくれた数の字</dt><dd>東京の「京」は0が16個。ほかのことばにも入っている。</dd>
       <dt>赤鉛筆</dt><dd>数の列を横切られると、後ろが落ちる。はさみで受けると折れて、はさみが巨大になる。</dd>
-      <dt>左下のめくり</dt><dd>残りの数を切ると、次の面へ。</dd>
+      <dt>左下の角</dt><dd>切ると、次の面へ進む。全部切らなくてもいい。</dd>
       <dt>締切直前</dt><dd>最後の10秒は、増える桁が2倍。</dd>
     </dl>
   </div>
@@ -147,6 +167,13 @@ dialog::backdrop{background:rgba(12,34,27,.72)}
   <h3>数の字がかくれていることば</h3>
   <ul id="words"></ul>
   <p style="margin-bottom:20px">曲: オッフェンバック「天国と地獄」、モーツァルト「トルコ行進曲」、グリーグ「山の魔王の宮殿にて」、ベートーヴェン「エリーゼのために」「歓喜の歌」、リムスキー＝コルサコフ「熊蜂の飛行」。新聞に出てくる人・店・会社・記事はすべて架空です。</p>
+</dialog>
+
+<dialog id="how" aria-labelledby="howh">
+  <header><h2 id="howh">遊び方</h2><button class="lab" id="closehow" type="button">とじる</button></header>
+  <p>新聞の数字を切ると、後ろにつながって長い数になる。45秒で、いちばん長い数をつくる。</p>
+  <!-- 中身は、左わきの「手口のまとめ」と同じ（ui.js が写す） -->
+  <button class="lab" id="lesson" type="button">練習の1枚から始める</button>
 </dialog>
 
 <script src="js/text.js"></script>

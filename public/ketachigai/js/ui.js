@@ -32,7 +32,7 @@ function beginCut(){
 function again(){ if(G.state!=='result'||!G.landed) return; Sound.unlock(); Sound.ui(); closeBook(); G.sheet=null; startRun(); }
 
 /* ---------- キーボード ---------- */
-addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey) return; const k=e.key.toLowerCase(); if(k==='escape'){ closeBook(); return; } if($('book').open) return; if(k==='m'){ toggleMute(); } else if(k==='r'&&G.state==='result'){ again(); } });
+addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey) return; const k=e.key.toLowerCase(); if(k==='escape'){ closeBook(); closeHow(); return; } if($('book').open||$('how').open) return; if(k==='m'){ toggleMute(); } else if(k==='r'&&G.state==='result'){ again(); } });
 $('go').addEventListener('click',()=>{ Sound.unlock(); beginCut(); });
 $('again').addEventListener('click',again);
 function toggleMute(){ Sound.unlock(); Sound.mute(!Sound.muted); Save.d.mute=Sound.muted; Save.put(); UI.refresh(); }
@@ -54,6 +54,13 @@ function openBook(){
 }
 function closeBook(){ const d=$('book'); if(d.open){ if(d.close) d.close(); else d.removeAttribute('open'); } }
 $('openbook').addEventListener('click',()=>{ Sound.unlock(); openBook(); }); $('openbook2').addEventListener('click',()=>{ Sound.unlock(); openBook(); }); $('closebook').addEventListener('click',()=>{ Sound.ui(); closeBook(); }); $('book').addEventListener('click',e=>{ if(e.target===$('book')) closeBook(); });
+
+/* ---------- 遊び方 ---------- 横に広い画面の「手口のまとめ」と同じ中身を出す。スマホには、あの紙が無い */
+function openHow(){ const d=$('how'); if(!d.querySelector('dl')) d.insertBefore(document.querySelector('#left dl').cloneNode(true),$('lesson')); if(!d.open){ if(d.showModal) d.showModal(); else d.setAttribute('open',''); } d.scrollTop=0; Sound.unlock(); Sound.paper(); }
+function closeHow(){ const d=$('how'); if(d.open){ if(d.close) d.close(); else d.removeAttribute('open'); } }
+for(const k of ['openhow','openhow2']) $(k).addEventListener('click',openHow);
+$('closehow').addEventListener('click',()=>{ Sound.ui(); closeHow(); }); $('how').addEventListener('click',e=>{ if(e.target===$('how')) closeHow(); });
+$('lesson').addEventListener('click',()=>{ if(G.state==='title'?G.starting:G.state!=='result'||!G.landed) return; closeHow(); Sound.unlock(); Sound.ui(); G.sheet=null; startRun(undefined,true); });
 
 /* ---------- 横に広い画面の両わき ---------- */
 function ladder(){ const L=$('ladder'); if(!L.children.length){ for(let i=RANKS.length-1;i>=0;i--){ const li=document.createElement('li'), b=document.createElement('b'), s=document.createElement('span'); b.textContent=RANKS[i].k; s.textContent=`${RANKS[i].n}桁`; li.append(b,s); if(i===RANK_GOAL) li.className='goal'; li.dataset.i=i; L.append(li); } } const r=G.state==='title'?RANKS.reduce((a,q,i)=>Save.d.best>=q.n?i:a,-1):G.rank; if(ladder.last===r) return; ladder.last=r; for(const li of L.children){ li.classList.toggle('on',+li.dataset.i===r); li.classList.toggle('done',+li.dataset.i<r); } }
@@ -78,6 +85,6 @@ async function boot(){
   Save.load(); carryOver();
   Sound.mute(!!Save.d.mute); G.skinsHad=Object.keys(SKINS).filter(k=>Save.found>=SKINS[k].need);
   try{ await Promise.race([Promise.all(['KBody','KMin','KGo','KDela','KPop','KHand'].map(f=>document.fonts.load('20px '+f,'あ0一'))),new Promise(r=>setTimeout(r,6000))]); }catch(e){}
-  resetMetrics(); layout(); Atlas.init(); toTitle(); document.body.classList.add('ready'); setTimeout(Sound.buildSlowly,60); requestAnimationFrame(t=>{ last=t; frame(t); });
+  resetMetrics(); layout(); Atlas.init(); toTitle(); document.body.classList.add('ready'); if(window.BoxCount) BoxCount.ask($('ask')); setTimeout(Sound.buildSlowly,60); requestAnimationFrame(t=>{ last=t; frame(t); });
 }
 boot();

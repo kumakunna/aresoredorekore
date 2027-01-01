@@ -20,6 +20,8 @@
 <script src="/js/box-phrase.js" data-in="p"></script>
 <!-- ログインした人の記録を、アカウントで1つにする（PC とスマホで続きから） -->
 <script src="/js/box-acc.js"></script>
+<!-- 遊ばれた数（名前は送らない）と「どうだった？」 -->
+<script src="/js/box-count.js" data-game="gakon" data-save="gakon.save.v1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 書体は自分のフォルダから（tools/box-fonts.js。新しい字を足したら作り直す） -->
 <link rel="preload" as="font" type="font/woff2" href="fonts/rounded-500.woff2" crossorigin>
@@ -50,6 +52,20 @@ b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}p{word-break:auto-phrase}/* 文�
 #rate{font-size:16px;color:var(--ledtx);white-space:nowrap}
 #clock{font-size:14px;color:#a8e0ff;text-align:right;white-space:nowrap}
 #caps{font-size:16px;text-align:right;color:var(--lamp);white-space:nowrap}
+/* あつまれへ：いつも左上に出す。押す所（自販機のまわり）からは離す。箱の外では出ない */
+.back{display:none;font:400 13px/1 DotGothic16,"MS Gothic",monospace;color:#fff;border:1.5px solid #5b6680;border-radius:9px;background:#1d2536;min-height:46px;padding:6px 6px 5px;align-content:center;justify-items:center;gap:5px;white-space:nowrap}
+.back::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:translateX(2px) rotate(45deg)}
+.in-box .back{display:grid}.in-box #top{grid-template-columns:auto auto minmax(0,1fr);padding-left:8px}.in-box #top .back{grid-row:1/3;align-self:center}
+.in-box #clock,.in-box #caps{overflow:hidden;text-overflow:ellipsis}
+.tight .back{width:40px;font-size:0;gap:0}
+@media (max-width:430px){.in-box #top{gap:0 9px;padding-right:11px}.in-box #yen{font-size:clamp(22px,6.5vw,28px)}.in-box #rate{font-size:15px}.in-box #clock{font-size:13px}.back{font-size:12px}}
+/* はじめの案内：いま押す所を、1つだけ光らせる（step()） */
+#here{position:absolute;left:0;top:0;display:none;width:0;height:0;border:15px solid transparent;border-top:21px solid var(--lamp);border-bottom:0;margin-left:-15px;pointer-events:none;z-index:2;filter:drop-shadow(0 0 0 #0b1238) drop-shadow(0 3px 0 #0b1238);animation:here .5s ease-in-out infinite alternate}
+@keyframes here{to{translate:0 -7px}}@keyframes lit{from{box-shadow:0 0 0 3px var(--lamp),0 0 0 3px #e0a100}to{box-shadow:0 0 0 5px var(--lamp),0 0 0 9px #e0a100}}
+#app[data-step=press] #here{display:block}#app[data-step=shelf] #sl0,#app[data-step=up] #subs [data-d=up]{animation:lit .5s ease-in-out infinite alternate}#app[data-step=up] #subs{overflow:visible}
+#ask{position:fixed;z-index:6;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:0 14px;pointer-events:none;--bxask-bg:var(--panel);--bxask-ink:var(--ink);--bxask-btn:var(--cell)}
+#ask .bxask{border-radius:16px;box-shadow:0 0 0 3px var(--body),0 8px 24px #0b123880}#ask .bxask button{border-radius:10px}
+@media (min-width:940px){#ask{left:auto;right:24px;bottom:24px;width:400px}}
 #stage{position:relative;overflow:hidden;background:#0b1238;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #cv{image-rendering:pixelated;display:block;cursor:pointer;outline-offset:-4px}
 #tick{position:absolute;inset:auto 0 0;height:24px;background:#10141ee6;color:var(--ledtx);font-size:15px;line-height:24px;overflow:hidden;white-space:nowrap;pointer-events:none}
@@ -79,8 +95,8 @@ b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}p{word-break:auto-phrase}/* 文�
 @keyframes tin{from{transform:translateY(-14px);opacity:0}}
 </style>
 <div id="app">
-  <header id="top" class="led"><div id="yen">0<small>円</small></div><div id="caps">王冠 0</div><div id="rate">毎秒 0円</div><div id="clock">1年目 夏の夕</div></header>
-  <section id="stage" aria-label="自販機"><canvas id="cv" tabindex="0" role="button" aria-label="自販機のボタンを押す"></canvas><div id="rt"><button id="evbtn" data-a="event"></button><div id="buffs"></div></div><div id="hint"></div><div id="toasts" role="status"></div><div id="gauge"><i></i></div><div id="tick" class="led"></div></section>
+  <header id="top" class="led"><button class="back" data-box-home>あつまれへ</button><div id="yen">0<small>円</small></div><div id="caps">王冠 0</div><div id="rate">毎秒 0円</div><div id="clock">1年目 夏の夕</div></header>
+  <section id="stage" aria-label="自販機"><canvas id="cv" tabindex="0" role="button" aria-label="自販機のボタンを押す"></canvas><div id="rt"><button id="evbtn" data-a="event"></button><div id="buffs"></div></div><div id="hint"></div><div id="here" aria-hidden="true"></div><div id="toasts" role="status"></div><div id="gauge"><i></i></div><div id="tick" class="led"></div></section>
 <style>
 #subs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none;background:var(--body)}
 #subs::-webkit-scrollbar{display:none}
@@ -92,11 +108,13 @@ b,strong,h2,h3{font-weight:800}h2,h3,p{margin:0}p{word-break:auto-phrase}/* 文�
 #tabs button{min-height:50px;color:#aab4c8;font-weight:800;font-size:13px;display:grid;justify-items:center;align-content:center;gap:2px;position:relative;border-radius:10px}
 #tabs button.on{color:var(--on);background:var(--body)}
 #tabs .dot{right:18%;top:2px}
-@media (min-width:940px){
+@media (min-width:940px),(min-width:600px) and (max-height:480px){
 #app{grid-template:auto 1fr auto auto/minmax(400px,47%) minmax(0,1fr);padding:14px 14px 0}
 #top{grid-area:1/1}#stage{grid-area:2/1/5/2;margin-bottom:14px;border-radius:0 0 12px 12px}
 #side{display:contents}#tabs{grid-area:1/2;margin:0;border-radius:12px;padding:5px;align-self:stretch}#subs{grid-area:2/2;align-self:start}#panel{grid-area:2/2/5/3;margin-top:54px;border-radius:14px 14px 0 0;padding:16px 18px 30px}
 #tabs button{grid-auto-flow:column;gap:8px;font-size:15px;justify-content:center;align-items:center}#tabs .dot{right:8px;top:4px}}
+/* スマホを横にした時も、左に自販機・右に商品 */
+@media (min-width:600px) and (max-width:939px) and (max-height:480px){#app{grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:0 10px;padding:6px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}#stage{margin-bottom:8px}#tabs button{min-height:44px;gap:5px;font-size:13px}#tabs .dot{right:2px;top:0}#tabs .px{width:18px;height:18px}#panel{padding:10px 12px 20px}.in-box #top{padding-right:10px}.in-box #yen{font-size:25px}.in-box #rate{font-size:15px}.in-box #caps{font-size:14px}.in-box #clock{font-size:13px}#toasts{max-width:calc(100% - 16px)}#ask{left:auto;right:10px;bottom:10px;width:380px}}
 /* パネルの中身 */
 .lead{color:var(--sub);font-size:14px;margin-bottom:10px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.boxrow{display:none;margin-bottom:8px}.in-box .boxrow{display:flex}.sp{flex:1}
@@ -188,7 +206,8 @@ input[type=text],input[type=password],textarea{width:100%;border:2px solid var(-
 #intro h1{font:400 clamp(60px,19vw,118px)/1.05 "Dela Gothic One","M PLUS Rounded 1c",sans-serif;margin:0 0 .12em;color:#fff;text-shadow:0 5px 0 #0b1238}
 #intro p{line-height:1.95;font-size:17px;text-shadow:0 2px 0 #0b1238,0 0 10px #0b1238}#intro .btn{grid-row:2;position:relative;width:auto;background:#f5c518;color:#1a2238!important;padding:6px 30px;min-height:56px;font-size:18px;margin-bottom:8px}
 #intro .sub{grid-row:3;position:relative;min-height:44px;padding:8px 16px;margin-bottom:max(1vh,4px);color:#fff;font-weight:800;font-size:15px;line-height:28px;text-shadow:0 2px 0 #0b1238,0 0 10px #0b1238}#intro button.sub{text-decoration:underline;text-underline-offset:4px}
-#intro.go .btn,#intro.go .in,#intro.go .sub{opacity:0}
+#intro.go .btn,#intro.go .in,#intro.go .sub,#intro.go .back{opacity:0}#intro .back{position:absolute;z-index:1;left:12px;top:calc(12px + env(safe-area-inset-top,0px));background:#0b1238cc}
+@media (min-aspect-ratio:1/1){#intro .back{left:auto;right:14px}}
 @media (min-aspect-ratio:1/1){#intro .in{position:absolute;left:6vw;top:9vh;padding:0;text-align:left}#intro h1{font-size:min(9.4vw,17vh)}}
 #endx{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:none;place-items:center;text-align:center;padding:24px;cursor:pointer}#endx.on{display:grid}#endx p{font-size:18px;line-height:2.2;max-width:26em}#endx h1{font:400 clamp(60px,20vw,150px)/1 "Dela Gothic One",sans-serif;margin:0}
 #endx.w{background:#fff;color:#1a2238}
@@ -196,6 +215,7 @@ input[type=text],input[type=password],textarea{width:100%;border:2px solid var(-
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="intro"></div>
 <div id="endx"></div>
+<div id="ask"></div>
 <script>
 /* ===== データ1：商品と強化 =====
    効果の書きかた: "all*1.5"=売上×1.5 / "all+.1"=売上+10%(足し算でまとめてから掛ける) */
@@ -2419,7 +2439,7 @@ const pool = []; let poolI = 0;
 function floatT(x, y, t, cls = '') { if (!S.opt.fx && !cls) return; let e = pool[poolI]; if (!e) { e = document.createElement('div'); app.stage.append(e); pool[poolI] = e; } poolI = (poolI + 1) % 16; e.className = 'fl ' + cls; e.textContent = t; const w = app.stage.clientWidth; e.style.left = clamp(x, 40, w - 40) + 'px'; e.style.top = y + 'px'; void e.offsetWidth; e.classList.add('go'); }
 const tq = []; let tBusy = 0;
 function toast(k, t, cls = '') { if (document.hidden) return; const same = tq.find(q => q.cls === cls && q.k === k); if (cls === 'ach' && same) { same.n++; same.t = t; return; } if (tq.length > 6) return; tq.push({ k, t, cls, n: 1 }); toastRun(); }
-function toastRun() { const box = $('#toasts'); if (!tq.length || box.children.length >= 2 || tBusy) return; const q = tq.shift(), e = document.createElement('div'); e.className = 'toast ' + q.cls; const m = document.createElement('em'); m.textContent = q.k; e.append(m, document.createTextNode(q.n > 1 ? `${q.t} ほか${q.n - 1}件` : q.t)); box.append(e); setTimeout(() => { e.remove(); toastRun(); }, 2300); tBusy = 1; setTimeout(() => { tBusy = 0; toastRun(); }, 260); }
+function toastRun() { const box = $('#toasts'); if (!tq.length || starter() || box.children.length >= 2 || tBusy) return; const q = tq.shift(), e = document.createElement('div'); e.className = 'toast ' + q.cls; const m = document.createElement('em'); m.textContent = q.k; e.append(m, document.createTextNode(q.n > 1 ? `${q.t} ほか${q.n - 1}件` : q.t)); box.append(e); setTimeout(() => { e.remove(); toastRun(); }, 2300); tBusy = 1; setTimeout(() => { tBusy = 0; toastRun(); }, 260); }
 const DIAL = ['まいど！', 'おおきに！', 'ありがとさん！', 'だんだん！', 'まいどあり！'];
 Object.assign(HOOK, {
   toast, snd, dirty: k => flags.add(k), diary: d => { toast('日記', `「${d.t}」を書いた`, 'dia'); snd('page'); },
@@ -2566,7 +2586,8 @@ ${S.p2 + S.p3 > 0 ? `<h3 style="margin-top:20px">夢</h3><p class="lead">しば�
 const silCache = {}; const sil = g => silCache[g.spr] || (silCache[g.spr] = silhouette(guestSprite(g.spr))); const silC = c => silCache['c' + c.spr] || (silCache['c' + c.spr] = silhouette(coinSprite(c.spr)));
 const set = (e, t) => { t = String(t); if (e && e.textContent !== t) e.textContent = t; };
 const tabOpen = t => TABS[t].open(), groupOpen = g => g[2].some(tabOpen);
-const badgeOf = t => { if (!tabOpen(t)) return 0; if (!S.seen[t]) return 'N'; const b = TABS[t].badge; return b ? b.call(TABS[t]) : 0; };
+const badgeOf = t => { if (!tabOpen(t) || !S.p1 && S.st.play < 180 && t !== 'up') return 0;      // はじめの3分は、N の印を「強化」だけにする
+  if (!S.seen[t]) return 'N'; const b = TABS[t].badge; return b ? b.call(TABS[t]) : 0; };
 function go(t) { const g = GROUPS.find(g => g[2].includes(t)); U.g = g[0]; if (U.t === 'dia' && t !== 'dia') S.diaNew = 0; U.t = t; U.msg = ''; S.seen[t] = 1; app.panel.scrollTop = 0; navKey = ''; renderNav(); renderPanel(true); if (t === 'dia') S.diaNew = 0; if (t === 'loc' && S.loc > 3) { const e = $$('.stop', app.panel)[Math.min(S.loc, PLACES.length - 1)]; if (e) app.panel.scrollTop = e.offsetTop - app.panel.offsetTop - 170; } }
 let navKey = '';
 function renderNav() {
@@ -2632,13 +2653,21 @@ app.panel.addEventListener('input', e => { if (e.target.id === 'vol') { S.opt.vo
 let refT = 0; function refresh() { if (refT) return; refT = 1; requestAnimationFrame(() => { refT = 0; if (!RT.guests) return; renderNav(); renderPanel(); const T = TABS[U.t]; T.upd && T.upd(); head(); }); }
 
 /* ---- 上の表示 ---- */
+let topK = ''; // 数の長さが変わった時だけ、はみ出すかを見る
 function head() {
   const c = D.time; const y = $('#yen'); set(y.firstChild, fmt(S.yen)); if (y.firstChild.nodeType === 3 && y.firstChild.data !== fmt(S.yen)) y.firstChild.data = fmt(S.yen);
   set($('#rate'), '毎秒 ' + fmt(D.sum, 1) + '円'); set($('#caps'), '王冠 ' + N(S.caps)); set($('#clock'), `${N(c.y)}年目 ${SEASONS[c.s]}の${TIMES[c.t]}${c.w ? ' ' + WEATHERS[c.w] : ''}`); $('#gauge i').style.width = RT.g * 100 + '%'; $('#gauge').classList.toggle('max', RT.g > .97);
   const bf = S.buffs.map(b => [b.name + ' ×' + b.m, Math.ceil(b.t), b.m >= 4]); if (RT.g > .3) bf.push(['連打 ×' + (1 + RT.g * D.comb).toFixed(1), '', 0]); if (S.dream >= 0) bf.push([DREAMS[S.dream].name, '', 1]); const h = bf.map(([t, s, r]) => `<span class="${r ? 'hotb' : ''}">${t}${s ? ' ' + s + '秒' : ''}</span>`).join(''), B = $('#buffs'); if (B._h !== h) { B._h = h; B.innerHTML = h; }
-  const ev = $('#evbtn'); ev.classList.toggle('on', S.evq.length > 0); set(ev, 'できごと ' + S.evq.length); const hs = hint(); set($('#hint'), hs); $('#stage').classList.toggle('hinting', !!hs);
+  const tk = [S.yen >= 1e4 ? fmt(S.yen).length : 0, S.caps > 9999 ? N(S.caps).length : 0, innerWidth].join(); if (tk !== topK) { topK = tk; const T = $('#top'), em = (q, t) => [...t].reduce((a, c) => a + (c < '~' ? .5 : 1), 0) * parseFloat(getComputedStyle($(q)).fontSize); T.classList.toggle('tight', em('#yen', fmt(S.yen)) + em('#yen', '円') * .7 + em('#caps', '王冠 ' + N(S.caps)) + 122 > T.clientWidth); }
+  const ev = $('#evbtn'); ev.classList.toggle('on', S.evq.length > 0); set(ev, 'できごと ' + S.evq.length); STEP = step(); const st = STEP === 'up' && U.t === 'up' ? '' : STEP; if ($('#app').dataset.step !== st) $('#app').dataset.step = st; if (STEP === 'press') { const a = $('#here').style; a.left = SC.W / 2 * SC.s + 'px'; a.top = Math.max(9, (SC.my - 84) * SC.s - 26) + 'px'; } if (tq.length && !starter()) toastRun(); askOnce(); const hs = hint(); set($('#hint'), hs); $('#stage').classList.toggle('hinting', !!hs);
 }
-function hint() { if ($('#intro.on')) return ''; if (S.p1 || S.st.play > 1500) return ''; if (S.st.clk < 3) return '自販機をタップすると、1本売れます'; const n = S.n.reduce((a, b) => a + b, 0); if (!n) return S.yen >= 100 ? '「天然水」を押して、列をならべよう' : `あと${Math.ceil((100 - S.yen) / D.click)}回押すと、商品がならべられます`; if (n < 3 && S.st.play < 90) return 'ならべた商品は、放っておいても売れます'; if (!has(S.up) && S.run >= 320) return '「強化」が買えるようになりました'; if (S.up.k2 && S.st.gre < 1 && RT.guests.some(o => !o.greeted && o.t > 1.2 && o.t < 3 + o.stay)) return '「！」の人をタップして「まいど！」'; return ''; }
+// はじめの案内は、1歩ずつ：自販機を押す、商品をならべる、もう1列、強化。光らせる所も1つだけ（CSS の #app[data-step]）
+let STEP = ''; const starter = () => !S.p1 && !S.n.some(Boolean);      // まだ、1列もならべていない人。お知らせや N の印は、そのあとに出す
+function step() {
+  if ($('#intro.on') || S.p1 || S.st.play > 1500) return ''; if (S.st.clk < 3) return 'press'; const n = S.n.reduce((a, b) => a + b, 0);
+  if (!n) return S.yen >= costOf(0, 1) ? 'shelf' : 'press'; if (has(S.up)) return ''; if (n < 3) return S.yen >= costOf(0, 1) ? 'shelf' : 'wait'; return upAvail().some(u => u[1] <= S.yen) ? 'up' : '';
+}
+function hint() { if ($('#intro.on')) return ''; if (S.p1 || S.st.play > 1500) return ''; const n = S.n.reduce((a, b) => a + b, 0); if (STEP === 'press') return S.st.clk < 3 ? '自販機を押すと、1本売れます' : `あと${Math.ceil((costOf(0, 1) - S.yen) / D.click)}回押すと、商品がならべられます`; if (STEP === 'shelf') return n ? 'お金がたまりました。もう1列、ならべよう' : '「天然水」を押して、棚にならべよう'; if (STEP === 'wait') return 'ならべた商品は、放っておいても売れます'; if (STEP === 'up') { const u = upAvail().find(u => u[1] <= S.yen); return U.t === 'up' ? `「${upInfo(u[0]).name}」の値段を押すと、買えます` : '「強化」を押してみよう'; } if (S.up.k2 && S.st.gre < 1 && RT.guests.some(o => !o.greeted && o.t > 1.2 && o.t < 3 + o.stay)) return '「！」の人をタップして「まいど！」'; return ''; }
 function paint() { const s = SKINS[S.skin], r = document.documentElement.style; r.setProperty('--body', s.c); r.setProperty('--body-d', s.d); r.setProperty('--body-l', mix(s.c, lum(s.c) > 120 ? '#ffffff' : '#8fa0c0', .45)); r.setProperty('--on', lum(s.c) > 120 ? '#1a2238' : '#ffffff'); }
 
 /* ---- 電光掲示板 ---- */
@@ -2646,7 +2675,7 @@ let tkT = 0; function ticker() { const c = D.time, ok = TICKER.filter(t => { if 
 
 /* ---- はじめ・おわり ---- */
 function intro() { // 電源の入っていない自販機。コンセントを入れると、灯りがつく
-  const e = $('#intro'); e.innerHTML = '<canvas id="icv" aria-hidden="true"></canvas><div class="in"><h1>ガコン</h1><p>あなたは、自販機です。<br>トラックから降ろされて、<br>目の前は、田んぼ。<br>まわりに、だれもいません。</p></div><button class="btn" data-a="start">コンセントを入れる</button>' + introSub(); e.classList.add('on'); e.classList.remove('go'); SC.off = 1; size();
+  const e = $('#intro'); e.innerHTML = '<canvas id="icv" aria-hidden="true"></canvas><button class="back" data-box-home>あつまれへ</button><div class="in"><h1>ガコン</h1><p>あなたは、自販機です。<br>トラックから降ろされて、<br>目の前は、田んぼ。<br>まわりに、だれもいません。</p></div><button class="btn" data-a="start">コンセントを入れる</button>' + introSub(); e.classList.add('on'); e.classList.remove('go'); SC.off = 1; size();
 }
 const introSub = () => { const a = AC.state(); return AC.none ? '' : a.st === 'on' ? `<p class="sub">「${esc(a.name)}」でログイン中</p>` : '<button class="sub" data-a="acopen" data-d="0">ログインして、続きから</button>'; };
 function introEnd() { const e = $('#intro'); SC.off = 0; e.classList.remove('on', 'go'); e.innerHTML = ''; lastMs = Date.now(); size(); }
@@ -2701,7 +2730,11 @@ const AC = window.BoxAcc && window.BoxKit && BoxKit.acc ? BoxAcc.create({
   change() { const e = $('#intro .sub'), a = AC.state(); if (e) e.outerHTML = introSub(); if (a.st === 'on') store.del('gakon.lost'); else if (a.st === 'lost' && !store.get('gakon.lost')) { store.set('gakon.lost', '1'); toast('セーブ', 'ログインが切れています。設定から入れます', 'place'); } }
 }) : { none: 1, state: () => ({ st: 'off', name: '', done: 0 }), linked: () => false, acted: () => false, touch() { }, end() { }, load() { }, pick() { }, forget() { }, open: async () => 'off', push: async () => false, login: async () => { throw {}; }, logout: async () => { } };
 let actT = 0, asked = 0; // actT：最後に人が遊んだ時刻　asked：サーバーに聞いて、ログインしていないと分かった
-function played() { actT = Date.now(); AC.touch(); }
+let cameT = 0, askT = 0;
+// 数えるのは「来て、何か押した」。30分あいたら、つぎの1回（終わりの無いゲームなので、終わりは数えない）
+function played() { const t = Date.now(); if (window.BoxCount && t - cameT > 18e5) BoxCount.start(); cameT = actT = t; AC.touch(); }
+/** 「どうだった？」は、開いてすぐ（「おかえりなさい」を閉じた後）に1回だけ試す */
+function askOnce() { if (askT || !window.BoxCount || $('#modal.on') || $('#intro.on')) return; askT = 1; BoxCount.ask($('#ask'), 3); }
 /* how：true アカウントにも・'end' 閉じる時（返事を待たない） */
 function saveNow(how) { if (!S || !RT.ready || HOLD || AWAY) return; if (!free()) return away(); store.set(SAVE_KEY, pack()); if (how === 'end') AC.end(); else if (how) AC.push(); }
 

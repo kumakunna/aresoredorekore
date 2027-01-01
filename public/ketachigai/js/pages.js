@@ -100,7 +100,20 @@ function couponBox(sh,x,y,w,h){
 }
 
 /* ---------- 面 ---------- */
+/* 練習の1枚：なぞる数字の列と、「済」のはんこの場所 */
+const LESSON={x0:26,x1:336,y:219,seal:[306,139],one:[8,96,344,196],two:[8,304,344,132]};
+
 const PAGES = {
+  /* 0. 練習の1枚（はじめての人だけ）。文の中の数は切れないので、さいごに6つだけ切れる字を置く */
+  lesson(sh){
+    const c=sh.c, L=LESSON, step=(b,n,t,s)=>{ const [x,y,w,h]=b; sh.rect(x+3,y+4,w,h,'rgba(20,20,16,.30)'); sh.rect(x,y,w,h,C.white); sh.frame(x,y,w,h,1.8); sh.rect(x,y,44,44,C.ink); sh.htext(n,x+22,y+22,30,{font:'dela',align:'center',color:C.yellow}); sh.htext(t,x+56,y+23,25,{font:'dela'}); sh.htext(s,x+14,y+62,13.6,{font:'go'}); };
+    sh.add(()=>{ sh.htext('練習用',8,16,11,{font:'go'}); sh.rect(TIMER.x-32,TIMER.y,TIMER.w+32,TIMER.h,C.ink); sh.htext('時間は止まっています',TIMER.x-26,TIMER.y+TIMER.h/2,10.8,{color:C.yellow}); sh.fancy(6,354,27.4,'double'); sh.fitH('はさみの練習',12,37,336,48,{font:'dela',color:C.red}); });
+    sh.add(()=>{ step(L.one,'1','なぞって切る','押したまま、右へ動かす'); step(L.two,'2','左下の角を切る','次の面へ進む');
+      /* 小さな絵：角のめくれた新聞と、はさみ */ c.save(); c.translate(262,318); c.fillStyle='rgba(20,20,16,.30)'; c.fillRect(3,4,76,104); c.fillStyle=C.yellow; c.fillRect(0,0,76,104); c.beginPath(); c.moveTo(0,0); c.lineTo(76,0); c.lineTo(76,104); c.lineTo(34,104); c.lineTo(0,70); c.closePath(); c.fillStyle=C.paperHi; c.fill(); c.strokeStyle=C.ink; c.lineWidth=1.6; c.stroke(); c.fillStyle=C.ink; c.fillRect(8,9,60,9); c.fillStyle=C.faint; for(let i=0;i<5;i++) c.fillRect(i>3?40:8,26+i*9,i>3?28:60,3.4); c.beginPath(); c.moveTo(0,70); c.lineTo(34,70); c.lineTo(34,104); c.closePath(); c.fillStyle=C.white; c.fill(); c.stroke(); c.translate(6,100); c.rotate(.62); c.scale(.5,.5); drawScissors(c,.5,'classic'); c.restore(); });
+    sh.add(()=>{ sh.fancy(84,352,452,'double'); sh.fitH('角を切ったら本番',92,462,256,30,{font:'go'}); sh.htext('切った数字は、後ろにつながる。',92,514,13.4,{font:'min'}); sh.htext('45秒で、いちばん長い数をつくる。',92,536,13.4,{font:'min'}); });
+    sh.add(()=>{ sh.food=[]; sh.bg=C.white; '314159'.split('').forEach((d,i)=>{ const x=L.x0+28+i*52; sh.glyph(d,x,L.y,62,{font:'dela',color:C.red}); sh.addFood({ch:d,kind:'d',val:d,x,y:L.y,w:46,h:58,size:62,font:'dela',color:C.red,bg:C.white}); }); sh.bg=C.paper; });
+  },
+
   /* 1. チラシ */
   flyer(sh,pg){
     const R=sh.R,c=sh.c,Y='#ffe01a';

@@ -81,5 +81,17 @@ const names = (r) => r.list.map((g) => g.name);
     for (let i = 0; i < 60; i++) { const L = B.nine(solo, inner); assertEqual(new Set(L).size, 9, '同じ物が2回出ない'); assert(ids(L).indexOf('d') !== -1, 'いちばん新しい物'); 出た.add(ids(L)); }
     assert(出た.size > 5, '開くたびに変わる');
   });
+
+  await r.test('9 遊ばれた数：どのゲームも box-count.js を読んで、始まりを知らせ、「どうだった？」を1回だけ出す所がある', async () => {
+    B.GAMES.forEach((g) => {
+      const D = path.join(PUB, g.id), h = fs.readFileSync(path.join(D, 'index.html'), 'utf8'), at = '「' + g.name + '」', J = path.join(D, 'js');
+      const all = h + (fs.existsSync(J) ? fs.readdirSync(J).map((f) => fs.readFileSync(path.join(J, f), 'utf8')).join('\n') : ''), L = h.match(/<script src="\/js\/box-count\.js"[^>]*>/g) || [];
+      assertEqual(L.length, 1, at + '：box-count.js を読む行は1つ'); const at2 = (k) => (new RegExp('data-' + k + '="([^"]*)"').exec(L[0]) || ['', ''])[1];
+      assertEqual(at2('game'), g.id, at + 'の data-game'); const sv = at2('save'), k = sv.lastIndexOf('.') + 1;      // カミキリは 'kamikiri.'+'meta' と分けて書いている
+      assert(all.split(sv).length > 2 || (all.indexOf("'" + sv.slice(0, k) + "'") > 0 && all.indexOf("'" + sv.slice(k) + "'") > 0), at + 'の data-save（ゲームの記録の名前）が、ゲームの中に無い：' + sv);
+      assert(/BoxCount\.start\(|CNT\(\)\?\.start\(/.test(all), at + 'が、始まりを知らせていない'); const ask = /(?:BoxCount|CNT\(\)\?)\.ask\(\$\('#?ask'\)(\s*,\s*\d+)?\)/.exec(all); assert(ask, at + 'に「どうだった？」を出す所が無い');
+      const endless = !!ask[1]; assertEqual(/BoxCount\.end\(|CNT\(\)\?\.end\(/.test(all), !endless, at + '：終わりのあるゲームは end を呼ぶ。無いゲームは、ask に何回からかを渡す');
+    });
+  });
   r.finish();
 })();

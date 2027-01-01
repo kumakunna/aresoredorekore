@@ -56,7 +56,7 @@ const G={ state:'boot',sheet:null,next:null,page:0,issue:1,t:0,left:RULE.time,ru
   path:[],fly:[],pay:[],payT:0,pens:[],penT:0,loose:[],bits:[],tags:[],finds:[],stamps:[],notes:[],out:[],enter:0,ear:0,earHold:0,
   streak:{v:'',n:0},reach:0,sinceCut:9,fever:0,jack:null,lastJack:-9,stop:0,slow:1,
   jx:0,jy:0,jr:0,jvx:0,jvy:0,jvr:0,jolt:0,sealPop:0,hot:0,
-  stat:null,order:[],used:null,endT:0,result:null,resT:0,clock:0,demo:false,real:0 };
+  stat:null,order:[],used:null,endT:0,result:null,resT:0,clock:0,demo:false,real:0,lesson:0,idle:0 };
 const count=()=>G.dv.length;
 const pan=x=>clamp((x-180)/220,-.8,.8);
 
@@ -89,19 +89,33 @@ function toTitle(){
   G.state='title'; G.running=false; G.issue=Save.d.runs+1; G.used=new Set(); resetRun(); const sh=new Sheet(sheetScale(),42); sh.name='front'; PAGES.front(sh,{issue:G.issue}); sh.add(()=>sh.finish(null)); sh.work(1e9); sh.total=0; G.sheet=sh; G.enter=0; G.shown=Save.d.best; G.px=G.lx=296; G.py=G.ly=548; G.sx=296; G.sy=548; setRope(296,580); prepareRun(); UI.show('title');
 }
 function resetRun(){
-  Object.assign(G,{t:0,left:RULE.time,dv:[],dc:[],dg:[],shown:0,rank:-1,maxRank:-1,rankWait:0,path:[],fly:[],pay:[],payT:0,pens:[],penT:RULE.penFrom,loose:[],bits:[],tags:[],finds:[],stamps:[],notes:[],out:[],ear:0,earHold:0,lastHit:-9,streak:{v:'',n:0},reach:0,sinceCut:9,fever:0,jack:null,lastJack:-9,stop:0,slow:1,size:1,endT:0,result:null,clock:0,hot:0});
+  Object.assign(G,{t:0,left:RULE.time,dv:[],dc:[],dg:[],shown:0,rank:-1,maxRank:-1,rankWait:0,path:[],fly:[],pay:[],payT:0,pens:[],penT:RULE.penFrom,loose:[],bits:[],tags:[],finds:[],stamps:[],notes:[],out:[],ear:0,earHold:0,lastHit:-9,streak:{v:'',n:0},reach:0,sinceCut:9,fever:0,jack:null,lastJack:-9,stop:0,slow:1,size:1,endT:0,result:null,clock:0,hot:0,lesson:0,idle:0});
   G.stat={pages:0,pens:0,found:0,zoro:0,lost:0,holes:0,word:null,sec:RULE.time,ext:0}; Sound.resetMusic(); Sound.tempo(1);
 }
-function startRun(cell){
+/* lesson：練習の1枚から始める（「遊び方」の中のボタン） */
+function startRun(cell,lesson){
   if(!G.pre||G.pre.scale!==sheetScale()) prepareRun(); const pre=G.pre; G.pre=null; Save.d.runs++; Save.put(); G.issue=Save.d.runs; G.used=pre.used; G.order=pre.order; resetRun(); G.page=0; G.next=pre.sheet; if(cell===undefined) cell=Atlas.make('1',{font:'dela',color:C.red,bg:C.white});
-  pushDigit('1',cell); G.shown=1; G.state='play'; G.running=false; UI.show('play'); Sound.press(.35); turnPage(true);
-  if(!Save.d.seen.scrub) note(G.mouse?['押したまま動かすと','なぞった数字が切れる']:['数字をなぞって','ぜんぶ切る'],G.mouse?120:104,112,{rot:-.05,id:'scrub',ttl:9});
+  pushDigit('1',cell); G.shown=1; G.state='play'; G.running=false; UI.show('play'); Sound.press(.35); if(window.BoxCount) BoxCount.start();
+  if(lesson||(!Save.d.seen.lesson&&!Save.d.seen.ear)){ startLesson(); return; }
+  turnPage(true); if(!Save.d.seen.scrub) note(G.mouse?['押したまま動かすと','なぞった数字が切れる']:['数字をなぞって','ぜんぶ切る'],G.mouse?120:104,112,{rot:-.05,id:'scrub',ttl:9});
 }
 function turnPage(first){
   const old=G.sheet; if(old) G.out.push({cv:old.cv,t:0,a:Math.random()<.5?-1:1}); if(!G.next) G.next=buildSheet(G.page+1); G.next.work(1e9); G.sheet=G.next; G.page++; if(!first) G.stat.pages++; else G.stat.pages=1; G.next=null; G.enter=.26; G.earHold=0; G.ear=0; G.streak={v:'',n:0}; G.path.length=0; for(const p of G.pens) if(p.st==='warn') p.st='gone';
   Sound.flip(); prepNext();
 }
 function prepNext(){ G.prepAt=.35; }
+
+/* ---------- 練習の1枚 ----------
+   角を自分で切ったことがない人だけ。時計は動かさない。「なぞって切る」「角を切る」の2つができたら、本番の1面へ */
+function startLesson(){
+  const real=G.next, sh=new Sheet(sheetScale(),7); sh.name='lesson'; PAGES.lesson(sh); sh.add(()=>{ sh.finish(null); sh.total=remain(sh); }); G.next=sh; turnPage(true); G.page=0; G.next=real; G.prepAt=undefined; G.lesson=1; G.idle=0;
+}
+function lessonUpdate(){
+  const n=count(); while(RANKS[G.rank+1]&&n>=RANKS[G.rank+1].n){ G.maxRank=++G.rank; G.sealPop=1; }
+  if(G.lesson===1&&remain(G.sheet)===0){ G.lesson=2; G.idle=0; G.stamps.push({k:'済',x:LESSON.seal[0],y:LESSON.seal[1],sz:66,rot:.16,t:0,big:true,sh:G.sheet}); Sound.rank(1,true); buzz(22); kick(0,90,.3); } }
+function endLesson(){
+  G.lesson=0; Object.assign(Save.d.seen,{lesson:1,ear:1,scrub:1}); Save.put(); turnPage(true); tag('ここから本番',180,196,{size:34,bg:C.red,color:C.white,line:C.white,dur:1.5}); tag('締切まで45秒',180,244,{size:19,dur:1.5});
+}
 
 /* ---------- 数の列 ---------- */
 const ropeLen=n=>15.5*n/(1+n/66);
@@ -128,7 +142,7 @@ function cutFood(f){
   sh.punch(f); G.stat.holes+=f.parts?f.parts.length:1; G.snap=1; G.sinceCut=0; const big=G.fever>0||Math.max(f.w,f.h)>44; Sound.cut(pan(x),big); buzz(big?11:7);
   const area=Math.min(3,Math.max(f.w,f.h)/18); bits(x,y,f.kind==='d'?2+area:4,f.bg); if(big&&G.fever<=0) kick((Math.random()-.5)*60,30,(Math.random()-.5)*.25);
   if(G.state==='title'){ if(f.kind==='x') return; if(f.val.length===1){ launch(f.val,Atlas.make(f.val,f),x,y); } else payout('0',Math.min(48,f.val.length),x,y,f); return; }
-  if(!G.running){ G.running=true; Sound.press(.6); }
+  if(!G.running&&!G.lesson){ G.running=true; Sound.press(.6); }
   if(f.kind==='x'){ startFever(RULE.feverSec,x,y); return; }
   const isNew=gainWord(f);
   if(f.kind==='d'||f.kind==='k'||f.kind==='t'){
@@ -236,6 +250,7 @@ function moveScissors(real,dt){
   const feverOn=G.fever>0&&G.state==='play', r=feverOn?RULE.feverR:RULE.cutR; const can=(G.state==='play'&&G.enter<.10&&!G.jack)||G.state==='title';
   if(G.demo) G.demo(real);
   if(G.state==='title'&&!G.touched){ const t=(G.real%3.4)/3.4, a=t<.28?ease(t/.28):t<.62?1:1-ease((t-.62)/.38); G.px=G.lx=lerp(296,228,a); G.py=G.ly=lerp(548,470,a); if((t>.32&&t<.335)||(t>.42&&t<.435)||(t>.52&&t<.535)) G.snap=1; }
+  if(G.lesson){ G.idle=G.down||G.path.length?0:G.idle+real; if(G.idle>.9&&G.enter<=0) lessonDemo(G.idle-.9); }
   const bx=G.px,by=G.py; while(G.path.length){ const p=G.path.shift(); if(p.tap){ G.lx=p.x; G.ly=p.y; if(can){ earTap(p.x,p.y)||tapCut(p.x,p.y); if(feverOn) sweep(p.x,p.y,p.x,p.y,r); } } else { if((p.cut||feverOn)&&can) sweep(G.lx,G.ly,p.x,p.y,r); G.lx=p.x; G.ly=p.y; } G.px=p.x; G.py=p.y; }
   if(feverOn&&can) sweep(G.px,G.py,G.px,G.py,r);
   const k=1-Math.exp(-real*(G.down?46:30)), ox=G.sx; G.sx+=(G.px-G.sx)*k; G.sy+=(G.py-G.sy)*k; const vx=(G.sx-ox)/Math.max(real,.001); G.vx+=(vx-G.vx)*Math.min(1,real*10); G.tilt+=(clamp(G.vx*.0011,-.62,.62)-G.tilt)*Math.min(1,real*12);
@@ -243,13 +258,19 @@ function moveScissors(real,dt){
   /* めくり */
   if(G.state==='play'){ const inEar=G.px+(PAGE_H-G.py)<EAR-4&&G.px>-14&&G.py<PAGE_H+14; /* 速く通りすぎただけのときは数えない */ if(inEar&&G.down&&G.enter<=0){ G.earHold+=real*(Math.hypot(G.px-bx,G.py-by)<real*420?1:.2); if(G.earHold>.14) cutEar(); } else G.earHold=0; G.ear+=((inEar?1:0)-G.ear)*Math.min(1,real*12); }
 }
+function lessonDemo(t){
+  const L=LESSON, one=G.lesson===1, d=one?2.5:1.7, u=(t%d)/d, a=u*d, [x0,y0]=one?[L.x0,L.y]:[92,500], [x1,y1]=one?[L.x1,L.y]:[22,578];
+  const k=one?ease(clamp((a-.45)/1.25,0,1)):ease(clamp((a-.15)/.55,0,1)), tx=lerp(x0,x1,k), ty=lerp(y0,y1,k), m=Math.min(1,G.real-(G.demoAt||0)<.05?.34:.2); G.demoAt=G.real; G.px=G.lx=G.px+(tx-G.px)*m; G.py=G.ly=G.py+(ty-G.py)*m;
+  if(one?(a>.5&&a<1.6&&Math.floor(a*9)!==Math.floor((a-.017)*9)):(a>.8&&a<1.5&&Math.floor(a*6)!==Math.floor((a-.017)*6))) G.snap=1;
+}
 function earTap(x,y){ if(G.state==='play'&&x+(PAGE_H-y)<EAR&&G.enter<=0){ cutEar(); return true; } return false; }
-function cutEar(){
-  if(G.enter>0) return; const left=remain(G.sheet), s=String(left); Sound.cut(-.6,false); if(left>0) for(const ch of s) launch(ch,Atlas.make(ch,{font:'dela',color:C.ink,bg:C.white}),24,578); if(!G.running) G.running=true;
-  if(left===0){ const cb=RULE.cleanBonus+G.page*5; payout('9',cb,180,300,{font:'dela',color:C.yellow,bg:C.ink}); tag(`完全切り抜き +${rush()?cb*2:cb}桁`,180,250,{size:24,color:C.yellow,line:C.yellow,dur:1.4}); Sound.clean(); confetti(180,280,60); } Save.d.seen.ear=1; G.notes=G.notes.filter(n=>n.id!=='ear'); turnPage(); }
+/* auto：全部切れて、ひとりでにめくれた時。「ここを切ると次の面」の案内は、自分で切るまで消さない */
+function cutEar(auto){
+  if(G.enter>0) return; const left=remain(G.sheet), s=String(left); Sound.cut(-.6,false); if(left>0) for(const ch of s) launch(ch,Atlas.make(ch,{font:'dela',color:C.ink,bg:C.white}),24,578); if(G.lesson){ endLesson(); return; } if(!G.running) G.running=true;
+  if(left===0){ const cb=RULE.cleanBonus+G.page*5; payout('9',cb,180,300,{font:'dela',color:C.yellow,bg:C.ink}); tag(`完全切り抜き +${rush()?cb*2:cb}桁`,180,250,{size:24,color:C.yellow,line:C.yellow,dur:1.4}); Sound.clean(); confetti(180,280,60); } if(!auto) Save.d.seen.ear=1; G.notes=G.notes.filter(n=>n.id!=='ear'); turnPage(); }
 
 function playUpdate(dt,real){
-  G.enter=Math.max(0,G.enter-real); G.sinceCut+=dt;
+  G.enter=Math.max(0,G.enter-real); G.sinceCut+=dt; if(G.lesson){ lessonUpdate(); return; }
   if(G.running){ G.t+=dt; const a=Math.ceil(G.left); G.left-=dt; const b=Math.ceil(G.left); if(b<a&&b>=0){ Sound.clock(b); if(b===RULE.rushSec){ tag('締切直前 桁2倍',180,210,{size:32,bg:C.red,color:C.white,line:C.white,dur:1.5}); Sound.tempo(1.2); Sound.rush(); kick(0,150,.6); } } if(G.left<=0){ timeUp(); return; } }
   if(G.fever>0){ G.fever-=dt; if(G.fever<=0){ G.fever=0; Sound.fever(false); } }
   if(G.streak.n>=2&&G.sinceCut>.10){ if(G.reach===0){ Sound.reach(+G.streak.v); if(!Save.d.seen.reach&&G.t>6){ Save.d.seen.reach=1; note([`リーチ ${G.streak.v} を続けて切る`,'タップなら1つだけ切れる'],180,560,{ttl:3.6,rot:.02}); } } G.reach=Math.min(1,G.reach+dt*7); } else if(G.streak.n<2) G.reach=Math.max(0,G.reach-dt*9);
@@ -258,7 +279,7 @@ function playUpdate(dt,real){
   /* めくりの案内 */
   if(!Save.d.seen.ear&&G.running&&G.sheet.total&&remain(G.sheet)<G.sheet.total*.45&&!G.notes.some(n=>n.id==='ear')) note(['ここを切ると','次の面'],92,528,{ttl:99,rot:-.06,id:'ear'});
   if(G.t>3){ if(!Save.d.seen.scrub){ Save.d.seen.scrub=1; } for(const n of G.notes) if(n.id==='scrub') n.ttl=Math.min(n.ttl,n.t+.3); }
-  if(G.sheet&&G.enter<=0&&remain(G.sheet)===0&&G.sheet.total>0&&!G.jack){ G.cleanWait=(G.cleanWait||0)+dt; if(G.cleanWait>.35){ G.cleanWait=0; cutEar(); } } else G.cleanWait=0;
+  if(G.sheet&&G.enter<=0&&remain(G.sheet)===0&&G.sheet.total>0&&!G.jack){ G.cleanWait=(G.cleanWait||0)+dt; if(G.cleanWait>.35){ G.cleanWait=0; cutEar(true); } } else G.cleanWait=0;
   checkRank(dt);
 }
 function timeUp(){
@@ -267,7 +288,7 @@ function timeUp(){
 }
 function endUpdate(real){ G.endT+=real; if(G.endT>1.05&&!G.result) makeResult(); }
 function makeResult(){
-  const n=count(), best0=Save.d.best, isBest=n>best0; if(isBest) Save.d.best=n; let rank=-1; RANKS.forEach((r,i)=>{ if(n>=r.n) rank=i; }); Save.put();
+  const n=count(), best0=Save.d.best, isBest=n>best0; if(isBest) Save.d.best=n; let rank=-1; RANKS.forEach((r,i)=>{ if(n>=r.n) rank=i; }); Save.put(); if(window.BoxCount) BoxCount.end(n/8);
   const photo=takePhoto(), sh=new Sheet(clamp(resultFit().s*view.dpr,2,3),Math.floor(Math.random()*1e9)); G.stat.sec=Math.round(G.t);
   const scraps=[]; for(let i=0;i<Math.min(n,400);i++) scraps.push(digitCell(i));
   PAGES.extra(sh,{n,rank,best:Save.d.best,best0,isBest,issue:G.issue,photo,stats:G.stat,scraps,drawScrap:(c,i,x,y,a,s)=>Atlas.draw(c,i,x,y,a,s)}); sh.add(()=>sh.finish(null)); sh.work(1e9);

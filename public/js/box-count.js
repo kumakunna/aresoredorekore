@@ -10,7 +10,8 @@
  *   BoxCount.end(段)        1回終わった。段＝どこまで進んだか 0〜9（数えにくい遊び方なら、何も渡さない）
  *   BoxCount.quit()         途中でやめて、題の画面へもどった（数えない）
  *   BoxCount.share()        共有した・結果を写した
- *   BoxCount.ask(入れ物, 何回から)  「どうだった？」。**1つのゲームにつき、1台で1回だけ。** 題の画面で呼ぶ。出してよい時だけ出て、true を返す
+ *   BoxCount.ask(入れ物)     「どうだった？」。**1つのゲームにつき、1台で1回だけ。** 題の画面で呼ぶ。出してよい時だけ出て、true を返す
+ *   BoxCount.ask(入れ物, 3)  終わりの無いゲーム（放置など）は、何回来た人から聞くかを渡す。遊んでいる間も出たままになる
  *
  * 送る物は「始まった」「2回目」などの合図だけ。**名前・番号・打った文字は送らない。** 初めて遊んだ日などは、この端末の中（box.count.<id>）にだけ置く。
  * 電波が無い時は、だまって何もしない（「初めて」「別の日」だけは、次に開いた時に知らせる）。
@@ -57,7 +58,7 @@
   add('open');
 
   function start(cont) {
-    var t = today(); run = true; if (card) { card.remove(); card = null; }
+    var t = today(); run = true; if (card && !card.bxStay) { card.remove(); card = null; }
     if (cont && S.d === t) return;
     if (S.d === t) S.n++; else { S.d = t; S.n = 1; }
     S.s++; add('start', Math.min(3, S.n));
@@ -75,7 +76,7 @@
   // 負けた直後に聞くと、悪い方へかたよる（くまくん・2027-01-01）。だから、終わってから1分たっているか、次に開いた時の、題の画面でだけ出す。
   // 出したら、押さなくても、もう二度と出さない
   function ask(host, from) {
-    if (off || !can || !host || S.q || !S.c || Math.max(S.e, from ? S.s : 0) < (from || 3) || run || Date.now() - S.t < MINUTE) return false;
+    if (off || !can || !host || S.q || !S.c || (from ? S.s < from : S.e < 3 || run || Date.now() - S.t < MINUTE)) return false;
     S.q = 1; keep(); add('ask', 0, S.c);
     if (!document.getElementById('bxAskCss')) {
       var st = document.createElement('style'); st.id = 'bxAskCss';
@@ -85,7 +86,7 @@
         '.bxask button:focus-visible{outline:3px solid currentColor;outline-offset:2px}.bxask .x{position:absolute;right:0;top:0;width:44px;height:44px;min-height:0;background:none;font-size:20px;font-weight:400}';
       document.head.appendChild(st);
     }
-    var box = card = document.createElement('div'); box.className = 'bxask'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'どうだった？');
+    var box = card = document.createElement('div'); box.bxStay = !!from; box.className = 'bxask'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'どうだった？');
     box.innerHTML = '<p>ここまで遊んで、どうだった？</p><div><button type="button" data-v="3">おもしろい</button><button type="button" data-v="2">ふつう</button><button type="button" data-v="1">つまらない</button></div><button type="button" class="x" aria-label="とじる">×</button>';
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();

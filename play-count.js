@@ -96,11 +96,11 @@ function gameHtml(g, d) {
     '<li>「どうだった？」　おもしろい <b>' + feel[3] + '</b>・ふつう <b>' + feel[2] + '</b>・つまらない <b>' + feel[1] + '</b><small>（聞いた人 ' + all('ask') + '）</small></li>' +
     '<li>開いた ' + all('open') + '回・始めた ' + all('start') + '回' + (idle ? '' : '・終わりまで行った ' + all('end') + '回') + '・共有した ' + all('share') + '回</li>' +
     '<li>前からの人　遊んだ ' + first[1] + '人・別の日にも遊んだ ' + back[1] + '人</li></ul>' +
-    (rows ? '<details><summary>初めての人が、どこで終わったか</summary><ol>' + rows + '</ol></details>' : '') + '</section>';
+    (rows ? '<h4>初めての人が、どこで終わったか</h4><ol>' + rows + '</ol>' : '') + '</section>';
 }
 const CSS = '<style>.pc{padding:12px 0;border-top:1px solid #E5E5E5}.pc h3{font-size:17px;margin:0 0 4px}.pc ul,.pc ol{list-style:none;margin:6px 0 0;padding:0}.pc li{font-size:15px;line-height:1.7}' +
   '.pc small{font-size:13px;color:#555;margin:0 6px}.pc em{font-style:normal;font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px;background:#E5E5E5}.pc em.ok{background:#1A1A1A;color:#fff}' +
-  '.pc summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:700;cursor:pointer}.pc ol li{display:flex;align-items:center;gap:8px}.pc ol span{width:7em;flex:none}.pc ol i{height:12px;background:#1A1A1A;border-radius:3px}</style>';
+  '.pc h4{font-size:15px;margin:12px 0 0}.pc ol li{display:flex;align-items:center;gap:8px}.pc ol span{width:7em;flex:none}.pc ol i{height:12px;background:#1A1A1A;border-radius:3px}</style>';
 /** from：この日から（日本の日付。形がちがえば、30日前から） */
 function playHtml(store, from) {
   const to = store.today(), ok = /^\d{4}-\d{2}-\d{2}$/.test(from || '') && from <= to, a = ok ? from : store.ago(29), d = store.read(a, to), s = store.since();

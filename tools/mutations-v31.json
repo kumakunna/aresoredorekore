@@ -1,0 +1,140 @@
+[
+  {
+    "name": "「どうだった？」を1回だけにしない",
+    "file": "public/js/box-count.js",
+    "suite": "tests/play-count.js",
+    "from": "S.q = 1; keep(); add('ask', 0, S.c);",
+    "to": "keep(); add('ask', 0, S.c);",
+    "expect": "8 「どうだった？」"
+  },
+  {
+    "name": "3回より前でも聞く",
+    "file": "public/js/box-count.js",
+    "suite": "tests/play-count.js",
+    "from": "S.e < 3 || run",
+    "to": "S.e < 1 || run",
+    "expect": "8 「どうだった？」"
+  },
+  {
+    "name": "負けた直後でも聞く",
+    "file": "public/js/box-count.js",
+    "suite": "tests/play-count.js",
+    "from": "Date.now() - S.t < MINUTE",
+    "to": "false",
+    "expect": "8 「どうだった？」"
+  },
+  {
+    "name": "出てすぐの指を、答えと数える",
+    "file": "public/js/box-count.js",
+    "suite": "tests/play-count.js",
+    "from": "if (Date.now() - born < 700) return;",
+    "to": "",
+    "expect": "8 「どうだった？」"
+  },
+  {
+    "name": "別の日を、今日の所に入れる",
+    "file": "public/js/box-count.js",
+    "suite": "tests/play-count.js",
+    "from": "S.b = 1; add('back', 0, S.c);",
+    "to": "S.b = 1; add('back', 0);",
+    "expect": "6 初めて"
+  },
+  {
+    "name": "くまくんの分も数える",
+    "file": "play-count.js",
+    "suite": "tests/play-count.js",
+    "from": "if (!(o.skip && o.skip(req))) store.add",
+    "to": "if (true) store.add",
+    "expect": "4 くまくんの分"
+  },
+  {
+    "name": "日本の日付で分けない",
+    "file": "play-count.js",
+    "suite": "tests/play-count.js",
+    "from": "JST = 9 * 3600 * 1000;",
+    "to": "JST = 0;",
+    "expect": "2 日本の日付"
+  },
+  {
+    "name": "前からの人の終わりも、初めての人にまぜる",
+    "file": "play-count.js",
+    "suite": "tests/play-count.js",
+    "from": "if (!r.old) g.end[r.v] += r.n;",
+    "to": "g.end[r.v] += r.n;",
+    "expect": "/kanri の字"
+  },
+  {
+    "name": "初めての人にも「新」を出す",
+    "file": "public/js/box-news.js",
+    "suite": "tests/box-news.js",
+    "from": "if (o[k] == null && isNew) {",
+    "to": "if (false) {",
+    "expect": "4 「新」"
+  },
+  {
+    "name": "大事なお知らせを、ゲームの中に出さない",
+    "file": "public/js/box-news.js",
+    "suite": "tests/box-news.js",
+    "from": "return (n.care || []).map(function (s) { return '<p class=\"bxn-care\">",
+    "to": "return [].map(function (s) { return '<p class=\"bxn-care\">",
+    "expect": "3 なりきった文"
+  },
+  {
+    "name": "うしろのゲームに、指を通す",
+    "file": "public/js/box-news.js",
+    "suite": "tests/box-news.js",
+    "from": "box.addEventListener(k, function (e) { e.stopPropagation(); if",
+    "to": "box.addEventListener(k, function (e) { if",
+    "expect": "5 4つの見た目"
+  },
+  {
+    "name": "閉じたあとも、キーを止めたまま",
+    "file": "public/js/box-news.js",
+    "suite": "tests/box-news.js",
+    "from": "win.removeEventListener('keydown', key, true); ",
+    "to": "",
+    "expect": "5 4つの見た目"
+  },
+  {
+    "name": "読んでも「新」が消えない",
+    "file": "public/js/box-news.js",
+    "suite": "tests/box-news.js",
+    "from": "if (st) { API.read(st, id); mark(); }",
+    "to": "",
+    "expect": "4 「新」"
+  },
+  {
+    "name": "表に無いゲームの分も、入口に出す",
+    "file": "public/js/v2-box.js",
+    "suite": "tests/box-news.js",
+    "from": "return n.id === 'party' || BoxGames.byId(n.id); });",
+    "to": "return true; });",
+    "expect": "7 入口"
+  },
+  {
+    "name": "はじめての確認を、送れなくする",
+    "file": "public/index.html",
+    "suite": "tests/box-screens.js",
+    "from": "  .v2.v2-safety .v2-in{overflow-y:auto;",
+    "to": "  .v2.v2-safety .v2-in{",
+    "expect": "16 低い画面",
+    "only": "低い画面"
+  },
+  {
+    "name": "横にしたスマホで、絵を出したままにする",
+    "file": "public/index.html",
+    "suite": "tests/box-screens.js",
+    "from": "room.style.visibility = innerHeight < 520 && room.clientHeight < 70 ? 'hidden' : '';",
+    "to": "room.style.visibility = '';",
+    "expect": "16 低い画面",
+    "only": "低い画面"
+  },
+  {
+    "name": "説明書の始まりを、ほかの所にする",
+    "file": "public/manifest.webmanifest",
+    "suite": "tests/app-install.js",
+    "from": "\"start_url\": \"/\"",
+    "to": "\"start_url\": \"/kamikiri/\"",
+    "expect": "1 説明書"
+  }
+]

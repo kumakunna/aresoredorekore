@@ -39,7 +39,7 @@ const 札 = (t) => Array.from(t.doc.querySelectorAll(S + '[data-box-tip]')).map(
 
   await r.test('2 みんなであれこれの設定は、みんなであれこれの中から：ゲームをえらぶの ⚙ で開く（スマホ・PC）', async () => {
     for (const [w, h] of [[1024, 768], [390, 844]]) {
-      const t = await 開く({}, w, h); click(t.doc, $(t, '[data-home-act="one"]')); await sleep(t.win, 200); const g = t.doc.querySelector('#scr-v2-pick [data-v2-act="gear"]'); assert(g, w + '：⚙ がある'); click(t.doc, g); await sleep(t.win, 60); const s = 設定(t);
+      const t = await 開く({}, w, h); click(t.doc, $(t, '[data-home-act="one"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 8000); await sleep(t.win, 60); const g = t.doc.querySelector('#scr-v2-pick [data-v2-act="gear"]'); assert(g, w + '：⚙ がある'); click(t.doc, g); await sleep(t.win, 60); const s = 設定(t);
       assertEqual(s.題 + '/' + s.頁, 'みんなであれこれの設定/app', w + '：題'); ['音量', '見た目と演出', '安全に関する設定', 'アイコン・二つ名', '危険な操作'].forEach((x) => assert(s.行.includes(x), x + ' がある')); assert(!s.行.includes('アプリにする') && !s.行.includes('お知らせ'), '箱の物は出さない'); assertNoErrors(t.errors, 'みんなであれこれの設定'); t.win.close();
     }
     assertEqual((HTML.match(/openSettings\('box'\)|\? 'box' : ''\)/g) || []).length, 1, '箱の設定を開く所は1か所だけ（箱の画面の ⚙）');
@@ -56,7 +56,7 @@ const 札 = (t) => Array.from(t.doc.querySelectorAll(S + '[data-box-tip]')).map(
     assert(/\.is-box \.set-page\[data-page="safety"\] > \.js-set-vibe\{display:none;\}/.test(HTML) && /\.is-box \.set-page\[data-page="display"\] > \.card:not\(\.js-set-font\)\{display:none;\}/.test(HTML), '隠す決まり');
     click(t.doc, 'setFlashToggle'); assertEqual(JSON.parse(t.win.localStorage.getItem('acac-app-prefs')).fxFlash, false, '切ったことが残る'); click(t.doc, 'setBackBtn'); await sleep(t.win, 30); assertEqual(設定(t).頁, 'box', 'もどる'); click(t.doc, el(t.doc, 'settingsOverlay').querySelector('.close-x')); await sleep(t.win, 30);
     // みんなであれこれの方では、今までどおり（振動も、ほかの見た目も）
-    click(t.doc, $(t, '[data-home-act="one"]')); await sleep(t.win, 200); click(t.doc, t.doc.querySelector('#scr-v2-pick [data-v2-act="gear"]')); await sleep(t.win, 60); assert(!el(t.doc, 'settingsOverlay').classList.contains('is-box'), '印が残らない'); click(t.doc, t.doc.querySelector('#setAppMenu [data-setpage="safety"]')); await sleep(t.win, 30); assertEqual(el(t.doc, 'setTitle').textContent + el(t.doc, 'setSafetyBox').textContent, '安全に関する設定', '題と注意'); t.win.close();
+    click(t.doc, $(t, '[data-home-act="one"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 8000); await sleep(t.win, 60); click(t.doc, t.doc.querySelector('#scr-v2-pick [data-v2-act="gear"]')); await sleep(t.win, 60); assert(!el(t.doc, 'settingsOverlay').classList.contains('is-box'), '印が残らない'); click(t.doc, t.doc.querySelector('#setAppMenu [data-setpage="safety"]')); await sleep(t.win, 30); assertEqual(el(t.doc, 'setTitle').textContent + el(t.doc, 'setSafetyBox').textContent, '安全に関する設定', '題と注意'); t.win.close();
   });
 
   await r.test('5 お知らせは、勝手に開かない。見たい人が、はじめの画面か、あつまれの設定から開く', async () => {

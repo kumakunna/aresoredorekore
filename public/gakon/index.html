@@ -1072,6 +1072,7 @@ m7|やさしい値札|5|8|3|cg+.004|商品の値上がりが、ゆるやかに�
 m8|チャイムの音|6|6|2.2|alu*1.5|きんこんかんこん、のあとに、足音。
 m9|スタンプカード|5|6|2|caps+.3 lab+.3|夏休みは、毎朝ひとつ。
 m10|花びん|6|10|2.2|rare+.25 star*1.15|雨の日だけ、水がたまる。
+m17|おやじの工具箱|1|10|1|a_tree+1|夜中に、ねじをしめに来てくれる人がいた。
 m11|書きかけの日記|1|15|1|diary+1|日記の数だけ、売上が増える。
 m12|となりのベンチ|2|20|4|slot+1|いつも、だれかの分があいている。
 m13|線香花火|6|12|2.4|cpow*1.6 fev+5|落ちるまでが、花火。
@@ -1595,7 +1596,7 @@ function newState() {
     caps: 0, cus: {}, coin: {}, mat: Array(MATS.length).fill(0), rec: {}, tried: {}, lab: [], pal: {}, palOn: [],
     dust: 3, board: null, mis: [], evq: [], evseen: {}, buffs: [], ach: {}, dia: {}, diaNew: 0, seen: {}, tut: 0,
     skin: 0, skins: { 0: 1 }, riv: [], name: '',
-    auto: { temp: 1, buy: 1, up: 1, loc: 1, dust: 1, p1: 0, p1x: 1 },
+    auto: { temp: 1, buy: 1, up: 1, loc: 1, dust: 1, tree: 1, p1: 0, p1x: 1 },
     opt: { num: 0, snd: 1, vol: .6, hum: 0, hz: 60, fx: 1, buy: 1, list: 0 },
     st: { clk: 0, can: 0, win: 0, w7: 0, gre: 0, vis: 0, dus: 0, mis: 0, evt: 0, mys: 0, play: 0, rate: 0, off: 0, hid: {} },
   };
@@ -1605,7 +1606,7 @@ function newRT() {
 }
 
 /* ---- 効果の計算 ---- */
-const FLAT = new Set('rp off cap cpct comb auto crit poke slot lslot start fev sea pen ms agreet duo warm memo ring diary a_temp a_buy a_up a_loc autodust keepauto salu smem a_p1 cg hike noup nopal noloc noroul sleepy weakms fixwin fixsum fixnight lim10'.split(' '));
+const FLAT = new Set('rp off cap cpct comb auto crit poke slot lslot start fev sea pen ms agreet duo warm memo ring diary a_temp a_buy a_up a_loc autodust a_tree keepauto salu smem a_p1 cg hike noup nopal noloc noroul sleepy weakms fixwin fixsum fixnight lim10'.split(' '));
 const effCache = new Map();
 function parseEff(s) {
   let r = effCache.get(s);
@@ -1621,7 +1622,7 @@ const FLAT_TXT = {
   rp: v => `当たりの確率 +${+(v * 100).toFixed(1)}%`, off: v => `放置中の売上 +${Math.round(v * 100)}%分`, cap: v => `放置できる時間 +${v}時間`, cpct: v => `押すたび「毎秒の売上」の +${+(v * 100).toFixed(1)}%`, comb: v => `連打ゲージの最大倍率 +${v}`, auto: v => `自動で押す +${+v.toFixed(1)}回/秒`,
   crit: v => `会心（10倍）の確率 +${Math.round(v * 100)}%`, poke: v => `床下をつつける回数 +${v}`, slot: v => `相棒の枠 +${v}`, lslot: v => `開発の枠 +${v}`, start: v => `開始時の所持金アップ`, fev: v => `フィーバー +${v}秒`, sea: v => `旬ボーナス +${Math.round(v * 100)}%`, pen: v => v >= 1 ? '季節はずれでも売上が減らない' : `季節はずれの損を ${Math.round(v * 100)}%軽く`,
   ms: v => `節目の倍率 +${+v.toFixed(2)}`, agreet: v => `自動あいさつ +${Math.round(v * 100)}%`, duo: v => `二人連れの確率 +${Math.round(v * 100)}%`, warm: () => '連打ゲージが冷めにくい', memo: () => '押した回数で売上アップ', ring: () => '稼働1年ごとに売上 +1%', diary: () => '日記1つごとに売上 +5%',
-  a_temp: () => '温度を自動で切りかえ', a_buy: () => '商品を自動で仕入れ', a_up: () => '強化を自動で購入', a_loc: () => '停留所を自動で追加', autodust: () => '床下さがしを自動化', keepauto: () => 'スリープしても「自動」系の改造が残る', salu: () => 'スリープ後の開始アルミ', smem: () => 'はじまり後の開始思い出', a_p1: () => '機種変更を自動化', cg: v => `商品の値上がりをゆるやかに（1列ごとに −${(v * 100).toFixed(1)}%分）`
+  a_temp: () => '温度を自動で切りかえ', a_buy: () => '商品を自動で仕入れ', a_up: () => '強化を自動で購入', a_loc: () => '停留所を自動で追加', autodust: () => '床下さがしを自動化', keepauto: () => 'スリープしても「自動」系の改造が残る', salu: () => 'スリープ後の開始アルミ', smem: () => 'はじまり後の開始思い出', a_p1: () => '機種変更を自動化', a_tree: () => 'アルミがたまると、改造を自動で取り付ける（安い物から）', cg: v => `商品の値上がりをゆるやかに（1列ごとに −${(v * 100).toFixed(1)}%分）`
 };
 function effText(s, lv = 1) {
   return parseEff(s).map(([k, o, v]) => {
@@ -1920,7 +1921,9 @@ function resetEra() { const keep = {}; if (S.mems.m2) for (const k of ['e1', 'e2
 function doP3() { const g = gakGain(); if (!p3Ready()) return 0; S.gak += g; S.gakT += g; S.p3++; S.mems = {}; const m = S.bang.z9 ? 5 * 4 ** S.bang.z9 : 0; S.mem = m; S.memT = m; S.p2e = 0; resetEra(); HOOK.snd('p3'); return g; }
 const treeOpen = n => n.j === 0 || treeLv(TREE_BR.find(b => b.k === n.br).ids[n.j - 1]) > 0;
 const nodeCost = (n, lv) => Math.ceil(n.cost * n.g ** lv);
-function buyTree(id) { const n = TREE.find(x => x.id === id), lv = treeLv(id), c = nodeCost(n, lv); if (lv >= n.max || S.alu < c || !treeOpen(n)) return false; S.alu -= c; S.tree[id] = lv + 1; if (id === 'w2' && lv === 0 && S.yen < 5000) S.yen += 5000; recalc(); HOOK.snd('node'); HOOK.dirty('tree'); return true; }
+function buyTree(id, quiet) { const n = TREE.find(x => x.id === id), lv = treeLv(id), c = nodeCost(n, lv); if (lv >= n.max || S.alu < c || !treeOpen(n)) return false; S.alu -= c; S.tree[id] = lv + 1; if (id === 'w2' && lv === 0 && S.yen < 5000) S.yen += 5000; if (quiet) return true; recalc(); HOOK.snd('node'); HOOK.dirty('tree'); return true; }
+/** 改造を自動で（思い出の棚「おやじの工具箱」）。アルミで買える物を、安い順に全部。いっぺんに何十も付くことがあるので、音は鳴らさず、計算は最後に1回 */
+function autoTree() { let k = 0; for (;;) { let b = null, bc = S.alu; for (const n of TREE) { const lv = treeLv(n.id), c = nodeCost(n, lv); if (lv < n.max && treeOpen(n) && (b ? c < bc : c <= bc)) { b = n; bc = c; } } if (!b || !buyTree(b.id, true)) break; k++; } if (k) { recalc(); HOOK.dirty('tree'); } return k; }
 function buyMem(id) { const n = MEMS.find(x => x.id === id), lv = S.mems[id] || 0, c = nodeCost(n, lv); if (lv >= n.max || S.mem < c) return false; S.mem -= c; S.mems[id] = lv + 1; recalc(); HOOK.snd('node'); HOOK.dirty('mem'); return true; }
 function buyBang(id) { const n = BANGS.find(x => x.id === id), lv = S.bang[id] || 0, c = nodeCost(n, lv); if (lv >= n.max || S.gak < c) return false; S.gak -= c; S.bang[id] = lv + 1; recalc(); HOOK.snd('node'); HOOK.dirty('bang'); return true; }
 function enterDream(i) { if (S.p2 + S.p3 < 1 || S.dream >= 0 || S.dtier[i] >= 5) return false; S.dream = i; recalc(); resetRun(); HOOK.snd('p2'); return true; }
@@ -1959,6 +1962,7 @@ function checkDiary() { for (const d of DIARY) if (!S.dia[d.i] && diaOk(d.c)) { 
 
 /* ---- 自動 ---- */
 function autoRun() {
+  if (D.fl.a_tree && S.auto.tree) autoTree();
   if (S.dream < 0 && D.fl.a_p1 && S.auto.p1 && S.runT > 30) { const g = aluGain(); if (g >= Math.max(20, S.aluT * S.auto.p1x)) { doP1(); return; } }
   if (D.fl.a_loc && S.auto.loc && S.loc < PLACES.length && PLACES[S.loc].cost <= S.yen * .6) buyPlace(true);
   if (D.fl.a_up && S.auto.up) buyAllUp(.7);
@@ -1990,7 +1994,7 @@ function offline(sec) {
   for (let k = 0; k < N; k++) {
     S.wt += dt * D.F('clk'); recalc(); earn(D.sum * dt * D.off); S.runT += dt; for (; done < cnt * (k + 1) / N; done++) { const g = rollGuest(), o = visit(g, 1, D.off * scale); r.vis++; if (o.first) r.first.push(g.i); }
     if (dustOpen()) { S.dust = Math.min(D.dustMax, S.dust + dt / D.dustT); }
-    if (D.fl.a_buy || D.fl.a_up || D.fl.a_loc || D.fl.autodust) for (let q = 0; q < 3; q++) autoRun();
+    if (D.fl.a_buy || D.fl.a_up || D.fl.a_loc || D.fl.autodust || D.fl.a_tree) for (let q = 0; q < 3; q++) autoRun();
   }
   for (const m of S.mis) if (m.k === 'earn') m.c = Math.min(m.n, m.c + (S.all - y0));
   for (let k = 0; k < Math.min(3, Math.floor(real / 3600)); k++) pushEvent();
@@ -1998,7 +2002,9 @@ function offline(sec) {
 }
 
 /* ---- セーブ ---- */
-function pack() { S.last = Date.now(); S.rev++; return JSON.stringify(S); }
+/* 放っておくゲームなので、古いまま何日も開いている画面がある。その画面は、知らない品（m17）を落として書きもどす（tidy）。
+   古い画面も落とさない所（seen）に控えておいて、ここで読む時にもどす。1＝持っている・2＝持っていて「自動改造」は OFF */
+function pack() { S.last = Date.now(); S.rev++; if (S.mems.m17) S.seen.m_kogu = S.auto.tree ? 1 : 2; else delete S.seen.m_kogu; return JSON.stringify(S); }
 function unpack(txt) {
   const o = typeof txt === 'string' ? JSON.parse(txt) : txt; if (!o || o.v !== 1 || !Array.isArray(o.n)) throw Error('bad save'); const b = newState();
   const mix = (d, s) => { for (const k in s) if (k === '__proto__') continue; else if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && d[k] && typeof d[k] === 'object') mix(d[k], s[k]); else if (s[k] !== undefined && s[k] !== null || k === 'board') d[k] = s[k]; }; mix(b, o);
@@ -2016,6 +2022,7 @@ function tidy(b) {
   const at = (A, m = 1e15) => i => /^\d+$/.test(i) && +i < A.length ? m : 0, lv = A => i => (A.find(n => n.id === i) || {}).max || 0, re = r => i => r.test(i) ? 1e15 : 0;
   map('up', id => { const p = id.match(/^p(\d+)_[0-7]$/), x = id.match(/^x(\d+)$/); return p ? +p[1] < NP : x ? +x[1] < SYN_RAW.length : own(GUPS, id); });
   map('tree', lv(TREE)); map('mems', lv(MEMS)); map('bang', lv(BANGS)); map('cus', at(GUESTS)); map('coin', at(COINS)); map('rec', at(RECIPES, 5)); map('pal', at(PALS, PAL_MAX)); map('skins', at(SKINS, 1)); map('dia', at(DIARY)); map('evseen', at(EVENTS, 1)); map('tried', re(/^\d+,\d+$/)); map('seen', re(/^[a-z_]+$/)); map('src', id => own(SRC_NAME, id) ? 1e300 : 0);
+  if (b.seen.m_kogu && !b.mems.m17) { b.mems.m17 = 1; b.auto.tree = b.seen.m_kogu === 2 ? 0 : 1; }
   const ids = new Set(ACH.map(a => a.id)); map('ach', id => ids.has(id) ? 1 : 0); b.skins[0] = 1; if (!b.skins[b.skin]) b.skin = 0;
   b.palOn = [...new Set(arr(b.palOn))].filter(i => own(b.pal, i)).map(Number); b.evq = [...new Set(arr(b.evq))].filter(i => Number.isInteger(i) && EVENTS[i]).slice(0, 3);
   b.lab = arr(b.lab).filter(l => l && MATS[l.a] && MATS[l.b]).map(l => ({ a: +l.a, b: +l.b, s: num(l.s), e: num(l.e) })); b.buffs = arr(b.buffs).filter(x => x && x.t > 0).map(x => ({ name: plain(x.name, 12), m: num(x.m, 1, 1e3), t: num(x.t, 0, 1e4), T: num(x.T, 1, 1e4) }));
@@ -2547,14 +2554,14 @@ const TABS = {
     html: () => `<p class="lead">王冠でむかえて、育てます。いっしょに立てるのは ${Math.min(D.slots, S.palOn.length)}/${D.slots} 匹まで。立っている相棒だけ、効果があります。</p><div class="list">${PALS.map(p => { const lv = S.pal[p.i] || 0, c = palCost(p.i), k = S.palOn.indexOf(p.i), on = k >= 0 && k < D.slots; return `<div class="it" style="grid-template-columns:64px 1fr auto${on ? ';box-shadow:0 0 0 2px var(--cold)' : ''}"><span class="ic" style="width:64px;background:#d9e8f4;border-radius:10px">${pxi(lv ? guestSprite(p.spr) : sil(p), 1.5)}</span><div><h3>${lv ? p.name : '？？？'}<span class="fl2">　${p.kind}${lv ? ' Lv' + lv : ''}</span></h3><p>${effText(p.eff, lv || 1)}</p><p class="fl2">${p.text}</p></div><div style="display:grid;gap:6px">${lv >= PAL_MAX ? '<span class="tag">最大</span>' : btnBuy('palup', p.i, '王冠 ' + N(c), S.caps >= c, 'yel')}${lv ? `<button class="btn ${on ? '' : 'gray'}" data-a="palon" data-d="${p.i}">${on ? '立っている' : '立たせる'}</button>` : ''}</div></div>`; }).join('')}</div>`,
   },
   tree: {
-    n: '機種変更', open: () => S.run >= P1_MIN * .02 || S.p1 > 0, badge: () => (S.dream < 0 && aluGain() >= Math.max(10, S.aluT)) || TREE.some(n => treeOpen(n) && treeLv(n.id) < n.max && nodeCost(n, treeLv(n.id)) <= S.alu) ? 1 : 0,
-    key: () => Object.values(S.tree).join() + U.br + S.alu + U.mod + S.model + S.p1 + (aluGain() > 0) + S.auto.p1 + S.auto.p1x + S.dream,
+    n: '機種変更', open: () => S.run >= P1_MIN * .02 || S.p1 > 0, badge: () => (S.dream < 0 && aluGain() >= Math.max(10, S.aluT)) || !(D.fl.a_tree && S.auto.tree) && TREE.some(n => treeOpen(n) && treeLv(n.id) < n.max && nodeCost(n, treeLv(n.id)) <= S.alu) ? 1 : 0,
+    key: () => Object.values(S.tree).join() + U.br + S.alu + U.mod + S.model + S.p1 + (aluGain() > 0) + S.auto.p1 + S.auto.p1x + S.dream + S.auto.tree + !!D.fl.a_tree,
     html() {
       const g = aluGain(), can = g > 0 && S.dream < 0; if (U.mod === null) U.mod = S.model; const B = TREE_BR.find(b => b.k === U.br);
       return `<section class="big"><h2>機種変更</h2>${S.dream >= 0 ? '<p>夢の中では、機種変更できません。</p>' : g > 0 ? `<p>空き缶をつぶすと、アルミになります。</p><p class="num">アルミ +<span id="alug">${N(g)}</span></p><p>お金・商品・強化・停留所は、最初にもどります。図鑑、古銭、レシピ、相棒、日記、改造は残ります。</p>` : `<p>累計 ${yen(P1_MIN)} 売ると、新しい体に入れかえられます。</p><span class="bar" style="height:10px;margin:8px 0"><i id="p1b"></i></span>`}
 <div class="models">${MODELS.map(m => { const ok = S.p1 + 1 >= m.need; return `<button class="${U.mod === m.i ? 'on' : ''} ${ok ? '' : 'no'}" data-a="model" data-d="${m.i}"><b>${ok ? m.name : '？？？'}</b><span>${ok ? (m.eff ? effText(m.eff) : 'とくに効果なし') : `機種変更 ${m.need}回目から`}</span></button>`; }).join('')}</div><button class="btn ${can ? '' : 'off'}" data-a="p1">「${MODELS[U.mod].name}」に入れかわる</button>
 ${D.fl.a_p1 ? `<div class="row" style="margin-top:10px"><button class="btn" data-a="auto" data-d="p1">自動で機種変更：${S.auto.p1 ? 'ON' : 'OFF'}</button><span>もらえるアルミが合計の</span><div class="seg">${[.5, 1, 3, 10].map(x => `<button class="${S.auto.p1x === x ? 'on' : ''}" data-a="p1x" data-d="${x}">${x}倍</button>`).join('')}</div></div>` : ''}</section>
-<div class="row"><h3>改造</h3><span class="sp"></span><b>アルミ ${fmt(S.alu)}</b><span class="lead" style="margin:0">合計 ${fmt(S.aluT)}（売上 ×${fmt((1 + .1 * S.aluT) ** .5, 1)}）</span></div><div class="seg" style="margin:8px 0 12px;overflow-x:auto">${TREE_BR.map(b => `<button class="${b.k === U.br ? 'on' : ''}" style="flex:1 0 auto" data-a="br" data-d="${b.k}">${b.name}</button>`).join('')}</div><p class="lead">${B.desc}</p>${B.ids.map(id => { const n = TREE.find(x => x.id === id), lv = treeLv(id), op = treeOpen(n), c = nodeCost(n, lv), mx = lv >= n.max; return `<div class="node ${lv ? 'lv' : ''} ${op ? '' : 'shut'}"><div><h3>${n.name}　<span class="fl2">${n.max > 1 ? `Lv${lv}/${n.max}` : lv ? '取り付けずみ' : ''}</span></h3><p>${nodeText(n, lv)}</p><p class="fl2">${n.fl}</p></div>${mx ? '<span class="tag">完了</span>' : btnBuy('tree', id, 'アルミ ' + fmt(c), op && S.alu >= c)}</div>`; }).join('')}`;
+<div class="row"><h3>改造</h3><span class="sp"></span><b>アルミ ${fmt(S.alu)}</b><span class="lead" style="margin:0">合計 ${fmt(S.aluT)}（売上 ×${fmt((1 + .1 * S.aluT) ** .5, 1)}）</span></div>${D.fl.a_tree ? `<div class="row" style="margin-top:8px">${autoSw('tree', '自動改造')}<span class="lead" style="margin:0">安い物から、自動で取り付けます。</span></div>` : ''}<div class="seg" style="margin:8px 0 12px;overflow-x:auto">${TREE_BR.map(b => `<button class="${b.k === U.br ? 'on' : ''}" style="flex:1 0 auto" data-a="br" data-d="${b.k}">${b.name}</button>`).join('')}</div><p class="lead">${B.desc}</p>${B.ids.map(id => { const n = TREE.find(x => x.id === id), lv = treeLv(id), op = treeOpen(n), c = nodeCost(n, lv), mx = lv >= n.max; return `<div class="node ${lv ? 'lv' : ''} ${op ? '' : 'shut'}"><div><h3>${n.name}　<span class="fl2">${n.max > 1 ? `Lv${lv}/${n.max}` : lv ? '取り付けずみ' : ''}</span></h3><p>${nodeText(n, lv)}</p><p class="fl2">${n.fl}</p></div>${mx ? '<span class="tag">完了</span>' : btnBuy('tree', id, 'アルミ ' + fmt(c), op && S.alu >= c)}</div>`; }).join('')}`;
     },
     upd() { const e = $('#alug'); if (e) set(e, fmt(aluGain())); const b = $('#p1b'); if (b) b.style.width = Math.min(100, Math.log10(1 + S.run) / Math.log10(P1_MIN) * 100) + '%'; },
   },

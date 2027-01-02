@@ -11,7 +11,9 @@
  *      箱の外（Claude のアーティファクトなど）では、この2つは出ない。だから、同じファイルをどちらにも置ける
  *   2. 記録の控え：ブラウザの記録が消えていたら、サーバーから戻して開き直す（box-save.js）。ログインは要らない
  *   3. Claude のアーティファクトだけにある物の代わり：claude.use('downloads')（画像の保存）と <claude-share>
- *   4. BoxKit.acc：ログインした人の記録を、アカウントに預ける道（box-save.js の表で acc の付いたゲーム。使うのは /js/box-acc.js）。
+ *   4. あつまれの設定の「光とゆれ」を、ゲームにも伝える。光かゆれを切った人には、スマホの「動きを減らす」と同じ返事をするので、
+ *      prefers-reduced-motion を matchMedia で見ているゲームは、何も書かなくてよい。BoxKit.calm でも分かる
+ *   5. BoxKit.acc：ログインした人の記録を、アカウントに預ける道（box-save.js の表で acc の付いたゲーム。使うのは /js/box-acc.js）。
  *      ログインしている間は、2 の控えは休む（アカウントの方に入っている）
  */
 (function () {
@@ -20,6 +22,16 @@
   if (!id) return;
   var root = document.documentElement, words = function (k) { return (me.getAttribute(k) || '').split(/\s+/).filter(Boolean); };
   root.classList.add('in-box');
+  // 光とゆれ：あつまれの設定（index.html の appPrefs）で切った人には、「動きを減らす」の返事をする。ゲームの script より前に読まれるので、どのゲームにも効く
+  var calm = false;
+  try { var P = JSON.parse(localStorage.getItem('acac-app-prefs') || '{}') || {}; calm = P.fxFlash === false || P.fxShake === false || P.fxSpeed === 'skip'; } catch (e) {}
+  if (calm && window.matchMedia) {
+    var mm = window.matchMedia.bind(window);
+    window.matchMedia = function (q) {
+      var r = mm(q); if (!/prefers-reduced-motion/.test(q)) return r;
+      var no = function () {}; return { matches: !/no-preference/.test(q), media: r.media, onchange: null, addListener: no, removeListener: no, addEventListener: no, removeEventListener: no, dispatchEvent: function () { return false; } };
+    };
+  }
   var st = document.createElement('style');
   // 箱と行き来する時、前の画面から新しい画面へ溶けて変わる（使えないブラウザでは、ふつうに変わる）
   st.textContent = '@view-transition{navigation:auto}' +
@@ -136,5 +148,5 @@
     addEventListener('pagehide', push);
     document.addEventListener('visibilitychange', function () { if (document.hidden) setTimeout(push, 0); });
   });
-  window.BoxKit = { id: id, home: home, share: share, push: push, acc: acc, state: function () { return { had: had, ready: ready, sent: !!last }; } };
+  window.BoxKit = { id: id, home: home, share: share, push: push, acc: acc, calm: calm, state: function () { return { had: had, ready: ready, sent: !!last }; } };
 })();

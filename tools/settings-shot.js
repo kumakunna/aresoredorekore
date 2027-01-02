@@ -107,7 +107,7 @@ async function main() {
       await d.ev("(function(){ var x = document.querySelector('.screen.active .v2-sheet.is-open'); if(x && window.V2) V2.close(x); return 1; })()"); await sleep(500);
       await d.ev("document.querySelector('.screen.active [data-fes-act=look]').click()"); await sleep(600);
       look.direct = await d.ev("!!document.querySelector('.screen.active .v2-sheet.is-open')");
-      list.titles = { title: 'アイコン・二つ名（⚙ → アプリの設定）', newLook: look.scr === 'scr-v2-fes-lobby' && look.sheet, opened: look };
+      list.titles = { title: 'アイコン・二つ名（⚙ → みんなであれこれの設定）', newLook: look.scr === 'scr-v2-fes-lobby' && look.sheet, opened: look };
       await d.shot(path.join(OUT, form.name + '-titles.png'));
       await d.close();
     }

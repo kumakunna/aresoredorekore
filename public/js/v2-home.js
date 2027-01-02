@@ -311,11 +311,12 @@
   function pick(p, q) {
     var P = U().一覧, V = K(), c = (p.cards || [])[p.cur] || {}, part = function (k, cls, tag) { return '<div class="' + cls + '" data-part="' + k + '"' + (tag || '') + '>' + q[k] + '</div>'; };
     var strip = part('strip', 'v2-bx-strip', ' data-box-strip role="tablist" aria-label="' + e(UiText.BOX.種類) + '"');
+    // v3.05：右上の ⚙ は「みんなであれこれの設定」（箱の ⚙ は、あつまれの設定だけになったので、ここから）
     var body = p.pc
-      ? '<div class="v2-in v2-bx-pc v2-pk" data-home-form="pc"><div class="v2-bx-side"><div class="v2-bx-top">' + backHtml('pick-exit') + hd('', P.見出し, true, true) + '</div>' + part('ctx', 'v2-pills') + V2Box.find(p) + strip +
+      ? '<div class="v2-in v2-bx-pc v2-pk" data-home-form="pc"><div class="v2-bx-side"><div class="v2-bx-top">' + backHtml('pick-exit') + hd('', P.見出し, true) + V.cornerHtml({}) + '</div>' + part('ctx', 'v2-pills') + V2Box.find(p) + strip +
           part('list', 'v2-bx-list', ' data-home-list role="listbox" aria-label="' + e(P.見出し) + '"') + V2Box.keys() + '</div>' +
           part('ov', 'v2-bx-view is-open', ' data-home-ov aria-hidden="false"') + part('band', 'v2-bx-foot v2-pk-foot') + '</div>'
-      : V.brandHtml() + '<div class="v2-in v2-pk-sp" data-home-form="sp">' + backHtml('pick-exit') + hd('', P.見出し, true, true) + part('ctx', 'v2-pills') + V2Box.find(p) + strip + part('list', 'v2-slist', ' data-home-list') + '</div>' +
+      : V.brandHtml() + '<div class="v2-in v2-pk-sp" data-home-form="sp">' + backHtml('pick-exit') + V.cornerHtml({}) + hd('', P.見出し, true) + part('ctx', 'v2-pills') + V2Box.find(p) + strip + part('list', 'v2-slist', ' data-home-list') + '</div>' +
         '<div data-part="band">' + q.band + '</div>' +
         part('ov', 'v2-ov v2-w-' + e(c.world || 'wait') + (p.open ? ' is-open' : ''), ' data-home-ov aria-hidden="' + (p.open ? 'false' : 'true') + '"');
     return V.bgHtml() + body + V.scrimHtml() + V2Box.sheet(p).replace('data-box-panel', 'data-box-panel data-part="panel"') +

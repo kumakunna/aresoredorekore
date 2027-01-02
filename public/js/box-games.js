@@ -12,6 +12,7 @@
  *   ppl    人数のことば　　who  solo（ひとり）・friend（友だちと）・both（どちらも）
  *   time   1回の長さ（決まっていなければ書かない）
  *   color  選んだ時に広がる色 [上, 下]　　light  明るい色の地（字を黒くする）
+ *   first  true：はじめて来た人に「これ」とすすめる1本（1つだけ。1人で、すぐ始められる物）
  *   trial  true：まだ「おためし」（作った人のほかに、最後まで遊んだ人がいない）
  *   added  箱に入れた日（新しい順に使う。PARTY の日は、いちばん後ろにするためだけの物）
  *   shot   'ph'：写真（public/img/box/<id>.jpg）が縦長の時だけ書く
@@ -36,7 +37,7 @@
     faces: ['bomb', 'pittari', 'wolf', 'soroe'], shots: ['onaji', 'soroe', 'bomb'] };
   var GAMES = [
     { id: 'kamikiri', name: 'カミキリ', yomi: 'かみきり', words: '虫 むし 折り紙 おりがみ 対戦 協力', cat: 'action', blurb: '虫を飛ばして、折り紙の敵をまとめて切る',
-      ppl: '1人・友だちと8人まで', who: 'both', color: ['#2c8c79', '#0f4d42'], trial: true, added: '2026-12-23' },
+      ppl: '1人・友だちと8人まで', who: 'both', color: ['#2c8c79', '#0f4d42'], first: true, trial: true, added: '2026-12-23' },
     { id: 'gakon', name: 'ガコン', yomi: 'がこん', words: '放置自販機 じはんき ジュース クリッカー', cat: 'idle', blurb: '自販機になって、放っておいてもかせぐ',
       ppl: '1人', who: 'solo', color: ['#ffdf5c', '#eeb012'], light: true, trial: true, added: '2026-12-24' },
     { id: 'ketachigai', name: 'ケタちがい', yomi: 'けたちがい', words: '数字 すうじ 新聞 しんぶん はさみ', cat: 'score', blurb: '新聞の数字を切り抜いて、長い数にする',

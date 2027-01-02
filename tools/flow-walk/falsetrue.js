@@ -218,20 +218,20 @@ module.exports = {
           }
         }
         // 1-3 の2つ目：設定の「体を動かす」の説明に、棚から下ろした「実物解除」の名前が残っているか。
-        // 参加者の ⚙ → アプリの設定 → 安全 の順に、ふつうに押して開く
-        await W.手順を('参加者', '⚙ → アプリの設定（1-3：体を動かすの説明を見に行く）', '押す', async () => {
+        // 参加者の ⚙ → みんなであれこれの設定 → 安全 の順に、ふつうに押して開く
+        await W.手順を('参加者', '⚙ → みんなであれこれの設定（1-3：体を動かすの説明を見に行く）', '押す', async () => {
           await W.press(part, /^⚙$/);
           await W.sleep(500);
-          await W.press(part, /アプリの設定/, '.overlay.show .set-row');
+          await W.press(part, /みんなであれこれの設定/, '.overlay.show .set-row');
         }, { 間: 700, 失敗してよい: true });
-        const 安全 = await W.手順を('参加者', 'アプリの設定 → 安全', '押す', async () => {
+        const 安全 = await W.手順を('参加者', 'みんなであれこれの設定 → 安全', '押す', async () => {
           await W.press(part, /安全に関する設定/, '.overlay.show .set-row');
         }, { 間: 700, 失敗してよい: true });
         const 体 = await part.ev("(function(){var p=document.querySelector('.set-page[data-page=safety]'); if(!p||p.style.display==='none') return null; var r=Array.from(p.querySelectorAll('.toggle-row-mini')).find(function(x){return /体を動かす/.test(x.innerText);}); if(!r) return '（体を動かすの行が無い）'; r.scrollIntoView({block:'center'}); return r.innerText.replace(/\\s+/g,' ').trim();})()");
         if (体) {
           await W.手順を('参加者', '安全：「体を動かす」の行', '見る', null, { 間: 400 });
           W.メモ('「体を動かす」の行：' + 体);
-          if (/実物解除/.test(体)) W.気づいた('気になる', '設定（アプリの設定→安全）の「体を動かす遊びをする」の説明に、棚から下ろした「実物解除」の名前が残っている（1-3 再現）', 'settingsOverlay 安全');
+          if (/実物解除/.test(体)) W.気づいた('気になる', '設定（みんなであれこれの設定→安全）の「体を動かす遊びをする」の説明に、棚から下ろした「実物解除」の名前が残っている（1-3 再現）', 'settingsOverlay 安全');
         } else {
           W.メモ('安全のページを開けなかった（' + (安全.失敗 || '画面が出ない') + '）');
         }

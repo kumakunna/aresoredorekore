@@ -6561,6 +6561,9 @@
   /* 右上に丸ボタンが無い画面（ゲームをえらぶ・部屋に入る）は、見出しを右の端まで使う */
   .v2 .v2-hd.is-free{padding-right:0;}
   .v2 .v2-hd.is-free .v2-arrow{margin-right:14px;}
+  /* v3.05：「ゲームをえらぶ」の右上に ⚙ が来た。題は、⚙ の手前まで使って1行のまま（いちばん細いスマホだけ2行） */
+  .v2 .v2-pk-sp > .v2-hd{padding-right:44px;}
+  .v2 .v2-pk-sp > .v2-hd .v2-arrow{margin-right:-30px;}
   /* 入るたびに一度だけ出す「ポン」（人が入った札）。演出の速さに従う */
   .v2 .v2-born{animation:v2-pop-in calc(.35s * var(--fx-scale)) var(--v2-pop) both;}
   /* ===== 指示80 束3：箱の中（なにで遊ぶ？）。見本 docs/指示80/見本/。組み立ては public/js/v2-box.js =====
@@ -6602,6 +6605,11 @@
   .v2 .v2-bx-lab::after{content:"";flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.14);}
   .v2 .v2-bx-t{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;text-align:left;}
   .v2 .v2-bx-t small{font-weight:800;font-size:13px;line-height:1.45;}
+  /* v3.05：あつまれの設定の「字の大きさ」は、箱の説明の字にも効く（部屋の3つのボタンは、360 のスマホで札からはみ出すので、そのまま） */
+  :root.fs-large .v2 .v2-bx-card small,:root.fs-large .v2 .v2-bx-row small,:root.fs-large .v2 .v2-bx-ph small{font-size:15px;}
+  /* v3.05：はじめての人の案内の札（いつも1つだけ・1回だけ）。札の上のふちに乗せる。押す物ではないので、指を通す */
+  .v2 .v2-bx-card,.v2 .v2-bx-party,.v2 .v2-bx-row{position:relative;}
+  .v2 .v2-bx-tip{position:absolute;right:12px;top:-20px;z-index:2;display:flex;align-items:center;height:28px;padding:0 12px;border:3px solid #1A1A1A;border-radius:999px;background:#FFE157;color:#1A1A1A;font-weight:900;font-size:13px;line-height:1;white-space:nowrap;pointer-events:none;}
   .v2 .v2-bx-n{font-weight:900;font-size:19px;line-height:1.2;}
   .v2 .v2-bx-nl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
   .v2 .v2-bx-trial{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;background:#1A1A1A;color:#FFFFFF;font-weight:900;font-size:12px;line-height:1;white-space:nowrap;}
@@ -7075,6 +7083,7 @@
     background:transparent;color:var(--wi);max-width:520px;margin:0 auto;border-radius:0;padding:16px 18px 44px;height:100%;overflow-y:auto;box-sizing:border-box;animation:v2-fade var(--v2-move) var(--v2-ease);}
   .v2.v2-setov .overlay-head{min-height:52px;margin-bottom:12px;padding:0 54px;}
   .v2.v2-setov .overlay-head h3{font-family:var(--v2-jp);font-weight:900;font-size:22px;line-height:1.2;color:var(--wi);text-wrap:balance;}
+  @media (max-width:389px){ .v2.v2-setov .overlay-head h3{font-size:19px;} }   /* v3.05：「みんなであれこれの設定」（11字）を、375・360 のスマホでも1行に */
   .v2.v2-setov .sr-text,.v2.v2-setov .tp-label,.v2.v2-setov .mic-status{text-wrap:pretty;}
   /* .v2 の keep-all は日本語の中で改行しない（はみ出した所で切れて「出す」「す」が1行になる）。設定の中は文節で切る（Chrome。ほかはふつうの改行） */
   .v2.v2-setov .overlay-panel{word-break:auto-phrase;}
@@ -7088,7 +7097,10 @@
   /* 指示76 2-9：文化祭のスマホの「字の大きさ」は、見た目と演出のページの文字サイズだけ（ほかの項目は出さない） */
   /* 指示76 3-2：部屋に入った人の画面の部屋のコード（もと英語の小見出し「Room ABC123」の中） */
   .v2 .v2-ecode-g b{font-weight:900;letter-spacing:.06em;}
-  .v2.v2-setov.is-fes .set-page[data-page="display"] > .card:not(.js-set-font){display:none;}
+  .v2.v2-setov.is-fes .set-page[data-page="display"] > .card:not(.js-set-font),.v2.v2-setov.is-box .set-page[data-page="display"] > .card:not(.js-set-font){display:none;}
+  /* v3.05：箱の「光と揺れ」には、振動は出さない（ほかのゲームは、それぞれの設定に振動のボタンを持っている。ここで切っても、そちらは「あり」のまま見える） */
+  .v2.v2-setov.is-box .set-page[data-page="safety"] > .js-set-vibe{display:none;}
+  .v2.v2-setov #setBoxNote{text-align:center;margin:12px 0 0;}
   .v2.v2-setov #loggedInAs{font-weight:800;font-size:13px;color:var(--ws);text-align:center;margin-bottom:14px;}
   .v2.v2-setov .set-menu{gap:10px;margin-bottom:10px;}
   .v2.v2-setov #setQuickMenu > .set-menu{margin-bottom:20px;}
@@ -8723,7 +8735,7 @@
       <button type="button" class="v2-safe-row" id="sgShakeBtn"><span class="v2-sri"><i data-ic="vibe"></i></span><span class="v2-safe-t"><b>画面の揺れをつかう</b><span class="v2-hint">まちがえた時に、少しだけ揺れる</span></span><span class="v2-sw"></span></button>
       <!-- 指示71-5（68-0b B23・くまくんの答え 10/24 案A）：文字を大きく。設定の「文字サイズ」と同じ値（大＝130・2か所に持たない） -->
       <button type="button" class="v2-safe-row" id="sgFontBtn"><span class="v2-sri"><i data-ic="eye"></i></span><span class="v2-safe-t"><b>文字を大きくする</b><span class="v2-hint">ルールや説明の字</span></span><span class="v2-sw"></span></button>
-      <div class="v2-safe-note"><i data-ic="sound"></i><span>光と揺れを切っても、<b>音と振動はそのまま</b>です（音は ⚙ で変えられます）</span></div>
+      <div class="v2-safe-note"><i data-ic="sound"></i><span>光と揺れを切っても、<b>音と振動はそのまま</b>です（ゲームの設定で変えられます）</span></div>
       </div>
       <div class="v2-spacer"></div>
       <p class="v2-hint v2-c">あとから右上の ⚙ でも変えられます</p>
@@ -11084,7 +11096,13 @@
         </div>
       </div>
 
-      <!-- ===== C. アプリ全体 ===== -->
+      <!-- ===== v3.05：あつまれ（箱）の設定。箱の ⚙ から開く。行は SET_BOX_ITEMS ===== -->
+      <div class="set-page" data-page="box" style="display:none;">
+        <div id="setBoxMenu"></div>
+        <div class="mic-status" id="setBoxNote"></div>
+      </div>
+
+      <!-- ===== C. みんなであれこれの設定 ===== -->
       <div class="set-page" data-page="app" style="display:none;">
         <div id="setAppMenu"></div>
       </div>
@@ -11183,7 +11201,7 @@
            体に触る演出（光・揺れ・振動・体を動かす）を1か所にまとめる。
            演出の速さ・振動は「見た目と演出」からここへ移した（2か所に置かない） -->
       <div class="set-page" data-page="safety" style="display:none;">
-        <div class="mic-status" style="margin-bottom:10px;">気分が悪くなる演出は、ここでまとめて切れます。切っても、伝えることは必ず文字でも出ます。</div>
+        <div class="mic-status" style="margin-bottom:10px;">気分が悪くなる演出は、ここでまとめて切れます。切っても、伝えることは必ず文字でも出ます。<span id="setSafetyBox" style="display:block;"></span></div>
         <div class="card">
           <div class="toggle-row-mini">
             <div>光の点滅をつかう
@@ -11200,7 +11218,7 @@
             <div class="switch on" id="setShakeToggle"></div>
           </div>
         </div>
-        <div class="card">
+        <div class="card js-set-vibe">
           <div class="toggle-row-mini">
             <div>振動する
               <div class="mic-status">正解・ミスなどで、端末を短く振動させます</div>
@@ -14110,7 +14128,9 @@
     if(pp){ pickTitlePart(pp.dataset.pickpart, pp.dataset.pickid); return; }
   });
   // 指示66-3：もどる先は入口（部屋にいる時は、その部屋のいるべき画面）
-  el('titlesBackBtn').addEventListener('click', function(){ goBack((rt && rt.state.room) ? rtWantScreen() : 'scr-v2-home'); });
+  // v3.05：⚙ が箱から分かれて、ゲームをえらぶの ⚙ から来るようになった。来た所へもどる
+  var titlesFrom = '';
+  el('titlesBackBtn').addEventListener('click', function(){ goBack((rt && rt.state.room) ? rtWantScreen() : titlesFrom === 'scr-v2-pick' ? titlesFrom : 'scr-v2-home'); });
 
   // ---- 名前を変える ----
   function enterRename(){
@@ -32909,14 +32929,17 @@
     root: '設定', game: 'いま遊んでいるゲーム', rules: 'ルールをもう一度見る',
     gamecfg: 'このゲームの設定', players: 'プレイヤー',
     // 第43弾 2-5：「アプリ全体」は場所の名前として分かりにくい（何ができる所か読めない）
-    room: '部屋', roomcode: '部屋コード', app: 'アプリの設定',
+    // v3.05：「アプリの設定」は、中身が みんなであれこれ の物だったので、その名前に。箱（あつまれ）の物は box のページ
+    room: '部屋', roomcode: '部屋コード', box: UiText.SET.箱の題, app: UiText.SET.みんなの題,
     sound: '音量', speech: '読み上げ', display: '見た目と演出',
     safety: '安全に関する設定', tiers: UiText.TIERS.入口,
     records: '記録', danger: '危険な操作'
   };
   // 指示76 2-9：文化祭の ⚙ では、ページの題も入口の行と同じ言葉に（「安全に関する設定」→「光と揺れ」など）
   var SET_TITLES_FES = { sound: '音', safety: '光と揺れ', display: '字の大きさ', rules: 'ルール' };
-  function setTitleOf(page){ return (setContext() === 'fes' && SET_TITLES_FES[page]) || SET_TITLES[page] || '設定'; }
+  // v3.05：箱の ⚙ も、ページの題を入口の行と同じ言葉に
+  var SET_TITLES_BOX = { safety: UiText.SET.箱の光, display: UiText.SET.箱の字 };
+  function setTitleOf(page){ var c = setContext(); return (c === 'fes' && SET_TITLES_FES[page]) || (c === 'box' && SET_TITLES_BOX[page]) || SET_TITLES[page] || '設定'; }
   function inRoomNow(){ return !!(rt && rt.state.room); }
   /**
    * **いま遊んでいるゲームの正本**（第43弾）。
@@ -32947,6 +32970,8 @@
   var setOpenedFrom = 'shelf';
   function setContext(){
     if(typeof rtIsBigScreen === 'function' && rtIsBigScreen()) return 'bigscreen';
+    // v3.05（2027-01-02 くまくん）：箱（なにで遊ぶ？・はじめの画面）の ⚙。部屋が残っていても、箱では箱の設定だけ
+    if(setOpenedFrom === 'box') return 'box';
     // 指示76 2-9（くまくんの答え 3.A）：文化祭の部屋で遊ぶ人のスマホ。入口は5つだけ（音・光と揺れ・字の大きさ・ルール・部屋を出る）。
     // 係（進行役）は今までどおり
     if(inRoomNow() && rt.state.room.fes && !rt.isHost()) return 'fes';
@@ -32983,7 +33008,7 @@
       el2.style.display = (el2.dataset.page === page) ? 'block' : 'none';
     });
     el('setTitle').textContent = setTitleOf(page);
-    el('settingsOverlay').classList.toggle('is-fes', setContext() === 'fes');
+    el('settingsOverlay').classList.toggle('is-fes', setContext() === 'fes'); el('settingsOverlay').classList.toggle('is-box', setContext() === 'box');
     el('setBackBtn').style.display = (setStack.length > 1) ? 'block' : 'none';
     renderSetPage(page);
     V2.breaks(el('settingsOverlay'));   // iPhone の改行（開く時は、見えてから測りたいので、openSettings でもう1回）
@@ -33063,12 +33088,12 @@
       sub:'ルールの見返し・このゲームの設定' },
     { icon:'🚪', label:'部屋', page:'room', when:function(){ return inRoomNow() && notFes(); },
       sub:'メンバー・つながり具合・部屋コード' },
-    { icon:'⚙', label:'アプリの設定', page:'app', when:notFes,
+    { icon:'⚙', label:UiText.SET.みんなの題, page:'app', when:notFes,
       sub:'音・見た目・安全・記録' },
     { icon:'⚠️', label:'危険な操作', page:'danger', danger:true, when:notFes,
       sub:'押すともどせないもの' }
   ];
-  // 指示76 2-9：文化祭のスマホには出さない（ゲームのページ・部屋のページ・アプリの設定のほかの項目・危険な操作）
+  // 指示76 2-9：文化祭のスマホには出さない（ゲームのページ・部屋のページ・みんなであれこれの設定のほかの項目・危険な操作）
   function notFes(){ return setContext() !== 'fes'; }
   var SET_GAME_ITEMS = [
     { icon:'📖', label:'ルールをもう一度見る', page:'rules' },
@@ -33110,20 +33135,31 @@
       when:function(){ return inRoomNow() && rt.isHost(); },
       sub:'部屋にいる全員が退出します（進行役だけ）' }
   ];
+  /**
+   * v3.05（2027-01-02 くまくん「あつまれあれこれは、あつまれあれこれの設定がメインで」）：**箱の ⚙。**
+   * どのゲームにも関わる物だけを置く。1本のゲームの物を、ここに足さない（音・遊び方は、それぞれのゲームの設定に）。
+   * 光と揺れは、みんなであれこれと同じ値（appPrefs）。箱のほかのゲームには box-kit.js が伝える
+   */
+  var SET_BOX_ITEMS = [
+    // ブラウザが「できる」と言った時だけ、いちばん上に出る（public/js/app-install.js）
+    { icon:'📱', label:UiText.APP.行, act:'install', sub:UiText.APP.補足, when:function(){ return !!AppInstall.way(); } },
+    { icon:'🛡', label:UiText.SET.箱の光, page:'safety', sub:UiText.SET.箱の光の補足 },
+    { icon:'あ', label:UiText.SET.箱の字, page:'display', sub:UiText.SET.箱の字の補足 },
+    // 更新のお知らせは、勝手に出さない。見たい人が、ここか、はじめの画面の「お知らせ」から開く
+    { icon:'📣', label:UiText.BOX.お知らせ, act:'news', sub:UiText.SET.箱のお知らせの補足, when:function(){ return typeof BoxNews !== 'undefined'; } }
+  ];
   var SPEECH_HIDDEN = true;   // 指示71-2：読み上げを隠す（声を止めているあいだ）
   var SET_APP_ITEMS = [
     // 指示71-2（くまくんの決め2 2026-11-04）：**「読み上げ」は隠す。**声は 68-T で全部止めたので、押しても何も変わらない。
     // 読み上げのページ・音のファイル・appPrefs の値は残す（when で隠すだけ）。音量のページの「読み上げ」の行も隠す
-    // v3.1：ブラウザが「できる」と言った時だけ、いちばん上に出る（public/js/app-install.js）。部屋にいる間は出さない
-    { icon:'📱', label:UiText.APP.行, act:'install', sub:UiText.APP.補足, when:function(){ return setContext() === 'shelf' && !!AppInstall.way(); } },
     { icon:'🔊', label:'音量', page:'sound', sub:'効果音・BGM' },
     { icon:'🗣', label:'読み上げ', page:'speech', sub:'速さと声', when:function(){ return !SPEECH_HIDDEN; } },
-    { icon:'🎨', label:'見た目と演出', page:'display', sub:'時間の見せ方・あそびかたの案内など' },
+    { icon:'🎨', label:'見た目と演出', page:'display', sub:'時間の見せ方・明るさ・案内など' },
     // 第32弾-D 第4部：体に触る演出（光・揺れ・振動・体を動かす）は1か所にまとめる
     { icon:'🛡', label:'安全に関する設定', page:'safety',
       sub:'光の点滅・画面の揺れ・振動・演出の速さ' },
-    // 指示58：5ゲームで共通の1か所。棚で⚙を押すとこのページ（アプリの設定）が直接開くので、
-    // **ゲームを選ぶ前に**決められる。遊んでいる途中も ⚙ → アプリの設定 から届く
+    // 指示58：5ゲームで共通の1か所。ゲームをえらぶ画面で⚙を押すとこのページ（みんなであれこれの設定）が直接開くので、
+    // **ゲームを選ぶ前に**決められる。遊んでいる途中も ⚙ → みんなであれこれの設定 から届く
     // 絵は🧠（「難問撃破の証」と同じ）。むりなんだが を正解すると取れる称号と、見た目でつながる
     { icon:'🧠', label:UiText.TIERS.入口, page:'tiers', sub:UiText.TIERS.入口の補足 },
     // 第43弾 2-3：**when:loggedIn を外した。**
@@ -33149,9 +33185,10 @@
     }
     if(act === 'install'){
       if(AppInstall.way() === 'ios'){ await UiKit.info(UiText.APP.iPhone, UiText.APP.iPhoneのやり方); return; }
-      await AppInstall.run(); renderSetPage('app');   // 入れても、やめても、この行は消える（ブラウザの案内は1回きり）
+      await AppInstall.run(); renderSetPage('box');   // 入れても、やめても、この行は消える（ブラウザの案内は1回きり）
       return;
     }
+    if(act === 'news'){ el('settingsOverlay').classList.remove('show'); boxNewsOpen(); return; }
     if(act === 'endGame'){ await actEndGame(btn); return; }
     if(act === 'closeRoom'){ await actCloseRoom(); return; }
     if(act === 'resetAll'){ await actResetAll(); return; }
@@ -33177,7 +33214,7 @@
         try{ FxKit.notice(UiText.SET.着替えは待合で); }catch(e){}
         return;
       }
-      goTo('scr-titles');
+      titlesFrom = homeCur(); goTo('scr-titles');
       return;
     }
     if(act === 'leaveRoom'){
@@ -33340,6 +33377,7 @@
     if(page === 'room'){ renderSetRoom(); return; }
     if(page === 'roomcode'){ renderSetRoomCode(); return; }
     if(page === 'app'){ el('setAppMenu').innerHTML = setMenuHtml(SET_APP_ITEMS); return; }
+    if(page === 'box'){ el('setBoxMenu').innerHTML = setMenuHtml(SET_BOX_ITEMS); el('setBoxNote').textContent = UiText.SET.箱のほか; return; }
     if(page === 'sound' || page === 'speech' || page === 'display' || page === 'safety'){ renderSetPrefs(); return; }
     if(page === 'tiers'){ renderSetTiers(); return; }
     if(page === 'records'){ renderSetRecords(); return; }
@@ -33525,8 +33563,9 @@
     el('setSoundMute').innerHTML = 文化祭 ? setMenuHtml([Object.assign({}, SET_QUICK_ITEMS[0], { when:null,
       sub:function(){ return tempMute ? UiText.SET.音をもどすの補足 : UiText.SET.音を消すの補足文化祭; } })]) : '';
     // 指示76 束5（くまくんの答え 11/9）：文化祭のスマホの「光と揺れ」の説明に、人狼（大画面の処刑）を書かない
-    var 揺れ = el('setShakeSub'); if(揺れ){ if(!揺れ.dataset.base) 揺れ.dataset.base = 揺れ.textContent; 揺れ.textContent = 文化祭 ? UiText.SET.揺れの補足文化祭 : 揺れ.dataset.base; }
+    var 揺れ = el('setShakeSub'); if(揺れ){ if(!揺れ.dataset.base) 揺れ.dataset.base = 揺れ.textContent; 揺れ.textContent = 文化祭 ? UiText.SET.揺れの補足文化祭 : setContext() === 'box' ? UiText.SET.箱の揺れの補足 : 揺れ.dataset.base; }
     el('setBgmCard').style.display = 文化祭 ? 'none' : '';
+    el('setSafetyBox').textContent = setContext() === 'box' ? UiText.SET.箱の光の注意 : '';   // v3.05
     el('setSeVol').value = appPrefs.seVolume;
     el('setSeVolValue').textContent = appPrefs.seVolume;
     el('setSpeechVol').value = appPrefs.speechVolume;
@@ -33814,7 +33853,8 @@
     // 第43弾 2-2：**棚では入口を飛ばす。**
     // 棚には「いま遊んでいるゲーム」も「いま要るもの」も無いので、
     // 一段だけの入口を見せるのは、押させるだけの階段になる
-    var 先 = (setContext() === 'shelf') ? 'app' : 'root';
+    // v3.05：箱では、あつまれの設定が直接開く
+    var 先 = { shelf: 'app', box: 'box' }[setContext()] || 'root';
     setStack = [先];
     goSetPage(先, false);
     el('settingsOverlay').classList.add('show');
@@ -34673,7 +34713,7 @@
     var b = e.target.closest && e.target.closest('[data-v2-act]');
     if(!b) return;
     var act = b.getAttribute('data-v2-act');
-    if(act === 'gear'){ openSettings(); return; }
+    if(act === 'gear'){ openSettings(homeCur() === 'scr-v2-home' ? 'box' : ''); return; }   // v3.05：箱の ⚙ は、あつまれの設定
     // 着替え：66-1 では今の着替えのシートを開く（新しい見た目のシートは 66-2 の F5）
     if(act === 'look' && typeof openLookSheet === 'function'){ openLookSheet(); return; }
     // 指示66-2：係の「部屋を作り直す」の確認の枠（V2.dlgHtml のボタンは data-v2-act で届く）
@@ -35959,6 +35999,24 @@
     try{ BoxNews.read(localStorage, ''); }catch(x){}
     var n = b.querySelector('[data-box-new]'); if(n) n.remove();
   });
+  /**
+   * はじめての人の案内（v3.05・2027-01-02 くまくん）：**いつも1つだけ・1回だけ・遊びを止めない。**
+   * '0' はじめて来た … おすすめの1本に札（box-games.js の first）　'1' 1本遊んで、もどって来た … みんなであれこれに札　'2' もう出さない
+   * 「光と揺れの確認」がまだだった端末だけ。前から来ている人には出さない
+   */
+  function boxFirst(n){ try{ if(n === undefined) return localStorage.getItem('acac-box-first'); localStorage.setItem('acac-box-first', n); }catch(e){} return null; }
+  if(newsNew && boxFirst() === null) boxFirst('0');
+  function boxTip(){
+    var n = boxFirst(), g = BoxGames.GAMES.filter(function(x){ return x.first; })[0];
+    return n === '0' && g ? { id: g.id, text: UiText.BOX.はじめての人は } : n === '1' ? { id: BoxGames.PARTY.id, text: UiText.BOX.友だちとなら } : null;
+  }
+  /** お知らせを開く（あつまれの設定の行から。はじめの画面が出ていれば、そこのボタンと同じ） */
+  function boxNewsOpen(){
+    var scr = el('scr-v2-home'), b = scr.querySelector('[data-v2-open="#v2BoxN"]');
+    if(b){ b.click(); return; }
+    try{ BoxNews.read(localStorage, ''); }catch(x){}
+    V2.open(scr.querySelector('[data-v2-id="v2BoxN"]'));
+  }
   /** タイトルをのせる（move：絵が集まる動きを付ける。back：箱の中から ‹ でもどった時） */
   function boxTitlePut(v, move, back){
     var scr = el('scr-v2-home'), old = boxTitleEl(); if(old) old.remove();
@@ -36011,7 +36069,7 @@
     sel = sel || base.concat(inner).filter(function(g){ return g.id === boxS.sel; })[0] || P;
     return { pc: pc, f: boxS, groups: r.groups, list: r.list, n: r.list.length, all: base.length, sel: sel, party: P, partyN: inner.length,
       cats: BoxGames.CATS.map(function(c){ return { id: c.id, label: c.label, n: base.filter(function(g){ return g.cat === c.id; }).length }; }).filter(function(c){ return c.n; }),
-      back: home.back, ret: home.ret, who: loggedIn() ? state.displayName : null };
+      back: home.back, ret: home.ret, who: loggedIn() ? state.displayName : null, tip: boxTip() };
   }
   /** 箱の中を描く。形（スマホ／PC）が同じ間は、変わる所だけを描き直す（打っている箱はそのまま） */
   function renderV2Home(){
@@ -36108,6 +36166,7 @@
     }
     if(boxS.going) return;
     boxS.going = true; boxS.sel = id;
+    var n = boxFirst(); if(n === '0' || n === '1') boxFirst(n === '0' ? '1' : '2');   // はじめての人の案内は、つぎへ
     // ブラウザの「もどる」で、箱の中のそのゲームの所へもどる
     try{ history.replaceState(null, '', '/?box=' + id); }catch(e){}
     var scr = el('scr-v2-home'), view = scr.querySelector('[data-box-det]'), card = scr.querySelector('[data-box-id="' + id + '"]');
@@ -36166,6 +36225,7 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#scr-v2-home button'); if(!b) return;
     var A = function(n){ return b.getAttribute('data-box-' + n); }, act = A('act');
+    if(/^(make|join|one)$/.test(b.getAttribute('data-home-act') || '') && boxFirst() !== null) boxFirst('2');   // みんなであれこれに入った人には、もう案内は要らない
     if(b.hasAttribute('data-box-start')) boxStart(b);
     else if(A('pick')) boxStart(b, A('pick'));
     else if(act === 'title') boxToTitle();
@@ -36760,7 +36820,7 @@
     renderV2Room();
   }
   /**
-   * 待合の ⚙：部屋のこと（たまに使うもの）。いちばん下に、アプリの設定。
+   * 待合の ⚙：部屋のこと（たまに使うもの）。いちばん下に、みんなであれこれの設定。
    * 前の待合で画面に積んでいたもの（アルバム・ルールの出し直し・参加者になる・大画面にする・出る）を、消さずにここへ移した（E3「3つだけ」）
    */
   function homeRoomMenuItems(){
@@ -37043,7 +37103,7 @@
       if(res && !res.ok) showFlash(res.message || UiText.HOME.部屋の知らせ.切り替えられない, 'hit-wrong');
     }
   });
-  // 新しい見た目の画面の ⚙：待合では部屋のシート、それ以外はアプリの設定（v2-kit の data-v2-act="gear"）
+  // 新しい見た目の画面の ⚙：待合では部屋のシート、箱ではあつまれの設定、それ以外はみんなであれこれの設定（v2-kit の data-v2-act="gear"）
   document.addEventListener('click', function(e){
     var g = e.target.closest && e.target.closest('#scr-v2-room [data-v2-act="gear"]');
     if(!g) return;

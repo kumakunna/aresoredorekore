@@ -3143,7 +3143,7 @@ async function startModeWithTimerOff(win, doc, id) {
 
     doc.querySelector('#setRootMenu [data-setpage="app"]').click();
     await sleep(win, 60);
-    assertEqual(el(doc, 'setTitle').textContent, 'アプリの設定', '専用画面が開く');
+    assertEqual(el(doc, 'setTitle').textContent, 'みんなであれこれの設定', '専用画面が開く');
     assert(el(doc, 'setBackBtn').style.display !== 'none', '戻る矢印が出る');
     doc.querySelector('#setAppMenu [data-setpage="sound"]').click();
     await sleep(win, 60);
@@ -3151,7 +3151,7 @@ async function startModeWithTimerOff(win, doc, id) {
 
     click(doc, 'setBackBtn');
     await sleep(win, 60);
-    assertEqual(el(doc, 'setTitle').textContent, 'アプリの設定', '1つ前にもどる');
+    assertEqual(el(doc, 'setTitle').textContent, 'みんなであれこれの設定', '1つ前にもどる');
     click(doc, 'setBackBtn');
     await sleep(win, 60);
     assertEqual(el(doc, 'setTitle').textContent, '設定', '入口までもどる');

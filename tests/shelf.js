@@ -685,9 +685,10 @@ function pickCart(doc, id) {
     assert(/min-height:100dvh/.test(html), '実際に見えている高さ（dvh）も使う');
   });
 
-  await r.test('入口の⚙から、アイコン・二つ名と設定に行ける（前の棚の下部バーの役目・指示66-3）', async () => {
+  await r.test('ゲームをえらぶの⚙から、アイコン・二つ名と設定に行ける（前の棚の下部バーの役目・指示66-3。v3.05：箱の⚙からは分けた）', async () => {
     const { win, doc, errors } = await launch({ atEntry: true });
-    click(doc, doc.querySelector('#scr-v2-home [data-v2-act="gear"]'));
+    click(doc, doc.querySelector('#scr-v2-home [data-home-act="one"]')); await sleep(win, 200);
+    click(doc, doc.querySelector('#scr-v2-pick [data-v2-act="gear"]'));
     await sleep(win, 100);
     assert(el(doc, 'settingsOverlay').classList.contains('show'), '設定が開く');
     const row = doc.querySelector('#settingsOverlay [data-setact="titles"]');

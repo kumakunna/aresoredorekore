@@ -174,6 +174,12 @@ async function ゲームを決める(h, cassetteId) {
 }
 
 // ======================== M6：⚙ から開く画面 ========================
+/** ⚙ を開く。v3.05 から、箱の ⚙ は「あつまれの設定」、ゲームをえらぶの ⚙ は「みんなであれこれの設定」 */
+async function 設定を開く(d, みんな) {
+  if (みんな && (await d.ev("document.querySelector('.screen.active').id")) === 'scr-v2-home') { await 押す(d, '#scr-v2-home [data-home-act="one"]'); await 画面は(d, 'scr-v2-pick'); await sleep(600); }
+  await 押す(d, '.screen.active [data-v2-act="gear"]');
+  await d.until("document.getElementById('settingsOverlay').classList.contains('show')", 5000, '設定が開く');
+}
 async function gear(b, hb, gb) {
   const h = await b.newDevice('進行役', { width: 390, height: 844, mobile: true, deviceScaleFactor: 2 });
   const g = await b.newDevice('参加者', { width: 390, height: 844, mobile: true, deviceScaleFactor: 2 });
@@ -181,8 +187,7 @@ async function gear(b, hb, gb) {
   // ---- ログインしていない人：⚙ → 設定 → ログイン → 新しく登録 ----
   await 開く(g, gb, '/');
   await 画面は(g, 'scr-v2-home');
-  await 押す(g, '#scr-v2-home [data-v2-act="gear"]');
-  await g.until("document.getElementById('settingsOverlay').classList.contains('show')", 5000, '設定が開く');
+  await 設定を開く(g);
   await 撮る(g, 'g01-設定-ログインしていない');
   await 押す(g, '#settingsLoginBtn');
   await 画面は(g, 'scr-login');
@@ -195,18 +200,20 @@ async function gear(b, hb, gb) {
   await h.go(hb + '/dev-login');
   await 開く(h, hb, '/');
   await 画面は(h, 'scr-v2-home');
-  await 押す(h, '#scr-v2-home [data-v2-act="gear"]');
-  await h.until("document.getElementById('settingsOverlay').classList.contains('show')", 5000, '設定が開く');
-  await 撮る(h, 'g10-設定');
+  await 設定を開く(h);
+  await 撮る(h, 'g09-あつまれの設定');
+  await 押す(h, '#settingsOverlay .close-x');
+  await sleep(400);
+  await 設定を開く(h, true);
+  await 撮る(h, 'g10-みんなであれこれの設定');
   const pages = await h.ev("Array.from(document.querySelectorAll('#settingsOverlay .set-page')).filter(function(p){return p.style.display==='block';})[0].querySelectorAll('.set-row[data-setpage]').length");
   const rows = await h.ev("Array.from(Array.from(document.querySelectorAll('#settingsOverlay .set-page')).filter(function(p){return p.style.display==='block';})[0].querySelectorAll('.set-row[data-setpage]')).map(function(r){return r.dataset.setpage;})");
   log('設定のページ', pages, rows.join(','));
   let k = 11;
   for (const p of rows) {
-    // 「記録を見る」を開くと設定は閉じる。閉じていたら ⚙ から開き直す（最初のページ＝アプリの設定にもどる）
+    // 「記録を見る」を開くと設定は閉じる。閉じていたら ⚙ から開き直す（最初のページ＝みんなであれこれの設定にもどる）
     if (!(await h.ev("document.getElementById('settingsOverlay').classList.contains('show')"))) {
-      await 押す(h, '#scr-v2-home [data-v2-act="gear"]');
-      await h.until("document.getElementById('settingsOverlay').classList.contains('show')", 5000, '設定が開く');
+      await 設定を開く(h, true);
     }
     await 押す(h, '#settingsOverlay .set-row[data-setpage="' + p + '"]');
     await sleep(400);
@@ -225,8 +232,7 @@ async function gear(b, hb, gb) {
     await sleep(350);
   }
   if (!(await h.ev("document.getElementById('settingsOverlay').classList.contains('show')"))) {
-    await 押す(h, '#scr-v2-home [data-v2-act="gear"]');
-    await h.until("document.getElementById('settingsOverlay').classList.contains('show')", 5000, '設定が開く');
+    await 設定を開く(h, true);
   }
   // ---- 称号（アイコン・二つ名）→ 達成状況・名前を変える ----
   await 押す(h, '#settingsOverlay .set-row[data-setact="titles"]');

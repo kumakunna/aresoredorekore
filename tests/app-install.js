@@ -33,8 +33,8 @@ function offer(outcome) { const e = { stop: 0, shown: 0, preventDefault() { e.st
     assertEqual(make(win({ ua: iphone, standalone: true })).way(), '', 'iPhone で、もうアプリ'); const p = win({ app: 1 }), q = make(p); p.fire('beforeinstallprompt', offer('accepted')); assertEqual(q.way(), '', 'Android で、もうアプリ');
   });
 
-  await r.test('4 ⚙ の行：言葉は UiText から。ゲームを選ぶ前（棚）の時だけ', async () => {
-    assert(/label:UiText\.APP\.行, act:'install', sub:UiText\.APP\.補足, when:function\(\)\{ return setContext\(\) === 'shelf' && !!AppInstall\.way\(\); \}/.test(HTML), '行'); assert(/ホーム画面に追加/.test(UiText.APP.iPhoneのやり方) && /記録は、アプリには移りません/.test(UiText.APP.iPhoneのやり方), 'iPhone のやり方（記録が別になる事も言う）');
+  await r.test('4 ⚙ の行：言葉は UiText から。あつまれの設定（箱の ⚙）だけ', async () => {
+    assert(/label:UiText\.APP\.行, act:'install', sub:UiText\.APP\.補足, when:function\(\)\{ return !!AppInstall\.way\(\); \}/.test(HTML.slice(HTML.indexOf('var SET_BOX_ITEMS'), HTML.indexOf('var SET_APP_ITEMS'))) && (HTML.match(/act:'install'/g) || []).length === 1, '行'); assert(/ホーム画面に追加/.test(UiText.APP.iPhoneのやり方) && /記録は、アプリには移りません/.test(UiText.APP.iPhoneのやり方), 'iPhone のやり方（記録が別になる事も言う）');
   });
   r.finish();
 })();

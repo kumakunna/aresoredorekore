@@ -41,7 +41,7 @@ function overlayMarkup(html) {
 
 // ---- 設定を開く道具 ----
 
-// 棚から。棚では入口（root）を飛ばして「アプリの設定」が直接開く（2-2）
+// 棚から。棚では入口（root）を飛ばして「みんなであれこれの設定」が直接開く（2-2）
 async function openFromShelf(win, doc) {
   click(doc, 'shelfGearBtn');
   await sleep(win, 120);
@@ -236,11 +236,11 @@ async function walkSettings(win, doc, onPage) {
 
   // ================= 2-2：入口は文脈で変わる =================
 
-  await r.test('2-2：棚では入口を飛ばして「アプリの設定」が直接開く', async () => {
+  await r.test('2-2：棚では入口を飛ばして「みんなであれこれの設定」が直接開く（箱の ⚙ は tests/box-first.js）', async () => {
     const { win, doc, errors } = await launch();
     await openFromShelf(win, doc);
     assert(el(doc, 'settingsOverlay').classList.contains('show'), '設定が開く');
-    assertEqual(el(doc, 'setTitle').textContent, 'アプリの設定', '入口を飛ばして中身が出る');
+    assertEqual(el(doc, 'setTitle').textContent, 'みんなであれこれの設定', '入口を飛ばして中身が出る');
     assertEqual(el(doc, 'setBackBtn').style.display, 'none', 'ここが先頭なので、戻る矢印は出さない');
     // 棚には「いま遊んでいるゲーム」も「いま要るもの」も無い
     assertEqual(doc.querySelectorAll('#setQuickMenu .set-row').length, 0, '先頭の3つは出さない');
@@ -275,7 +275,7 @@ async function walkSettings(win, doc, onPage) {
     // ポーズも、新しい経路ではなく1つの行として並んでいる
     assertEqual(all.filter((b) => b.dataset.setact === 'pause').length, 1,
       '「ポーズ」も1つだけ');
-    // 棚では「アプリの設定」に出ていた危険な操作が、ここでは入口の側にいる（二重に出さない）
+    // 棚では「みんなであれこれの設定」に出ていた危険な操作が、ここでは入口の側にいる（二重に出さない）
     assertEqual(all.filter((b) => b.dataset.setpage === 'danger').length, 1, '危険な操作は1つだけ');
     assertNoErrors(errors, '遊んでいる時に設定を開いて未捕捉の例外');
     win.close();
@@ -455,7 +455,7 @@ async function walkSettings(win, doc, onPage) {
   const rootStyle = (win, name) =>
     win.document.documentElement.style.getPropertyValue(name).trim();
 
-  // 棚から設定を開いて、設定のページへ（棚では入口を飛ばして「アプリの設定」が出る）
+  // 棚から設定を開いて、設定のページへ（棚では入口を飛ばして「みんなであれこれの設定」が出る）
   async function toPrefPage(win, doc, page) {
     if (!el(doc, 'settingsOverlay').classList.contains('show')) {
       click(doc, 'shelfGearBtn');
@@ -867,7 +867,7 @@ async function walkSettings(win, doc, onPage) {
   });
 
   // ================= 指示71-2：新しい見た目・「読み上げ」を隠す =================
-  await r.test('指示71-2：⚙ は新しい見た目（v2）で開き、アプリの設定の行は前と同じ（「読み上げ」が隠れたことだけちがう）', async () => {
+  await r.test('指示71-2：⚙ は新しい見た目（v2）で開き、みんなであれこれの設定の行は前と同じ（「読み上げ」が隠れたことだけちがう）', async () => {
     const { win, doc, errors } = await launch();
     click(doc, 'shelfGearBtn');
     await sleep(win, 120);

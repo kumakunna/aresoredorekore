@@ -1048,7 +1048,7 @@ async function 入った(o) {
     win.close();
   });
 
-  // 指示71-2 の「⚙ → アプリの設定 → アイコン・二つ名」は、指示76 2-9（くまくんの答え 3.A）で文化祭の ⚙ から外した。
+  // 指示71-2 の「⚙ → みんなであれこれの設定 → アイコン・二つ名」は、指示76 2-9（くまくんの答え 3.A）で文化祭の ⚙ から外した。
   // 着替えは待合の「アイコン・二つ名をかえる」から開く（上の F5 着替え）。文化祭の ⚙ に出る物は下の 2-9 で見る
 
   // ===== 指示76 2-9（E1・くまくんの答え 3.A）：文化祭のスマホの ⚙ の中は5つだけ =====
@@ -1113,14 +1113,14 @@ async function 入った(o) {
     win.close();
   });
 
-  await r.test('指示76 2-9：文化祭でない部屋の ⚙ は今のまま（いま遊んでいるゲーム・部屋・アプリの設定・ログインの字）', async () => {
+  await r.test('指示76 2-9：文化祭でない部屋の ⚙ は今のまま（いま遊んでいるゲーム・部屋・みんなであれこれの設定・ログインの字）', async () => {
     const { win, doc } = await launch({ fakeSocket: true });
     await H.makeRoomV2(win, doc);
     win.openSettings && win.openSettings('room');
     if (!doc.getElementById('settingsOverlay').classList.contains('show')) doc.getElementById('floatingGearBtn').click();
     await sleep(win, 100);
     const rows = 行(win, doc).join('／');
-    assert(/いま遊んでいるゲーム/.test(rows) && /アプリの設定/.test(rows) && /危険な操作/.test(rows) && /すべての音を消す/.test(rows), 'ふだんの入口：' + rows);
+    assert(/いま遊んでいるゲーム/.test(rows) && /みんなであれこれの設定/.test(rows) && /危険な操作/.test(rows) && /すべての音を消す/.test(rows), 'ふだんの入口：' + rows);
     assert(見える(win, doc.getElementById('loggedInAs')) && doc.getElementById('loggedInAs').textContent !== '', 'ログインの字は出る');
     win.close();
   });

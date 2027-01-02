@@ -5,7 +5,7 @@
  * 字は ui-text.js の BOX、ゲームの名前は box-games.js の表（みんなであれこれの中のゲームは CASSETTES）から来る。
  *
  * v：{ pc, f:{q,cat,who,sort}, groups, n（いま出ている本数）, all（ぜんぶの本数）, sel（選んでいる札）, party（みんなであれこれ）, partyN（中の本数）,
- *      cats:[{id,label,n}], back, ret, who }
+ *      cats:[{id,label,n}], back, ret, who, tip:{id,text}（はじめての人の案内の札。付けるのは1つだけ） }
  * 札 g：BoxGames の1行。みんなであれこれの中のゲームは { inner:カセットの id, world, label } を持つ
  *
  *   shell(v)   画面ぜんぶ（スマホの形・PC の形）。形が入れかわる時だけ描く
@@ -34,6 +34,7 @@
   function shot(g, cls) {
     return '<div class="v2-bx-shot' + (g.shot === 'ph' ? ' is-ph' : '') + (cls ? ' ' + cls : '') + '" style="background-image:url(img/box/' + e(g.world || g.id) + '.jpg)"></div>';
   }
+  function tip(v, g) { return v.tip && v.tip.id === g.id ? '<span class="v2-bx-tip" data-box-tip>' + e(v.tip.text) + '</span>' : ''; }
   function trial(g) { return g.trial ? '<span class="v2-bx-trial">' + e(T().おためし) + '</span>' : ''; }
   function chips(g, first) {
     return '<div class="v2-bx-chips"><span>' + e(first || g.label || BoxGames.catLabel(g.cat)) + '</span><span>' + K().icon('people') + e(g.ppl) + '</span>' +
@@ -80,19 +81,19 @@
   /** PC の札：押すと選ぶ（もう一度押すと決める） */
   function row(v, g) {
     var t = T(), sub = g.party ? v.partyN + t.本 + '・' + g.ppl : g.inner ? v.party.name + t.の中 : v.f.sort === 'cat' ? g.ppl : BoxGames.catLabel(g.cat);
-    return '<button type="button" class="v2-bx-row' + (g.party ? ' is-top' : '') + '" role="option" tabindex="-1" aria-selected="' + (g.id === v.sel.id) + '" data-box-id="' + e(g.id) + '">' + tile(g) +
+    return '<button type="button" class="v2-bx-row' + (g.party ? ' is-top' : '') + '" role="option" tabindex="-1" aria-selected="' + (g.id === v.sel.id) + '" data-box-id="' + e(g.id) + '">' + tip(v, g) + tile(g) +
       '<span class="v2-bx-t">' + nm(g) + '<small>' + e(sub) + '</small></span></button>';
   }
   /** スマホの札：押したらすぐ始まる。右の印は共有 */
   function card(v, g) {
     var t = T();
-    return '<div class="v2-bx-card" data-box-id="' + e(g.id) + '"><button type="button" class="v2-bx-go" data-box-play="' + e(g.id) + '">' + tile(g) +
+    return '<div class="v2-bx-card" data-box-id="' + e(g.id) + '">' + tip(v, g) + '<button type="button" class="v2-bx-go" data-box-play="' + e(g.id) + '">' + tile(g) +
         '<span class="v2-bx-t"><span class="v2-bx-nl">' + nm(g) + trial(g) + '</span><small>' + e(g.inner ? v.party.name + t.の中 : g.blurb) + '</small></span></button>' +
       (g.inner ? '' : '<button type="button" class="v2-bx-sh" data-box-share="' + e(g.id) + '" aria-label="' + e(g.name + t.を共有) + '">' + K().icon('share') + '</button>') + '</div>';
   }
   function partyCard(v, hide) {
     var g = v.party;
-    return '<div class="v2-bx-party" data-box-id="' + e(g.id) + '"' + paint(g) + (hide ? ' hidden' : '') + '><div class="v2-bx-ph">' + tile(g) +
+    return '<div class="v2-bx-party" data-box-id="' + e(g.id) + '"' + paint(g) + (hide ? ' hidden' : '') + '>' + (hide ? '' : tip(v, g)) + '<div class="v2-bx-ph">' + tile(g) +
       '<span class="v2-bx-t">' + nm(g) + '<small>' + e(v.partyN + T().本 + '・' + g.ppl) + '</small></span></div>' + three() + '</div>';
   }
   function none(v) {

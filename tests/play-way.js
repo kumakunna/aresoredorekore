@@ -192,7 +192,7 @@ async function ページ(x, id) {
   });
 
   await r.test('部屋があっても無くても、一覧には同じゲームが全部ならぶ（消さない・理由が変わるだけ）', async () => {
-    const { win, doc } = await launch({ fakeSocket: true });
+    const { win, doc } = await launch({ fakeSocket: true, storage: { 'acac-safety-seen': '1' } });   // いつもの並び（はじめての人だけ、すすめる1本がいちばん上：tests/box-first.js の 8）
     win.shelfShowProbe.showAll(true);   // 指示68-1：棚に出していないカセットも並べて見る（本物の棚は3本・tests/shelf.js の門3が見張る）
     const 前 = Array.from(doc.querySelectorAll('#scr-v2-pick [data-home-card]')).map((c) => c.dataset.homeId);
     assert(前.length >= 9, '一覧の札を数えられている（実際:' + 前.length + '件）');  // 型(b)

@@ -91,7 +91,7 @@ const 札 = (t) => Array.from(t.doc.querySelectorAll(S + '[data-box-tip]')).map(
       assertEqual(初.札, 'aresoredorekore:はじめての人は、これ', w + '：1台'); assertEqual(初.並び[0], 'aresoredorekore', w + '：いちばん上'); assertEqual(初.並び.slice().sort().join(), いつも.並び.slice().sort().join(), w + '：消える物・増える物は無い');
       if (w > 900) assert(/^.{0,6}あれそれどれこれ/.test(初.右.trim()), 'PC：右の画面も、最初からその1本（' + 初.右.trim().slice(0, 20) + '）');
       // 部屋：1人の間は並びだけ。2人になって遊べるようになったら、札が出る（並びは動かない）
-      const t = await 開く({ storage: { 'acac-box-first': '0' } }, w, h); t.win.__rtFake.replies = { 'room:create': () => ({ ok: true, code: 'ABC234', memberId: 'm1', room: 部屋(1) }) }; await makeRoomV2(t.win, t.doc);
+      const t = await 開く({ storage: { 'acac-box-first': '0' } }, w, h); const 返事 = () => ({ ok: true, code: 'ABC234', memberId: 'm1', room: 部屋(1) }); t.win.__rtFake.replies = { 'room:create': 返事, 'room:join': 返事 }; await makeRoomV2(t.win, t.doc);   // room:join：つなぎ直しの時に、同じ人として入り直す
       click(t.doc, t.doc.querySelector('#scr-v2-room [data-home-act="room-pick"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 8000);
       const 一人 = 一覧(t); assertEqual(一人.札 + '/' + 一人.並び[0], '/pittari', w + '：部屋に1人'); t.win.__rtFake.fire('room:update', 部屋(2)); await waitFor(t.win, () => 一覧(t).札, 8000, '2人目が来て、札が出る');
       const 二人 = 一覧(t); assertEqual(二人.札, 'pittari:はじめての人は、これ', w + '：部屋に2人'); assertEqual(二人.並び.join(), 一人.並び.join(), w + '：並びは動かない'); t.win.close();

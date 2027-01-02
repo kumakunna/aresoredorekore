@@ -73,14 +73,14 @@
   };
 
   // ================================================================ 題
-  UI.title = function () { if (root.BoxCount) BoxCount.ask($('#ask')); var S = Save.d, r = Save.rank(), n = D.RANKS[r + 1], q = S.last; UI.hudOn(false); UI.show('title'); $('#playsub').textContent = !S.n ? 'ふつう・' + D.STAGES[0].name + 'の' + D.STAGES[0].foe : q.stage === -1 ? '終わりなし' : q.stage === -2 ? '今日の一局' : D.STAGES[q.stage].name + 'の' + D.STAGES[q.stage].foe; var b = $('#bresume'); b.hidden = !S.run; if (S.run) { var st = S.run.endless ? D.ENDLESS : D.STAGES[S.run.stage] || D.STAGES[0]; $('span', b).textContent = st.name + '・' + (S.run.endless ? fmt(S.run.kills) + '枚たおした' : st.total > S.run.kills ? 'のこり' + fmt(st.total - S.run.kills) + '枚' : 'ボスの前から'); } var t = clear($('#trank')); if (S.n) { add(t, document.createTextNode('あなたは '), el('b', '', D.RANKS[r][0])); if (n) add(t, document.createElement('br'), document.createTextNode(n[0] + 'まで あと' + fmt(n[1] - S.pts))); } UI.guide(); };
+  UI.title = function () { if (root.BoxCount) BoxCount.ask($('#ask')); var S = Save.d, r = Save.rank(), n = D.RANKS[r + 1], q = S.last; UI.hudOn(false); UI.show('title'); $('#playsub').textContent = !S.n ? 'むずかしさを、えらぶ' : q.stage === -1 ? '終わりなし' : q.stage === -2 ? '今日の一局' : D.STAGES[q.stage].name + 'の' + D.STAGES[q.stage].foe; var b = $('#bresume'); b.hidden = !S.run; if (S.run) { var st = S.run.endless ? D.ENDLESS : D.STAGES[S.run.stage] || D.STAGES[0]; $('span', b).textContent = st.name + '・' + (S.run.endless ? fmt(S.run.kills) + '枚たおした' : st.total > S.run.kills ? 'のこり' + fmt(st.total - S.run.kills) + '枚' : 'ボスの前から'); } var t = clear($('#trank')); if (S.n) { add(t, document.createTextNode('あなたは '), el('b', '', D.RANKS[r][0])); if (n) add(t, document.createElement('br'), document.createTextNode(n[0] + 'まで あと' + fmt(n[1] - S.pts))); } UI.guide(); };
   /** 題のふきだし：いつも1つだけ。遊びを止めないので、とばすボタンは要らない（ほかのボタンも、いつでも押せる）
-   *  はじめて … 「あそぶ」をすすめる（はじめ方 B の時。A の時は、つぎの「えらぶ画面」がすすめる）
+   *  はじめて … 出さない（「あそぶ」を押すと、えらぶ画面 UI.sel1 がすすめる。2027-01-02 くまくんが、2つの見本からこちらに決めた）
    *  1回遊んで、もどって来た … 強くする　→　つぎにもどって来た … 勝っていれば、つぎの相手。まだなら、むずかしさ。どれも1回だけ。題のどれかを押したら、見たことにする */
   var TIPS = { t1: ['みがき油で、駒を強くできる', '.row', 'left'], t2: ['つぎの相手を、えらべる', '#bplay', ''], t3: ['むずかしさを、えらべる', '#bplay', ''] }, tipNow = '', tipAt = -1;
   UI.guide = function () {
-    var S = Save.d, e = $('#tip'), m = $('#tmenu'), first = !S.n, B = S.opt.entry === 1, pol = $('#bpol'), x = null; e.hidden = true; tipNow = ''; pol.textContent = first && B ? '選んで遊ぶ' : '強くする'; pol.dataset.go = first && B ? 'sel' : 'polish';
-    if (first) { if (B) x = ['はじめての人は、ここから', '#bplay', '']; } else if (tipAt !== S.n) { tipNow = !S.tut.t1 && S.oil >= D.polishCost(0) ? 't1' : !S.tut.t2 && Save.open(1) ? 't2' : !S.tut.t3 && !S.wins ? 't3' : ''; x = TIPS[tipNow]; }
+    var S = Save.d, e = $('#tip'), m = $('#tmenu'), x = null; e.hidden = true; tipNow = '';
+    if (S.n && tipAt !== S.n) { tipNow = !S.tut.t1 && S.oil >= D.polishCost(0) ? 't1' : !S.tut.t2 && Save.open(1) ? 't2' : !S.tut.t3 && !S.wins ? 't3' : ''; x = TIPS[tipNow]; }
     if (!x) return; m.insertBefore(e, $(x[1], m)); e.className = x[2]; add(clear(e), el('span', '', x[0])); e.hidden = false;
   };
   UI.guide.reset = function () { tipNow = ''; tipAt = -1; };
@@ -88,10 +88,10 @@
 
   // ================================================================ 相手を選ぶ
   function scene(id, cv, few) { var L = root.Draw.LOOK[id], N = 176, r = 2; cv.width = N; cv.height = 200; var c = cv.getContext('2d'); if (!scene.b) scene.b = {}; var b = scene.b[id] || (scene.b[id] = root.Draw.board(id)); c.drawImage(b, 60, 60, 330, 375, 0, 0, N, 200); c.save(); if (id === 'kotatsu') { c.translate(66, 110); c.scale(52, 52); A.paw(c); } else if (id === 'sennichi') { c.translate(88, 168); c.scale(118, 118); A.piece(c, { ch: '歩', leg: 1 }); } else { c.translate(48, 176); c.scale(41, 41); A.hand(c, L.hand); c.translate(0.05, 0.6); c.scale(1.15, 1.15); A.piece(c, { ch: '歩' }); } c.restore(); if (few != null) (few ? [[146, 176]] : [[104, 190], [146, 192], [126, 150], [162, 146]]).forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(36, 36); A.piece(c, { ch: '歩', leg: 1 }); c.restore(); }); void r; return cv; }
-  /** はじめての人の「えらぶ画面」（はじめ方 A）。えらぶのは2つだけで、おすすめが、はじめからえらんである。ほかの相手や作戦は、1回遊んでから */
+  /** はじめての人の「えらぶ画面」。えらぶのは2つだけで、おすすめが、はじめからえらんである。ほかの相手や作戦は、1回遊んでから */
   UI.sel1 = function () {
     var S = Save.d, q = S.last, box = clear($('#foes')), s = D.STAGES[0]; clear($('#opts')); q.stage = 0; q.style = 0; if (q.diff > 1) q.diff = 1; $('#sel').classList.add('first'); $('#sel h2').textContent = 'どれで遊ぶ？';
-    [[1, 'ふつう', s.name + 'の' + s.foe + 'と勝負。敵は ' + fmt(s.total) + '枚', 'はじめての人は、ここから'], [0, 'やさしい', '敵が少なくて、たおしやすい。ゆっくり遊びたい人に']].forEach(function (x) { var b = el('button', 'foe'), t = el('span', 'tx'); b.type = 'button'; b.setAttribute('aria-pressed', String(q.diff === x[0])); add(b, scene(s.id, el('canvas'), x[0] ? 0 : 1)); if (x[3]) add(t, el('i', 'here', x[3])); add(t, el('b', '', x[1]), el('small', '', x[2])); add(b, t); b.onclick = function () { q.diff = x[0]; Snd.ui('tap'); UI.sel1(); }; add(box, b); });
+    [[1, 'ふつう', s.name + 'の' + s.foe + 'と勝負。敵は ' + fmt(s.total) + '枚', 'はじめての人は、ここから'], [0, 'やさしい', '敵が少なくて、たおしやすい。ゆっくり遊びたい人に']].forEach(function (x) { var b = el('button', 'foe'), t = el('span', 'tx'); b.type = 'button'; b.setAttribute('aria-pressed', String(q.diff === x[0])); add(b, scene(s.id, el('canvas'), x[0] ? 0 : 1)); if (x[3]) add(t, el('i', 'here', x[3])); var sm = el('small'); x[2].match(/[^。]+。?/g).forEach(function (w) { add(sm, el('span', '', w)); }); add(t, el('b', '', x[1]), sm); add(b, t); b.onclick = function () { q.diff = x[0]; Snd.ui('tap'); UI.sel1(); }; add(box, b); });
     add(box, el('p', 'lead', '勝つと、つぎの相手や、ほかの遊び方がふえる。')); if ($('#sel').hidden) UI.show('sel');
   };
   UI.sel = function () {

@@ -121,10 +121,10 @@ function 倍(s, v, what) { const m = /(\d(?:\.\d+)?)倍/.exec(s); assert(m, what
     const w = { TD: D }; new Function('self', fs.readFileSync(path.join(J, 'talk.js'), 'utf8'))(w); const m = w.Talk.MENJO.filter((x) => x.id === 'hajime')[0]; assert(m && m.oil >= D.polishCost(0), 'はじめの一局 ' + (m && m.oil) + ' / 強くする ' + D.polishCost(0)); assert(m.ok({ why: 'hp', mode: 'lost' }) && m.ok({ why: '', mode: 'won' }), '負けても、勝っても'); assert(!m.ok({ why: 'resign', mode: 'lost' }), 'すぐ「あきらめる」を押した時は、ちがう');
   });
 
-  await r.test('16 はじめての人の案内：遊びを止めない・いつも1つだけ・1回だけ。おすすめは「ふつう・はじめの相手」', async () => {
+  await r.test('16 はじめての人の案内：「あそぶ」→ えらぶ画面（おすすめは1つ・ふつう）→ はじめる。ふきだしは、遊びを止めない・いつも1つだけ・1回だけ', async () => {
     const U = fs.readFileSync(path.join(J, 'ui.js'), 'utf8'), M = fs.readFileSync(path.join(J, 'main.js'), 'utf8'), C = fs.readFileSync(path.join(G, 'css/style.css'), 'utf8'), H = fs.readFileSync(path.join(G, 'index.html'), 'utf8');
     assertEqual((H.match(/id="tip"/g) || []).length, 1, 'ふきだしは1つ'); assert(/#tip\{pointer-events:none/.test(C), 'ふきだしは、指を通す（遊びを止めない）'); assert(/UI\.guide\.done = function \(\) \{ if \(!tipNow\) return; Save\.d\.tut\[tipNow\] = 1;/.test(U), '見たら、もう出ない');
-    assert(/if \(Save\.d\.n\) \{ UI\.sel\(\); return; \} Save\.d\.last = \{ stage: 0, diff: 1, style: 0 \};/.test(M), 'はじめては、いつも「ふつう・はじめの相手」から'); ['t1', 't2', 't3'].forEach((k) => assert(new RegExp(k + ": \\['[^']{5,16}'").test(U), 'ふきだしの言葉は短く：' + k));
+    assert(/if \(Save\.d\.n\) \{ UI\.sel\(\); return; \} Save\.d\.last = \{ stage: 0, diff: 1, style: 0 \};/.test(M), 'はじめては、いつも「ふつう・はじめの相手」から'); assert(/style: 0 \}; UI\.sel1\(\); \}\);/.test(M) && !/opt\.entry/.test(U + M), 'はじめての「あそぶ」は、えらぶ画面へ（2027-01-02 くまくんが決めた A）'); assertEqual((U.match(/'はじめての人は、ここから'/g) || []).length, 1, 'おすすめは1つだけ'); assert(/\[\[1, 'ふつう',[^\]]*'はじめての人は、ここから'\], \[0, 'やさしい',/.test(U), 'おすすめは「ふつう」'); ['t1', 't2', 't3'].forEach((k) => assert(new RegExp(k + ": \\['[^']{5,16}'").test(U), 'ふきだしの言葉は短く：' + k));
     const g = 記録(JSON.stringify({ v: 1, n: 1, tut: { t1: 1 } })); assertEqual(g.S.d.tut.t1, 1, '見たことは、記録に残る');
   });
 

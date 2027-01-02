@@ -32,6 +32,7 @@
   /** 二枚落ち（やさしい）で、同じ相手ともう一度 */
   Game.easy = function () { Save.d.last.diff = 0; Save.d.ls = [0, 0]; Game.start(); };
   Game.resume = function () { var r = Save.d.run; if (!r) return; Snd.start(); Save.d.run = null; Save.put(); begin({ stage: clamp(r.stage | 0, 0, D.STAGES.length - 1), endless: !!r.endless, diff: clamp(r.diff | 0, 0, 2), style: clamp(r.style | 0, 0, D.STYLES.length - 1), load: r, mod: r.mod && typeof r.mod === 'object' ? r.mod : {} }); };
+  Game.rm = RM;   // スマホか、あつまれの設定で、光とゆれを止めている人
   Game.opts = function () { var o = Save.d.opt; if (draw) { draw.opt.shake = RM || o.fx === 2 ? 0 : o.fx === 1 ? 0.4 : 1; draw.opt.flash = !(RM || o.fx === 2); draw.opt.nums = o.num; draw.opt.gem = o.gem; } Snd.volume(o.bgm / 10, o.se / 10); if (!o.say) UI.sayStop(); };
   function buzz(p) { if (Save.d.opt.vib && navigator.vibrate && touch) try { navigator.vibrate(p); } catch (e) {} }
 

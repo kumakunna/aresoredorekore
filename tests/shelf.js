@@ -696,8 +696,8 @@ function pickCart(doc, id) {
     click(doc, row);
     await waitScreen(win, doc, 'scr-titles', 3000);
     click(doc, 'titlesBackBtn');
-    await waitScreen(win, doc, 'scr-v2-home', 3000);
-    assertNoErrors(errors, '入口の⚙の操作で未捕捉の例外');
+    await waitScreen(win, doc, 'scr-v2-pick', 3000);   // v3.05：来た所（ゲームをえらぶ）へもどる。前は入口まで戻っていた
+    assertNoErrors(errors, 'ゲームをえらぶの⚙の操作で未捕捉の例外');
     win.close();
   });
 

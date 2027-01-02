@@ -11767,7 +11767,8 @@
     // **データに書いた改行**だった。
     // 帯（.sw-name）と検査は前から `.replace(/<br>/g,'')` で落としていたので、
     // 改行が効いていたのはタイルだけ。見張りは tests/shelf.js
-    { id:'aresoredorekore', genre:'word', ready:true,  logo:'img/logo-aresoredorekore.png', title:'あれそれどれこれ',
+    // first：はじめての人に「これ」とすすめる形（v3.05。'one' 1台で遊ぶ時・'room' 部屋で遊ぶ時。それぞれ1本だけ）
+    { id:'aresoredorekore', genre:'word', ready:true, first:'one', logo:'img/logo-aresoredorekore.png', title:'あれそれどれこれ',
       games:['aresoredorekore'],
       // 指示49 49-4：**このカセットだけ、世界の色を持っていなかった。**
       // 持たないと既定＝棚の共通クリームなので、横に送っても色が1ミリも動かない
@@ -11852,7 +11853,7 @@
       yomi:'みんなとおなじ', added:'2026-10-26', words:'多数決 たすうけつ',
       blurb:'お題に答えて、みんなと同じ答えをねらう' },
     // 指示68-4：ボタン1つの2本。指示71-3 で、ふだんの「ゲームをえらぶ」にも出す（テスト中の印を外した）
-    { id:'pittari',         genre:'brain', ready:true, icon:'🏁', title:'ぴったり10秒',
+    { id:'pittari',         genre:'brain', ready:true, first:'room', icon:'🏁', title:'ぴったり10秒',
       games:['pittari'],
       theme:'pittari',
       yomi:'ぴったりじゅうびょう', added:'2026-10-27', words:'時間 じかん',
@@ -36493,8 +36494,13 @@
     var P = homeT().一覧, ctx = homePickCtx(), room = rt && rt.state.room;
     var n = currentPlayerCount();
     var cards = [], groups = [], soon = [];
-    HOME_GENRES.forEach(function(g){
+    // v3.05：はじめての人にすすめる1本（箱の boxTip と同じ決まり。1本でも遊んだら＝前回の札が出たら、もう無い）。
+    // 巻かなくても見えるように、その種類をいちばん上へ。PC は、右の画面も最初からその1本になる
+    var 初 = boxFirst() !== null && !loadLastCassette() ? CASSETTES.filter(function(c){ return shelfReady(c) && c.first === (ctx === 'room' ? 'room' : 'one'); })[0] : null;
+    var 先に = function(list, 合う){ return list.filter(合う).concat(list.filter(function(x){ return !合う(x); })); };
+    (初 ? 先に(HOME_GENRES, function(g){ return g === cassetteGenres(初)[0]; }) : HOME_GENRES).forEach(function(g){
       var list = CASSETTES.filter(function(c){ return shelfReady(c) && cassetteGenres(c)[0] === g; });
+      if(初) list = 先に(list, function(c){ return c === 初; });
       if(!list.length){
         if(CASSETTES.some(function(c){ return shelfSoon(c) && cassetteGenres(c)[0] === g; })) soon.push(genreLabel(g));
         return;
@@ -36504,6 +36510,8 @@
     // 指示68-1：テスト中の札（くまくんのアカウントだけ）は、いちばん後ろにまとめる
     var testing = CASSETTES.filter(shelfTesting);
     if(testing.length) groups.push(homePickGroup('testing', P.テスト中, P.テスト中, testing, cards, ctx, n, P, true));
+    // 札は、いま遊べる時だけ（部屋に1人の間は、並びだけ先に出しておく）
+    if(初 && !cards[0].why) cards[0].tip = UiText.BOX.はじめての人は;
     var ps = room ? (room.members || []).filter(function(m){ return m.role !== 'bigscreen'; }) : [];
     // さがす・絞り込み（指示80 5-1）。並べ方と検索は、箱の中と同じ BoxGames.find だけ。ページの順は、いま出ている札の順
     var f = home.pf, narrow = !!(BoxGames.norm(f.q) || f.cat !== 'all' || f.who !== 'all'), know = ctx === 'room' ? n : (n || 0);

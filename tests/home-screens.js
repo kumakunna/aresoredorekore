@@ -195,7 +195,7 @@ const 一覧の札 = (doc) => Array.from(doc.querySelectorAll('#scr-v2-pick [dat
 
   // ===================== ゲームをえらぶ =====================
   await r.test('一覧：分類ごとに縦にならぶ（上のチップでしぼる）。どのゲームも1回だけ出る', async () => {
-    const t = await launch({ fakeSocket: true });
+    const t = await launch({ fakeSocket: true, storage: { 'acac-safety-seen': '1' } });   // いつもの並び（はじめての人の並びは tests/box-first.js の 8）
     t.win.shelfShowProbe.showAll(true);   // 指示68-1：一覧の動きを、下ろした物も並べた多い札で確かめる（本物の棚は3本・tests/shelf.js が見張る）
     assertEqual(activeScreen(t.doc), 'scr-v2-pick', '1台で遊ぶ一覧');
     const 分類 = Array.from(t.doc.querySelectorAll('#scr-v2-pick [data-home-g]')).map((g) => g.dataset.homeG);

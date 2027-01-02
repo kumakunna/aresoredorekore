@@ -210,7 +210,7 @@
   /**
    * p：{ ctx:'room'|'one', code, n, faces:[icon], groups:[{id,label,cards:[card]}], soon:[label],
    *      cards:[card]（ページの順＝一覧の順）, cur（開いているページ）, open }
-   * card：{ i, id, world, name, blurb, gl, ppl, min, ways, why, rules:[[絵,文]], paused:[文], cta:{ kind, label, sub, btn, note } }
+   * card：{ i, id, world, name, blurb, gl, ppl, min, ways, why, rules:[[絵,文]], paused:[文], cta:{ kind, label, sub, btn, note }, tip（はじめての人の札の字） }
    */
   function meta(c, short) {
     var P = U().一覧, V = K();
@@ -219,10 +219,12 @@
       (short || !c.min ? '' : '<span>' + V.icon('timer') + e(c.min) + '</span>') +
       '<span>' + V.icon(w) + e(P.遊び方[c.ways] || '') + '</span></span>';
   }
+  /** はじめての人の札（箱の中と同じ形。付くのは、いつも1本だけ） */
+  function tip(c) { return c.tip ? '<span class="v2-bx-tip" data-box-tip>' + e(c.tip) + '</span>' : ''; }
   function cardHtml(c, k) {
     var V = K();
     return '<button type="button" class="v2-scard v2-a-rise' + (c.why ? ' is-no' : '') + '" style="--d:' + (0.04 * (k + 1)).toFixed(2) + 's" data-home-card="' + c.i + '" data-home-id="' + e(c.id) + '">' +
-      V.tile(c.world) +
+      tip(c) + V.tile(c.world) +
       // 前回あそんだゲームには小さく「前回」（前の棚の 2-2：選ばれている理由が見える札。邪魔をしない）
       '<span class="v2-scard-t"><span class="v2-scard-n">' + e(c.name) + (c.last ? '<span class="v2-last">' + e(U().一覧.前回) + '</span>' : '') +
         (c.testing ? '<span class="v2-last is-test" data-home-testing>' + e(U().一覧.テスト中) + '</span>' : '') + '</span><span class="v2-scard-b">' + e(c.blurb) + '</span>' +
@@ -253,7 +255,7 @@
   /** PC の一覧の1行（箱の中と同じ札）。押すと、右の画面がそのゲームになる */
   function rowHtml(c, on) {
     var P = U().一覧;
-    return '<button type="button" class="v2-bx-row' + (c.why ? ' is-no' : '') + '" role="option" tabindex="-1" aria-selected="' + !!on + '" data-home-card="' + c.i + '" data-home-id="' + e(c.id) + '">' + K().tile(c.world) +
+    return '<button type="button" class="v2-bx-row' + (c.why ? ' is-no' : '') + '" role="option" tabindex="-1" aria-selected="' + !!on + '" data-home-card="' + c.i + '" data-home-id="' + e(c.id) + '">' + tip(c) + K().tile(c.world) +
       '<span class="v2-bx-t"><span class="v2-bx-nl"><b class="v2-bx-n">' + e(c.name) + '</b>' + (c.last ? '<span class="v2-last">' + e(P.前回) + '</span>' : '') + (c.testing ? '<span class="v2-last is-test" data-home-testing>' + e(P.テスト中) + '</span>' : '') + '</span>' +
       '<small' + (c.why ? ' class="v2-swhy"' : '') + '>' + e(c.why || c.ppl + (c.min ? '・' + c.min : '')) + '</small></span></button>';
   }

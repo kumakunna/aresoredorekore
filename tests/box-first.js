@@ -5,7 +5,7 @@
 // 大きさ・はみ出し・重なりは、本物の Chrome で見る（tools/box-shot.js）。ここで見るのは、出る物・出てはいけない物・つぎへ進むこと
 'use strict';
 const fs = require('fs'), path = require('path');
-const { launch, sleep, click, el, createRunner, assert, assertEqual, assertNoErrors } = require('./harness');
+const { launch, sleep, click, el, waitScreen, makeRoomV2, createRunner, assert, assertEqual, assertNoErrors } = require('./harness'), RT = require('../realtime.js');
 const BoxGames = require('../public/js/box-games.js'), UiText = require('../public/js/ui-text.js');
 const PUB = path.join(__dirname, '..', 'public'), HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'), KIT = fs.readFileSync(path.join(PUB, 'js/box-kit.js'), 'utf8');
 
@@ -17,6 +17,12 @@ function 設定(t) {
   const o = el(t.doc, 'settingsOverlay'); if (!o.classList.contains('show')) return null;
   const p = Array.from(o.querySelectorAll('.set-page')).find((x) => x.style.display === 'block');
   return { 題: el(t.doc, 'setTitle').textContent, 頁: p.dataset.page, 行: Array.from(p.querySelectorAll('.set-row')).map((b) => b.querySelector('.sr-text').childNodes[0].textContent) };
+}
+/** 本物の部屋の箱に n 人を入れた知らせ（m1 が進行役。作り方は tests/home-screens.js の 部屋() と同じ） */
+function 部屋(n) {
+  const store = new RT.RoomStore(), room = store.create({ ownerUserId: 1, ownerUsername: 'kuma' }); room.code = 'ABC234'; room.hostMemberId = 'm1';
+  for (let i = 1; i <= n; i++) room.members.set('m' + i, { id: 'm' + i, name: 'ひと' + i, role: RT.ROLE_PLAYER, socketId: null, connected: true, joinedAt: Date.now() - 60000 + i, lastSeen: Date.now(), readyGame: null, userId: null, look: { icon: '🙂', title: '' } });
+  return JSON.parse(JSON.stringify(RT.publicSnapshot(room)));
 }
 const 札 = (t) => Array.from(t.doc.querySelectorAll(S + '[data-box-tip]')).map((e) => e.closest('[data-box-id]').getAttribute('data-box-id') + ':' + e.textContent).join();
 
@@ -75,7 +81,24 @@ const 札 = (t) => Array.from(t.doc.querySelectorAll(S + '[data-box-tip]')).map(
     assert(/if\(newsNew && boxFirst\(\) === null\) boxFirst\('0'\);/.test(HTML), 'はじめての端末だけに付ける'); assert(/\.v2-bx-tip\{[^}]*pointer-events:none/.test(HTML), '札は、指を通す（遊びを止めない）');
   });
 
-  await r.test('8 箱の「光と揺れ」が、箱のゲームにも効く：切った人には「動きを減らす」と同じ返事', async () => {
+  await r.test('8 ゲームをえらぶ：はじめての人には、すすめる1本がいちばん上（1台・部屋で1本ずつ）。1本遊んだら、いつもの並び', async () => {
+    const C = HTML.slice(HTML.indexOf('var CASSETTES = ['), HTML.indexOf('deal-soon-3')); ['one', 'room'].forEach((k) => assertEqual((C.match(new RegExp("ready:true, first:'" + k + "'", 'g')) || []).length, 1, k + '：すすめるのは1本'));
+    const 一覧 = (t) => { const P = t.doc.getElementById('scr-v2-pick'); return { 札: Array.from(P.querySelectorAll('[data-box-tip]')).map((e) => e.closest('[data-home-id]').getAttribute('data-home-id') + ':' + e.textContent).join(), 並び: Array.from(P.querySelectorAll('[data-home-card]')).map((e) => e.getAttribute('data-home-id')) }; };
+    for (const [w, h] of [[1024, 768], [390, 844]]) {
+      const 一台 = async (storage) => { const t = await 開く({ storage }, w, h); click(t.doc, $(t, '[data-home-act="one"]')); await sleep(t.win, 200); const v = 一覧(t); if (w > 900) v.右 = t.doc.querySelector('#scr-v2-pick [data-home-ov]').textContent; assertNoErrors(t.errors, w); t.win.close(); return v; };
+      const いつも = await 一台({ 'acac-safety-seen': '1' }), 初 = await 一台({ 'acac-box-first': '0' }), 後 = await 一台({ 'acac-box-first': '2', 'acac-last-cassette': 'bakudan' });
+      assertEqual(いつも.札 + 後.札, '', w + '：前から来ている人・1本遊んだ人には出ない'); assertEqual(後.並び.join(), いつも.並び.join(), w + '：並びも、いつもどおり');
+      assertEqual(初.札, 'aresoredorekore:はじめての人は、これ', w + '：1台'); assertEqual(初.並び[0], 'aresoredorekore', w + '：いちばん上'); assertEqual(初.並び.slice().sort().join(), いつも.並び.slice().sort().join(), w + '：消える物・増える物は無い');
+      if (w > 900) assert(/^.{0,6}あれそれどれこれ/.test(初.右.trim()), 'PC：右の画面も、最初からその1本（' + 初.右.trim().slice(0, 20) + '）');
+      // 部屋：1人の間は並びだけ。2人になって遊べるようになったら、札が出る（並びは動かない）
+      const t = await 開く({ storage: { 'acac-box-first': '0' } }, w, h); t.win.__rtFake.replies = { 'room:create': () => ({ ok: true, code: 'ABC234', memberId: 'm1', room: 部屋(1) }) }; await makeRoomV2(t.win, t.doc);
+      click(t.doc, t.doc.querySelector('#scr-v2-room [data-home-act="room-pick"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 3000);
+      const 一人 = 一覧(t); assertEqual(一人.札 + '/' + 一人.並び[0], '/pittari', w + '：部屋に1人'); t.win.__rtFake.fire('room:update', 部屋(2)); await sleep(t.win, 200);
+      const 二人 = 一覧(t); assertEqual(二人.札, 'pittari:はじめての人は、これ', w + '：部屋に2人'); assertEqual(二人.並び.join(), 一人.並び.join(), w + '：並びは動かない'); t.win.close();
+    }
+  });
+
+  await r.test('9 箱の「光と揺れ」が、箱のゲームにも効く：切った人には「動きを減らす」と同じ返事', async () => {
     const 開いた = (prefs, real) => {      // box-kit.js を、小さい窓の代わりの中で読む
       const root = { classList: { add() {} } }, w = { matchMedia: (q) => ({ matches: /min-width/.test(q) ? true : /no-preference/.test(q) ? !real : !!real, media: q }), addEventListener() {} };
       const doc = { currentScript: { getAttribute: (k) => (k === 'data-game' ? 'gakon' : '') }, documentElement: root, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} };

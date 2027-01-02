@@ -78,6 +78,7 @@
 
   // ---------------------------------------------------------------- 免状（実績）。ok(s, r, S)：s 終わった対局・r 結果・S 記録
   var MENJO = [
+    { id: 'hajime', name: 'はじめの一局', say: '1回、最後まで遊ぶ（負けてもよい）', oil: 30, ok: function (s) { return s.why !== 'resign'; } },   // はじめて遊び終わった人が、かならず駒を1つ強くできるように（みがき油 30 ＝ 「強くする」の、はじめの1回分）
     { id: 'win', name: '初勝利', say: 'はじめて勝つ', oil: 30, ok: function (s) { return s.mode === 'won'; } },
     { id: 'gyaku', name: '大逆転', say: '「勝てそう」が 3% まで落ちてから勝つ', oil: 50, ok: function (s) { return s.mode === 'won' && s.minEval <= 0.035; } },
     { id: 'shinogi', name: 'しのぎの名手', say: '1回の勝負で3回、王手から逃げる', oil: 40, ok: function (s) { return s.escapes >= 3; } },

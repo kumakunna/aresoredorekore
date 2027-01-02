@@ -428,7 +428,7 @@
 
   // ================================================================ 自分の駒の攻撃
   P.shoot = function (kind, w, x, y, vx, vy, life, dmg, r, pierce) { if (this.sn >= MAXS) return -1; var s = this.sn++; this.sk[s] = kind; this.sw[s] = w; this.sx[s] = this.sox[s] = x; this.sy[s] = this.soy[s] = y; this.svx[s] = vx; this.svy[s] = vy; this.sl[s] = life; this.sd[s] = dmg; this.sr[s] = r; this.sp[s] = pierce; this.sa[s] = Math.atan2(vy, vx); this.si[s] = this.uid++; this.s1[s] = this.s2[s] = 0; this.sm[s] = life; return s; };
-  // 弾の種類：0 歩　1 香　2 桂（放物線）　3 銀の刃　4 飛車　5 反車　6 鳳凰　7 大やり　8 角のはね返り　9 十字飛車
+  // 弾の種類：0 歩　1 香　2 桂（放物線）　3 銀　4 飛車　5 反車　6 鳳凰　7 大やり　8 角のはね返り　9 十字飛車
   var SH = Sim.SH = { FU: 0, KYO: 1, KEI: 2, GIN: 3, HI: 4, SHA: 5, HO: 6, YARI: 7, BOUNCE: 8, JUJI: 9 };
   P.runWeapons = function () {
     var i, w, h = this.haste * (this.rushT > 0 ? 0.5 : 1); for (i = 0; i < this.weapons.length; i++) { w = this.weapons[i]; w.cd -= DT / h; this['w_' + w.id](w, W[w.id], w.lv - 1); if (this.mode !== 'play') return; }

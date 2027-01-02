@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var KEY = 'tsundenai.v1', D = root.TD, mem = null;
-  function fresh() { return { v: 1, pts: 0, oil: 0, n: 0, wins: 0, st: {}, pol: {}, body: {}, seen: { w: {}, p: {}, i: {}, f: {}, s: {} }, ach: {}, opt: { bgm: 7, se: 8, fx: 0, num: 1, vib: 1, say: 1, gem: 2 }, last: { stage: 0, diff: 1, style: 0 }, run: null, day: { d: '', best: 0, win: 0 }, sen: { best: 0, t: 0 }, top: { kills: 0, lv: 0, low: 100 }, tut: {}, ls: [0, 0] }; }   // ls：同じ相手に続けて負けた数 [相手, 回]
+  function fresh() { return { v: 1, pts: 0, oil: 0, n: 0, wins: 0, st: {}, pol: {}, body: {}, seen: { w: {}, p: {}, i: {}, f: {}, s: {} }, ach: {}, opt: { bgm: 7, se: 8, fx: 0, num: 1, vib: 1, say: 1, gem: 2, entry: 0 }, last: { stage: 0, diff: 1, style: 0 }, run: null, day: { d: '', best: 0, win: 0 }, sen: { best: 0, t: 0 }, top: { kills: 0, lv: 0, low: 100 }, tut: {}, ls: [0, 0] }; }   // ls：同じ相手に続けて負けた数 [相手, 回]
   function num(v, a, b, d) { v = +v; return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }
   /** 読んだ物を、決まった形だけにする（こわれた記録や、知らない項目で止まらないように） */
   function clean(o) {

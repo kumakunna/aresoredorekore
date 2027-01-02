@@ -105,9 +105,27 @@ function 倍(s, v, what) { const m = /(\d(?:\.\d+)?)倍/.exec(s); assert(m, what
   });
 
   await r.test('13 題：段位の札は、ボタンの列のいちばん上に置く（画面のまん中に浮かせると、低い画面で「あそぶ」にかぶさる・2027-01-02）', async () => {
-    const H = fs.readFileSync(path.join(G, 'index.html'), 'utf8'), C = fs.readFileSync(path.join(G, 'css/style.css'), 'utf8'); assert(/<div id="tmenu">\s*<div id="trank"><\/div>\s*<button class="wood main" id="bplay"/.test(H), 'ならび'); const base = C.slice(0, C.indexOf('@media(min-aspect') > 0 ? C.indexOf('@media(min-aspect') : C.length).match(/#trank\{[^}]*\}/)[0];
+    const H = fs.readFileSync(path.join(G, 'index.html'), 'utf8'), C = fs.readFileSync(path.join(G, 'css/style.css'), 'utf8'); assert(/<div id="tmenu">\s*<div id="trank"><\/div>\s*<div id="tip" hidden><\/div>\s*<button class="wood main" id="bplay"/.test(H), 'ならび'); const base = C.slice(0, C.indexOf('@media(min-aspect') > 0 ? C.indexOf('@media(min-aspect') : C.length).match(/#trank\{[^}]*\}/)[0];
     assert(!/position:absolute|top:/.test(base), base); assert(/@media\(max-height:700px\) and \(orientation:portrait\)\{#tmenu:has\(#bresume:not\(\[hidden\]\)\) #trank\{display:none\}\}/.test(C), '低い画面で「つづきから」もある時は、しまう');
     assert(/setTimeout\(function \(\) \{ if \(state === 'play' && !flags\.started2\)/.test(fs.readFileSync(path.join(J, 'main.js'), 'utf8')), 'はじめの一言は、題の画面へもどっていたら言わない');
+  });
+
+  await r.test('14 攻撃で飛ぶ物は、ぜんぶ駒。刃や、金色の長い形は使わない（2027-01-02 くまくん「なんで刃が出るのか分からない。駒を飛ばしてたのが良かった」）', async () => {
+    const dr = fs.readFileSync(path.join(J, 'draw.js'), 'utf8'), ar = fs.readFileSync(path.join(J, 'art.js'), 'utf8'); ['slash', 'blade', 'inkg'].forEach((k) => { assert(!new RegExp('I\\.' + k + '\\b').test(dr), 'draw.js が ' + k + ' の絵を使っている'); assert(!new RegExp("add\\('" + k + "'").test(dr), k + ' の絵を作っている'); }); assert(!/function slash/.test(ar), 'art.js の刃の絵');
+    // 技ごとに、その駒の絵（m＝ふつう、n＝パワーアップ後）が出る
+    const 行 = (k) => (dr.split('\n').filter((l) => l.includes('k === SH.' + k)).join('\n')); [['FU', 'mfu'], ['KYO', 'mkyo'], ['KEI', 'kei'], ['GIN', 'mgin'], ['HI', 'mhi'], ['SHA', 'msha'], ['YARI', 'mkyo'], ['BOUNCE', 'mkaku']].forEach((x) => assert(行(x[0]).includes(x[1]), x[0] + ' の駒の絵 ' + x[1])); assert(/var B = sim\.beam;[^\n]*I\.mkaku/.test(dr), '角は、駒の列'); assert(/case 'bolt': this\.add\(\{ k: 'spr', id: I\.mki/.test(dr), 'かみなりの所に、麒麟の駒');
+    D.WEAPONS.forEach((w) => w.up.concat(w.pro.say).forEach((t) => assert(!/刃|斬|切りつけ|ビーム|ブレード/.test(t), w.name + '「' + t + '」')));
+  });
+
+  await r.test('15 はじめて遊び終わった人は、負けても、かならず駒を1つ強くできる（題にもどった時の、はじめの案内が「強くする」なので）', async () => {
+    const w = { TD: D }; new Function('self', fs.readFileSync(path.join(J, 'talk.js'), 'utf8'))(w); const m = w.Talk.MENJO.filter((x) => x.id === 'hajime')[0]; assert(m && m.oil >= D.polishCost(0), 'はじめの一局 ' + (m && m.oil) + ' / 強くする ' + D.polishCost(0)); assert(m.ok({ why: 'hp', mode: 'lost' }) && m.ok({ why: '', mode: 'won' }), '負けても、勝っても'); assert(!m.ok({ why: 'resign', mode: 'lost' }), 'すぐ「あきらめる」を押した時は、ちがう');
+  });
+
+  await r.test('16 はじめての人の案内：遊びを止めない・いつも1つだけ・1回だけ。おすすめは「ふつう・はじめの相手」', async () => {
+    const U = fs.readFileSync(path.join(J, 'ui.js'), 'utf8'), M = fs.readFileSync(path.join(J, 'main.js'), 'utf8'), C = fs.readFileSync(path.join(G, 'css/style.css'), 'utf8'), H = fs.readFileSync(path.join(G, 'index.html'), 'utf8');
+    assertEqual((H.match(/id="tip"/g) || []).length, 1, 'ふきだしは1つ'); assert(/#tip\{pointer-events:none/.test(C), 'ふきだしは、指を通す（遊びを止めない）'); assert(/UI\.guide\.done = function \(\) \{ if \(!tipNow\) return; Save\.d\.tut\[tipNow\] = 1;/.test(U), '見たら、もう出ない');
+    assert(/if \(Save\.d\.n\) \{ UI\.sel\(\); return; \} Save\.d\.last = \{ stage: 0, diff: 1, style: 0 \};/.test(M), 'はじめては、いつも「ふつう・はじめの相手」から'); ['t1', 't2', 't3'].forEach((k) => assert(new RegExp(k + ": \\['[^']{5,16}'").test(U), 'ふきだしの言葉は短く：' + k));
+    const g = 記録(JSON.stringify({ v: 1, n: 1, tut: { t1: 1 } })); assertEqual(g.S.d.tut.t1, 1, '見たことは、記録に残る');
   });
 
   r.finish();

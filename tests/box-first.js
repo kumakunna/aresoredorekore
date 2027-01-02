@@ -5,7 +5,7 @@
 // 大きさ・はみ出し・重なりは、本物の Chrome で見る（tools/box-shot.js）。ここで見るのは、出る物・出てはいけない物・つぎへ進むこと
 'use strict';
 const fs = require('fs'), path = require('path');
-const { launch, sleep, click, el, waitScreen, makeRoomV2, createRunner, assert, assertEqual, assertNoErrors } = require('./harness'), RT = require('../realtime.js');
+const { launch, sleep, click, el, waitScreen, waitFor, makeRoomV2, createRunner, assert, assertEqual, assertNoErrors } = require('./harness'), RT = require('../realtime.js');
 const BoxGames = require('../public/js/box-games.js'), UiText = require('../public/js/ui-text.js');
 const PUB = path.join(__dirname, '..', 'public'), HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'), KIT = fs.readFileSync(path.join(PUB, 'js/box-kit.js'), 'utf8');
 
@@ -85,15 +85,15 @@ const 札 = (t) => Array.from(t.doc.querySelectorAll(S + '[data-box-tip]')).map(
     const C = HTML.slice(HTML.indexOf('var CASSETTES = ['), HTML.indexOf('deal-soon-3')); ['one', 'room'].forEach((k) => assertEqual((C.match(new RegExp("ready:true, first:'" + k + "'", 'g')) || []).length, 1, k + '：すすめるのは1本'));
     const 一覧 = (t) => { const P = t.doc.getElementById('scr-v2-pick'); return { 札: Array.from(P.querySelectorAll('[data-box-tip]')).map((e) => e.closest('[data-home-id]').getAttribute('data-home-id') + ':' + e.textContent).join(), 並び: Array.from(P.querySelectorAll('[data-home-card]')).map((e) => e.getAttribute('data-home-id')) }; };
     for (const [w, h] of [[1024, 768], [390, 844]]) {
-      const 一台 = async (storage) => { const t = await 開く({ storage }, w, h); click(t.doc, $(t, '[data-home-act="one"]')); await sleep(t.win, 200); const v = 一覧(t); if (w > 900) v.右 = t.doc.querySelector('#scr-v2-pick [data-home-ov]').textContent; assertNoErrors(t.errors, w); t.win.close(); return v; };
+      const 一台 = async (storage) => { const t = await 開く({ storage }, w, h); click(t.doc, $(t, '[data-home-act="one"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 8000); await sleep(t.win, 60); const v = 一覧(t); if (w > 900) v.右 = t.doc.querySelector('#scr-v2-pick [data-home-ov]').textContent; assertNoErrors(t.errors, w); t.win.close(); return v; };
       const いつも = await 一台({ 'acac-safety-seen': '1' }), 初 = await 一台({ 'acac-box-first': '0' }), 後 = await 一台({ 'acac-box-first': '2', 'acac-last-cassette': 'bakudan' });
       assertEqual(いつも.札 + 後.札, '', w + '：前から来ている人・1本遊んだ人には出ない'); assertEqual(後.並び.join(), いつも.並び.join(), w + '：並びも、いつもどおり');
       assertEqual(初.札, 'aresoredorekore:はじめての人は、これ', w + '：1台'); assertEqual(初.並び[0], 'aresoredorekore', w + '：いちばん上'); assertEqual(初.並び.slice().sort().join(), いつも.並び.slice().sort().join(), w + '：消える物・増える物は無い');
       if (w > 900) assert(/^.{0,6}あれそれどれこれ/.test(初.右.trim()), 'PC：右の画面も、最初からその1本（' + 初.右.trim().slice(0, 20) + '）');
       // 部屋：1人の間は並びだけ。2人になって遊べるようになったら、札が出る（並びは動かない）
       const t = await 開く({ storage: { 'acac-box-first': '0' } }, w, h); t.win.__rtFake.replies = { 'room:create': () => ({ ok: true, code: 'ABC234', memberId: 'm1', room: 部屋(1) }) }; await makeRoomV2(t.win, t.doc);
-      click(t.doc, t.doc.querySelector('#scr-v2-room [data-home-act="room-pick"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 3000);
-      const 一人 = 一覧(t); assertEqual(一人.札 + '/' + 一人.並び[0], '/pittari', w + '：部屋に1人'); t.win.__rtFake.fire('room:update', 部屋(2)); await sleep(t.win, 200);
+      click(t.doc, t.doc.querySelector('#scr-v2-room [data-home-act="room-pick"]')); await waitScreen(t.win, t.doc, 'scr-v2-pick', 8000);
+      const 一人 = 一覧(t); assertEqual(一人.札 + '/' + 一人.並び[0], '/pittari', w + '：部屋に1人'); t.win.__rtFake.fire('room:update', 部屋(2)); await waitFor(t.win, () => 一覧(t).札, 8000, '2人目が来て、札が出る');
       const 二人 = 一覧(t); assertEqual(二人.札, 'pittari:はじめての人は、これ', w + '：部屋に2人'); assertEqual(二人.並び.join(), 一人.並び.join(), w + '：並びは動かない'); t.win.close();
     }
   });

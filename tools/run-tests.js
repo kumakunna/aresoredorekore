@@ -107,7 +107,7 @@ function 単独か(f) {
  * 測ったのは 2026-12-25（クラウドの2コア・2本並走）
  */
 const 長い = ['rt-screens', 'smoke', 'clear-fx', 'now-line', 'wolf-vote', 'aresore-lap', 'fes-screens', 'shelf', 'fixes52', 'aresore',
-  'fes-rejoin', 'settings', 'fixes79', 'realtime-auction', 'box-screens', 'home-screens', 'bomb-finale', 'fixes48', 'fixes45', 'fes-tv-watch',
+  'fes-rejoin', 'settings', 'fixes79', 'realtime-auction', 'box-screens', 'box-first', 'home-screens', 'bomb-finale', 'fixes48', 'fixes45', 'fes-tv-watch',
   'tier-gate', 'realtime-soroe', 'tutorial', 'fes', 'realtime-pittari', 'secrecy-gates', 'realtime-falsetrue', 'fes-revive'].map((f) => f + '.js');
 const 速く = !!opt('quick', false);
 const 足す = opt('with', null);

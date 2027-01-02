@@ -11,7 +11,7 @@
  *      箱の外（Claude のアーティファクトなど）では、この2つは出ない。だから、同じファイルをどちらにも置ける
  *   2. 記録の控え：ブラウザの記録が消えていたら、サーバーから戻して開き直す（box-save.js）。ログインは要らない
  *   3. Claude のアーティファクトだけにある物の代わり：claude.use('downloads')（画像の保存）と <claude-share>
- *   4. あつまれの設定の「光とゆれ」を、ゲームにも伝える。光かゆれを切った人には、スマホの「動きを減らす」と同じ返事をするので、
+ *   4. あつまれの設定の「光とゆれ」を、ゲームにも伝える。光かゆれを切った人には、スマホの「動きをへらす」と同じ返事をするので、
  *      prefers-reduced-motion を matchMedia で見ているゲームは、何も書かなくてよい。BoxKit.calm でも分かる
  *   5. BoxKit.acc：ログインした人の記録を、アカウントに預ける道（box-save.js の表で acc の付いたゲーム。使うのは /js/box-acc.js）。
  *      ログインしている間は、2 の控えは休む（アカウントの方に入っている）
@@ -22,7 +22,7 @@
   if (!id) return;
   var root = document.documentElement, words = function (k) { return (me.getAttribute(k) || '').split(/\s+/).filter(Boolean); };
   root.classList.add('in-box');
-  // 光とゆれ：あつまれの設定（index.html の appPrefs）で切った人には、「動きを減らす」の返事をする。ゲームの script より前に読まれるので、どのゲームにも効く
+  // 光とゆれ：あつまれの設定（index.html の appPrefs）で切った人には、「動きをへらす」の返事をする。ゲームの script より前に読まれるので、どのゲームにも効く
   var calm = false;
   try { var P = JSON.parse(localStorage.getItem('acac-app-prefs') || '{}') || {}; calm = P.fxFlash === false || P.fxShake === false || P.fxSpeed === 'skip'; } catch (e) {}
   if (calm && window.matchMedia) {
